@@ -49,8 +49,11 @@ const start = async () => {
 
     // 🛡️ SECURITY HEADERS : Protection contre XSS, clickjacking, etc.
     fastify.addHook("onSend", async (request, reply, payload) => {
-      // ⚠️ IMPORTANT : Ne pas appliquer les headers de sécurité aux routes SSE
-      if (request.url.startsWith("/api/events")) {
+      // ⚠️ IMPORTANT : Ne pas appliquer les headers de sécurité aux routes SSE et Oracle
+      if (
+        request.url.startsWith("/api/events") ||
+        request.url.startsWith("/internal/oracle")
+      ) {
         return payload;
       }
 
@@ -76,11 +79,14 @@ const start = async () => {
     });
 
     // 🛡️ RATE LIMITING : Protection contre DDoS
-    // Hook pour exclure les routes SSE du rate limiting
+    // Hook pour exclure les routes SSE et Oracle du rate limiting
     fastify.addHook("onRequest", async (request, reply) => {
-      // Exclure les routes SSE du rate limiting
-      if (request.url.startsWith("/api/events")) {
-        return; // Skip rate limiting pour SSE
+      // Exclure les routes SSE et Oracle du rate limiting
+      if (
+        request.url.startsWith("/api/events") ||
+        request.url.startsWith("/internal/oracle")
+      ) {
+        return; // Skip rate limiting pour SSE et Oracle
       }
     });
 
