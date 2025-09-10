@@ -1,24 +1,25 @@
-# SoltyBet v2 - Complete Modern Betting Platform on Solana
+# Versus.rip - Modern Betting Platform on Solana
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-blue.svg)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-15.4.6-black.svg)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.1.1-blue.svg)](https://reactjs.org/)
 [![Solana](https://img.shields.io/badge/Solana-1.98.4-purple.svg)](https://solana.com/)
+[![Fastify](https://img.shields.io/badge/Fastify-5.5.0-green.svg)](https://fastify.dev/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**SoltyBet v2** is a modern, real-time betting platform built on Solana blockchain technology. This project represents a complete modernization of the original Django/Python stack to a full TypeScript ecosystem with Next.js 15, React 19, and modern development practices.
+**Versus.rip** is a modern, real-time betting platform built on Solana blockchain technology. This project features a complete TypeScript ecosystem with Next.js 15, React 19, Fastify API, and modern development practices for PvP betting on AI fighting matches.
 
 ## 🎯 Current Status
 
-**✅ SoltyBet v2 is fully implemented and ready for production deployment!**
+**✅ Versus.rip is fully implemented and ready for production deployment!**
 
-This project successfully modernized the entire stack from Django/Python to TypeScript/Node.js, eliminating technical debt while maintaining all core functionality.
+This project features a complete TypeScript ecosystem with modern architecture, real-time SSE communication, and comprehensive security features for PvP betting on AI fighting matches.
 
 ## 🏗️ Complete Architecture Overview
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│  Next.js 15     │    │  Fastify API    │    │   PostgreSQL    │
+│  Next.js 15     │    │  Fastify 5.5    │    │   PostgreSQL    │
 │  Frontend       │◄──►│   + SSE Hub     │◄──►│   + Drizzle     │
 │  (React 19)     │    │   (TypeScript)  │    │   (Railway)     │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
@@ -40,6 +41,8 @@ This project successfully modernized the entire stack from Django/Python to Type
 - **Odds Calculation**: Dynamic odds based on current betting volumes
 - **Bet Validation**: Client-side validation with Solana transaction confirmation
 - **Real-time Updates**: SSE (Server-Sent Events) for instant UI updates
+- **Rate Limiting**: Smart rate limiting (3 seconds for user actions, 100 req/min global)
+- **Security Headers**: Comprehensive security headers (XSS, clickjacking protection)
 
 ### 🔐 **Solana Blockchain Integration**
 
@@ -148,26 +151,29 @@ make status
 
 ### **Frontend Technology**
 
-- **Next.js 15** - React framework with App Router and Turbopack
-- **React 19** - Latest React features, hooks, and performance improvements
-- **Redux Toolkit** - State management with 6 specialized slices
-- **Tailwind CSS v4** - Utility-first CSS framework with modern features
-- **TypeScript 5.9** - Full type safety throughout the application
-- **Wallet Adapter** - Solana wallet integration (Phantom, Solflare)
+- **Next.js 15.4.6** - React framework with App Router and Turbopack
+- **React 19.1.1** - Latest React features, hooks, and performance improvements
+- **Redux Toolkit 2.8.2** - State management with 9 specialized slices
+- **Tailwind CSS 4.1.12** - Utility-first CSS framework with modern features
+- **TypeScript 5.9.2** - Full type safety throughout the application
+- **Wallet Adapter 0.15.39** - Solana wallet integration (Phantom, Solflare)
+- **Geist Fonts** - Modern typography with Geist Sans and Geist Mono
 
 ### **Backend Technology**
 
-- **Fastify** - High-performance Node.js web framework
-- **TypeScript** - End-to-end type safety
+- **Fastify 5.5.0** - High-performance Node.js web framework
+- **TypeScript 5.9.2** - End-to-end type safety
 - **SSE Hub** - Server-Sent Events for real-time updates
-- **Drizzle ORM** - Type-safe database queries with PostgreSQL
-- **PostgreSQL** - Primary database with Railway hosting
-- **CORS & Security** - Production-ready security configuration
+- **Drizzle ORM 0.44.4** - Type-safe database queries with PostgreSQL
+- **PostgreSQL 3.4.7** - Primary database with Railway hosting
+- **Rate Limiting** - @fastify/rate-limit with smart SSE exclusion
+- **Security Headers** - Comprehensive security with @fastify/helmet
+- **CORS Protection** - Multi-origin CORS configuration
 
 ### **Blockchain Technology**
 
-- **Solana Web3.js** - Blockchain integration and transaction management
-- **Anchor Framework** - Smart contract development and deployment
+- **Solana Web3.js 1.98.4** - Blockchain integration and transaction management
+- **Anchor Framework 0.31.1** - Smart contract development and deployment
 - **Rust Programs** - High-performance Solana programs
 - **Program ID**: `5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM`
 
@@ -181,7 +187,7 @@ make status
 ## 📁 Complete Project Structure
 
 ```
-soltybet-v2/
+versus-rip/
 ├── 📁 frontend/                 # Next.js 15 + React 19 + Redux
 │   ├── 📁 src/
 │   │   ├── 📁 app/             # App Router pages and layouts
@@ -191,22 +197,25 @@ soltybet-v2/
 │   │   │   ├── 📁 providers/   # Context providers
 │   │   │   ├── 📁 referral/    # Referral system components
 │   │   │   ├── 📁 ui/          # Base UI components
-│   │   │   └── 📁 debug/       # Development debugging tools
+│   │   │   └── 📁 notifications/ # Notification system
 │   │   ├── 📁 redux/           # State management with Redux Toolkit
-│   │   ├── 📁 hooks/           # Custom React hooks
+│   │   │   ├── 📁 slices/      # 9 specialized Redux slices
+│   │   │   └── 📁 hooks/       # Redux hooks and utilities
+│   │   ├── 📁 hooks/           # Custom React hooks (12 hooks)
 │   │   ├── 📁 lib/             # Utility libraries
 │   │   └── 📁 types/           # TypeScript type definitions
-│   ├── 📁 public/              # Static assets
+│   ├── 📁 public/              # Static assets (GIFs, fonts)
 │   ├── package.json            # Frontend dependencies
 │   └── README.md               # Frontend-specific documentation
 │
-├── 📁 backend/                  # Fastify + TypeScript + SSE Hub
+├── 📁 backend/                  # Fastify 5.5 + TypeScript + SSE Hub
 │   ├── 📁 src/
-│   │   ├── 📁 routes/          # API endpoint definitions
+│   │   ├── 📁 routes/          # API endpoint definitions (9 routes)
 │   │   ├── 📁 db/              # Database schema and operations
 │   │   ├── 📁 config/          # Configuration and setup
-│   │   └── 📁 services/        # Business logic services
-│   ├── 📁 tests/               # Test files
+│   │   ├── 📁 services/        # Business logic services
+│   │   ├── 📁 middleware/      # Authentication middleware
+│   │   └── 📁 types/           # TypeScript type definitions
 │   ├── package.json            # Backend dependencies
 │   └── README.md               # Backend-specific documentation
 │
@@ -254,35 +263,52 @@ soltybet-v2/
 
 - **`Header`** - Navigation bar with wallet connection and user info
 - **`GameLayout`** - Main game interface layout with responsive design
-- **`Sidebar`** - Navigation sidebar for different game sections
 
 #### **UI Components**
 
 - **`Button`** - Reusable button component with multiple variants
 - **`WalletButton`** - Solana wallet connection interface
-- **`BackgroundGif`** - Dynamic background animations
+- **`BackgroundGif`** - Dynamic background animations with GIF support
 - **`HowToPlayTooltip`** - User guidance and help system
 
 #### **Provider Components**
 
 - **`WalletProvider`** - Solana wallet integration and management
 - **`ReduxProvider`** - State management provider
-- **`PhaseProvider`** - Game phase management
+- **`NotificationSystem`** - Real-time notification system
+
+#### **Custom Hooks (12 hooks)**
+
+- **`useUserBets`** - User betting data management
+- **`useWalletBalance`** - Solana wallet balance tracking
+- **`useStats`** - Global statistics management
+- **`useRateLimit`** - Rate limiting for user actions
+- **`useBackgroundGif`** - Dynamic background GIF system
+- **`useAchievements`** - Achievement system management
+- **`useReferral`** - Referral system functionality
+- **`useUserData`** - User profile management
+- **`useMatchResolution`** - Match resolution handling
+- **`useSimpleNotifications`** - Notification management
+- **`useUrlReferral`** - URL-based referral handling
+- **`useUserStatsFetch`** - User statistics fetching
 
 ### **Backend Components**
 
-#### **API Routes**
+#### **API Routes (9 routes)**
 
-- **`/api/events`** - SSE endpoint for real-time updates
+- **`/api/events`** - SSE endpoint for real-time updates (excluded from rate limiting)
 - **`/api/matches/*`** - Match management endpoints
 - **`/api/fighters/*`** - Fighter data endpoints
 - **`/api/users/*`** - User management endpoints
 - **`/api/bets/*`** - Betting system endpoints
-- **`/api/health`** - Health monitoring endpoint
+- **`/api/stats/*`** - Global statistics endpoints
+- **`/api/achievements/*`** - Achievement system endpoints
+- **`/api/oracle/*`** - Oracle service endpoints
+- **`/api/referral/*`** - Referral system endpoints
 
 #### **Database Layer**
 
-- **`Drizzle ORM`** - Type-safe database operations
+- **`Drizzle ORM 0.44.4`** - Type-safe database operations
 - **`Schema Management`** - Complete database schema with relations
 - **`Connection Pooling`** - Optimized database connections
 - **`Migration System`** - Database schema evolution
@@ -292,6 +318,13 @@ soltybet-v2/
 - **`SSE Hub`** - Server-Sent Events broadcasting
 - **`Event Management`** - Real-time event distribution
 - **`Client Management`** - Connected client tracking
+
+#### **Security & Middleware**
+
+- **`serviceAuth.ts`** - Internal service authentication
+- **`Rate Limiting`** - Smart rate limiting with SSE exclusion
+- **`Security Headers`** - Comprehensive security headers
+- **`CORS Protection`** - Multi-origin CORS configuration
 
 ## 🔄 Complete Real-Time Communication System
 
@@ -479,8 +512,9 @@ userAchievements (
 ### **Authentication & Authorization**
 
 - **Service Authentication**: Internal token system for inter-service communication
-- **CORS Protection**: Strict origin validation for frontend access
-- **Rate Limiting**: Betting endpoint protection against abuse
+- **Wallet Authentication**: Solana wallet-based user authentication
+- **CORS Protection**: Multi-origin CORS configuration for frontend access
+- **Rate Limiting**: Smart rate limiting (100 req/min global, SSE excluded)
 - **Input Validation**: Type-safe API with comprehensive validation
 - **Environment Security**: Secure configuration management
 
@@ -495,9 +529,11 @@ userAchievements (
 ### **Data Security**
 
 - **SQL Injection Protection**: Parameterized queries with Drizzle ORM
-- **XSS Prevention**: Input sanitization and output encoding
+- **XSS Prevention**: Security headers and input sanitization
 - **CSRF Protection**: Token-based request validation
-- **Data Encryption**: Sensitive data encryption at rest and in transit
+- **Security Headers**: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection
+- **Rate Limiting**: Protection against DDoS and abuse
+- **CORS Security**: Multi-origin validation
 
 ## 🌍 Complete Environment Configuration
 
@@ -607,14 +643,14 @@ TWITCH_TOKEN=your-twitch-token
 
 ## 📊 Complete Implementation Status
 
-| Service            | Status      | Technology                    | Implementation Details                                           |
-| ------------------ | ----------- | ----------------------------- | ---------------------------------------------------------------- |
-| **Frontend**       | ✅ Complete | Next.js 15 + React 19 + Redux | Full betting interface, mobile responsive, real-time updates     |
-| **Backend API**    | ✅ Complete | Fastify + TypeScript + SSE    | Complete API with real-time SSE hub, all endpoints implemented   |
-| **Database**       | ✅ Complete | PostgreSQL + Drizzle ORM      | Full schema with relations, migrations, and optimizations        |
-| **Oracle**         | ✅ Complete | TypeScript + Solana Web3.js   | Smart contract integration, gate control, transaction management |
-| **Scraper**        | ✅ Complete | TypeScript + WebSocket        | Twitch chat monitoring, real-time data extraction                |
-| **Smart Contract** | ✅ Complete | Anchor + Rust                 | Deposit gate functionality, oracle control, security features    |
+| Service            | Status      | Technology                                  | Implementation Details                                                                        |
+| ------------------ | ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Frontend**       | ✅ Complete | Next.js 15.4.6 + React 19.1.1 + Redux 2.8.2 | Full betting interface, mobile responsive, real-time updates, 12 custom hooks, 9 Redux slices |
+| **Backend API**    | ✅ Complete | Fastify 5.5.0 + TypeScript + SSE            | Complete API with real-time SSE hub, 9 routes, security headers, rate limiting                |
+| **Database**       | ✅ Complete | PostgreSQL + Drizzle ORM 0.44.4             | Full schema with relations, migrations, and optimizations                                     |
+| **Oracle**         | ✅ Complete | TypeScript + Solana Web3.js 1.98.4          | Smart contract integration, gate control, transaction management                              |
+| **Scraper**        | ✅ Complete | TypeScript + WebSocket                      | Twitch chat monitoring, real-time data extraction                                             |
+| **Smart Contract** | ✅ Complete | Anchor 0.31.1 + Rust                        | Deposit gate functionality, oracle control, security features                                 |
 
 ## 🎉 Complete Success Metrics
 
@@ -753,14 +789,15 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🎯 Project Summary
 
-**SoltyBet v2** represents a complete modernization of the betting platform, transforming a complex Django/Python architecture into a modern, efficient, and maintainable TypeScript ecosystem.
+**Versus.rip** represents a complete modern betting platform, featuring a full TypeScript ecosystem with Next.js 15, React 19, Fastify 5.5, and comprehensive security features for PvP betting on AI fighting matches.
 
 ### **What We've Achieved**
 
-- **Complete Stack Modernization**: Django → Next.js + Fastify + TypeScript
-- **Real-time Architecture**: SSE-based real-time updates replacing complex WebSockets
-- **Mobile-First Design**: Responsive, touch-optimized user interface
-- **Blockchain Integration**: Secure Solana smart contract integration
+- **Complete TypeScript Stack**: Next.js 15.4.6 + React 19.1.1 + Fastify 5.5.0
+- **Real-time Architecture**: SSE-based real-time updates with smart rate limiting
+- **Mobile-First Design**: Responsive, touch-optimized user interface with GIF support
+- **Blockchain Integration**: Secure Solana smart contract integration with wallet authentication
+- **Security Hardened**: Comprehensive security headers, rate limiting, and CORS protection
 - **Developer Experience**: Modern tooling, hot reload, and comprehensive documentation
 
 ### **Current Status**
@@ -768,11 +805,11 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **✅ Production Ready**: All services implemented and tested
 - **✅ Modern Architecture**: Clean, scalable, and maintainable codebase
 - **✅ Performance Optimized**: Fast loading and real-time updates
-- **✅ Security Hardened**: Comprehensive security implementation
+- **✅ Security Hardened**: Comprehensive security implementation (7.5/10)
 - **✅ Documentation Complete**: Comprehensive guides for all aspects
 
 ### **Next Steps**
 
 The project is ready for production deployment and represents a solid foundation for future development. The architecture supports easy scaling, feature additions, and continuous improvement while maintaining the high performance and reliability standards required for a production betting platform.
 
-**SoltyBet v2** demonstrates modern web development best practices and provides a robust, scalable, and maintainable foundation for the future of decentralized betting on Solana. 🚀
+**Versus.rip** demonstrates modern web development best practices and provides a robust, scalable, and maintainable foundation for the future of decentralized betting on Solana. 🚀

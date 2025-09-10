@@ -50,6 +50,8 @@ export class TwitchListener {
 
       this.ws.on("error", (error) => {
         console.error("🔥 Twitch WebSocket error:", error);
+        console.log("🔄 Will attempt to reconnect...");
+        // Ne pas crash, laisser le système de reconnexion gérer
       });
 
       // Ping interval to keep connection alive
@@ -234,8 +236,10 @@ export class TwitchListener {
 
   private scheduleReconnect(): void {
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error("🔥 Max reconnection attempts reached");
-      process.exit(1);
+      console.error(
+        "🔥 Max reconnection attempts reached, resetting counter and continuing..."
+      );
+      this.reconnectAttempts = 0; // Reset counter au lieu de crash
     }
 
     this.reconnectAttempts++;

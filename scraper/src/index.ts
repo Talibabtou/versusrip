@@ -24,5 +24,15 @@ async function main() {
 
 main().catch((error) => {
   console.error("🔥 Fatal error:", error);
-  process.exit(1);
+  console.log("🔄 Restarting scraper in 10 seconds...");
+
+  // Redémarrer le scraper au lieu de crash
+  setTimeout(() => {
+    console.log("🚀 Restarting scraper...");
+    main().catch((restartError) => {
+      console.error("🔥 Restart failed:", restartError);
+      console.log("🔄 Will retry again in 30 seconds...");
+      setTimeout(() => main(), 30000);
+    });
+  }, 10000);
 });
