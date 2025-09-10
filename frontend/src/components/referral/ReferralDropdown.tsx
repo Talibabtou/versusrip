@@ -82,8 +82,10 @@ export function ReferralDropdown() {
       setEnteredReferrerCode("");
       clearErrors();
 
-      // Forcer le refetch des stats utilisateur
-      dispatch(forceRefetch());
+      // Forcer le refetch des stats utilisateur de manière asynchrone
+      setTimeout(() => {
+        dispatch(forceRefetch());
+      }, 0);
     }
   }, [setReferrerSuccess, clearErrors, dispatch]);
 

@@ -39,7 +39,7 @@ export function useWalletBalance() {
       const walletBalance = await connection.getBalance(publicKey);
       setBalance(walletBalance);
     } catch (err) {
-      console.error("Error fetching wallet balance:", err);
+      console.error("Error fetching wallet balance:");
       setError("Failed to fetch balance");
     } finally {
       setIsLoading(false);
@@ -69,7 +69,7 @@ export function useWalletBalance() {
         "confirmed"
       );
     } catch (err) {
-      console.error("Error setting up WebSocket for balance updates:", err);
+      console.error("Error setting up WebSocket for balance updates:");
       setError("Failed to setup real-time updates");
     }
   }, [publicKey, connected, RPC_URL]);
@@ -82,7 +82,7 @@ export function useWalletBalance() {
       connectionRef.current
         .removeAccountChangeListener(subscriptionIdRef.current)
         .catch((err) =>
-          console.error("Error unsubscribing from balance updates:", err)
+          console.error("Error unsubscribing from balance updates:")
         );
       subscriptionIdRef.current = null;
     }

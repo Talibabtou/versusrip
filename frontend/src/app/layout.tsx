@@ -16,8 +16,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SoltyBet - Modern Betting on Solana",
-  description: "Bet on fighting matches with Solana blockchain technology",
+  title: "Versus.rip - Modern Betting on Solana",
+  description: "PvP bet on AI fighting matches on Solana",
+  other: {
+    "Content-Security-Policy":
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://localhost:3001 https://api.mainnet-beta.solana.com https://api.devnet.solana.com; frame-src https://player.twitch.tv;",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  },
 };
 
 export default function RootLayout({

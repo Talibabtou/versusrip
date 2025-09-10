@@ -1,4 +1,4 @@
-import type { NextConfig } from 'next'
+import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Suppress non-critical console logs in development
@@ -7,21 +7,53 @@ const nextConfig: NextConfig = {
       fullUrl: false,
     },
   },
-  
+
+  // Headers de sécurité
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' http://localhost:3001 https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com; frame-src https://player.twitch.tv;",
+          },
+        ],
+      },
+    ];
+  },
+
   // Proxy API calls to backend
   async rewrites() {
     return [
       {
-        source: '/api/:path*',
-        destination: 'http://localhost:3001/api/:path*',
+        source: "/api/:path*",
+        destination: "http://localhost:3001/api/:path*",
       },
       // 🆕 AJOUT : Pour les referral codes
       {
-        source: '/:refCode',
-        destination: '/', // Redirige vers la page principale
+        source: "/:refCode",
+        destination: "/", // Redirige vers la page principale
       },
-    ]
+    ];
   },
-}
+};
 
-export default nextConfig
+export default nextConfig;

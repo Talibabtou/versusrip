@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { RootState } from "../redux";
+import { useAutoFetchRateLimit } from "./useRateLimit";
 
 // Types basés sur l'API backend
 interface LeaderboardEntry {
@@ -44,6 +45,9 @@ export function useStats() {
   const [error, setError] = useState<string | null>(null);
   const [lastFetch, setLastFetch] = useState<Date | null>(null);
 
+  // 🔒 Rate limiting pour les requêtes automatiques
+  const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
+
   // 🔥 OPTIMISÉ : Écouter SEULEMENT la phase et les stats globales
   const globalStats = useSelector((state: RootState) => state.globalStats);
   const currentPhase = useSelector(
@@ -51,6 +55,12 @@ export function useStats() {
   );
 
   const fetchStats = async () => {
+    // 🔒 Vérifier le rate limiting avant de faire la requête
+    if (!isAutoFetchAllowed()) {
+      console.log("🔒 Rate limit reached for stats fetch, skipping...");
+      return;
+    }
+
     try {
       setIsLoading(true);
       setError(null);

@@ -1,5 +1,6 @@
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useCallback, useState } from "react";
+import { useAutoFetchRateLimit } from "./useRateLimit";
 
 // ============================================
 // 🔗 TYPES POUR LES REFERRALS
@@ -67,6 +68,9 @@ export function isValidReferralCode(code: string): boolean {
 export function useReferral() {
   const { connected, publicKey } = useWallet();
 
+  // 🔒 Rate limiting pour les requêtes automatiques
+  const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
+
   // États de chargement pour chaque opération
   const [isCreatingCode, setIsCreatingCode] = useState(false);
   const [isSettingReferrer, setIsSettingReferrer] = useState(false);
@@ -97,6 +101,12 @@ export function useReferral() {
         setCreateError(
           "Code must be 3-20 characters, letters and numbers only"
         );
+        return null;
+      }
+
+      // 🔒 Vérifier le rate limiting avant de faire la requête
+      if (!isAutoFetchAllowed()) {
+        setCreateError("Rate limit reached, please wait before creating code");
         return null;
       }
 
@@ -164,6 +174,14 @@ export function useReferral() {
         return null;
       }
 
+      // 🔒 Vérifier le rate limiting avant de faire la requête
+      if (!isAutoFetchAllowed()) {
+        setSetReferrerError(
+          "Rate limit reached, please wait before setting referrer"
+        );
+        return null;
+      }
+
       try {
         setIsSettingReferrer(true);
         setSetReferrerError(null);
@@ -220,6 +238,12 @@ export function useReferral() {
     // 🔗 HARMONISÉ : Même validation que le backend
     if (!isValidReferralCode(code)) {
       setCheckError("Code must be 3-20 characters, letters and numbers only");
+      return null;
+    }
+
+    // 🔒 Vérifier le rate limiting avant de faire la requête
+    if (!isAutoFetchAllowed()) {
+      setCheckError("Rate limit reached, please wait before checking code");
       return null;
     }
 

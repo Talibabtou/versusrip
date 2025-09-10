@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAutoFetchRateLimit } from "./useRateLimit";
 
 interface Achievement {
   id: string;
@@ -18,8 +19,17 @@ export const useAchievements = (wallet: string | null) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 🔒 Rate limiting pour les requêtes automatiques
+  const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
+
   const fetchAchievements = async () => {
     if (!wallet) return;
+
+    // 🔒 Vérifier le rate limiting avant de faire la requête
+    if (!isAutoFetchAllowed()) {
+      console.log("🔒 Rate limit reached for achievements fetch, skipping...");
+      return;
+    }
 
     setLoading(true);
     setError(null);

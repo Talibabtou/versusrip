@@ -10,10 +10,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux";
 import { useGameState } from "@/redux/hooks";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { useAutoFetchRateLimit } from "./useRateLimit";
 
 export function useUserBets() {
   const dispatch = useDispatch();
   const { publicKey } = useWallet(); // 🔐 Récupérer le wallet pour l'authentification
+
+  // 🔒 Rate limiting pour les requêtes automatiques
+  const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
 
   // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
@@ -33,6 +37,12 @@ export function useUserBets() {
       // 🛡️ Empêcher les fetch multiples
       if (isFetching) {
         //console.log("🛡️ Fetch already in progress, skipping...");
+        return;
+      }
+
+      // 🔒 Vérifier le rate limiting avant de faire la requête
+      if (!isAutoFetchAllowed()) {
+        console.log("🔒 Rate limit reached for user bets fetch, skipping...");
         return;
       }
 

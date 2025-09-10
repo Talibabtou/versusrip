@@ -24,6 +24,9 @@ import {
 import { Buffer } from "buffer";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+// 🔒 IMPORTS DE SÉCURITÉ
+import { validators, sanitizers } from "@/lib/validators";
+import { useBettingRateLimit } from "@/hooks/useRateLimit";
 
 // Constantes Solana
 const RPC_URL =
@@ -415,11 +418,16 @@ export function BettingInterface() {
     setIsMounted(true);
   }, []);
 
+  // 🔒 SANITISATION DES MONTANTS
   const handleBetAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    // Only allow numbers and decimal point
-    if (value === "" || /^\d*\.?\d*$/.test(value)) {
-      setBetAmount(value);
+
+    // Sanitiser l'entrée (garder seulement chiffres et point)
+    const sanitizedValue = sanitizers.sanitizeAmount(value);
+
+    // Vérifier le format (max 2 décimales pour les SOL)
+    if (sanitizedValue === "" || /^\d*\.?\d{0,2}$/.test(sanitizedValue)) {
+      setBetAmount(sanitizedValue);
       // Reset quick amount selection when typing manually
       setSelectedQuickAmount(null);
     }
@@ -430,9 +438,32 @@ export function BettingInterface() {
     setSelectedQuickAmount(amount);
   };
 
+  // 🔒 RATE LIMITING POUR LES PARIS
+  const { isAllowed: isRateLimitAllowed, getErrorMessage: getRateLimitError } =
+    useBettingRateLimit();
+
+  // 🔒 VALIDATION RENFORCÉE DES MONTANTS
   const isValidBetAmount = () => {
-    const amount = parseFloat(betAmount);
-    return !isNaN(amount) && amount >= 0.01;
+    const result = validators.betAmount(betAmount);
+    return result.isValid;
+  };
+
+  // 🔒 VALIDATION DES MONTANTS AVEC MESSAGE D'ERREUR
+  const getBetAmountValidation = () => {
+    return validators.betAmount(betAmount);
+  };
+
+  // 🔒 VALIDATION DU WALLET
+  const isValidWallet = () => {
+    if (!publicKey) return false;
+    const result = validators.wallet(publicKey.toString());
+    return result.isValid;
+  };
+
+  // 🔒 VALIDATION DU WALLET AVEC MESSAGE D'ERREUR
+  const getWalletValidation = () => {
+    if (!publicKey) return { isValid: false, error: "No wallet connected" };
+    return validators.wallet(publicKey.toString());
   };
 
   const handleTeamSelect = (team: "red" | "blue") => {
@@ -440,8 +471,17 @@ export function BettingInterface() {
   };
 
   const handlePlaceBet = async () => {
+    // 🔒 VÉRIFICATION DU RATE LIMITING
+    if (!isRateLimitAllowed()) {
+      const errorMsg = getRateLimitError();
+      dispatch(setError(errorMsg || "Trop de paris, veuillez patienter"));
+      return;
+    }
+
+    // 🔒 VALIDATION RENFORCÉE
     if (
       !isValidBetAmount() ||
+      !isValidWallet() ||
       !selectedTeam ||
       !connected ||
       !publicKey ||
@@ -449,6 +489,7 @@ export function BettingInterface() {
     ) {
       console.log("❌ Validation failed:", {
         isValidAmount: isValidBetAmount(),
+        isValidWallet: isValidWallet(),
         selectedTeam,
         connected,
         publicKey: publicKey?.toString(),

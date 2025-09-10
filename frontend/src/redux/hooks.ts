@@ -5,6 +5,7 @@ import { resetGlobalStats, updateGlobalStats } from "./slices/globalStatsSlice";
 import { setPhase, updateMatch, updateMatchVolumes } from "./slices/matchSlice";
 import { setConnectedUsers } from "./slices/usersSlice";
 import type { SSEEvent } from "./types";
+import { useAutoFetchRateLimit } from "../hooks/useRateLimit";
 
 // Custom hook for SSE connection that dispatches Redux actions
 export const useSSE = () => {
@@ -13,9 +14,20 @@ export const useSSE = () => {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currentMatchIdRef = useRef<string | null>(null);
 
+  // 🔒 Rate limiting pour les requêtes automatiques
+  const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
+
   useEffect(() => {
     // Fetch initial state on component mount
     const fetchInitialState = async () => {
+      // 🔒 Vérifier le rate limiting avant de faire la requête
+      if (!isAutoFetchAllowed()) {
+        console.log(
+          "🔒 Rate limit reached for initial state fetch, skipping..."
+        );
+        return;
+      }
+
       try {
         const response = await fetch("http://localhost:3001/api/state");
         const state = await response.json();
