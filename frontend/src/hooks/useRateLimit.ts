@@ -58,12 +58,12 @@ export const useRateLimit = (options: RateLimitOptions): RateLimitResult => {
  * Configuration recommandée :
  * - 10 actions par minute : Place bet, confirm bet, delete bet (ACTIONS UTILISATEUR)
  * - 200 actions par heure : Limite globale (ACTIONS UTILISATEUR)
- * - 1 action par 5 secondes : Éviter les clics rapides (ACTIONS UTILISATEUR)
+ * - 1 action par 3 secondes : Éviter les clics rapides (ACTIONS UTILISATEUR)
  *
  * Note: Les requêtes automatiques (fetch stats, SSE, etc.) ne sont PAS limitées
  */
 export const useBettingRateLimit = () => {
-  const shortTerm = useRateLimit({ maxRequests: 1, windowMs: 5000 }); // 1 action par 5 secondes
+  const shortTerm = useRateLimit({ maxRequests: 1, windowMs: 3000 }); // 1 action par 3 secondes
   const mediumTerm = useRateLimit({ maxRequests: 10, windowMs: 60000 }); // 10 actions par minute
   const longTerm = useRateLimit({ maxRequests: 200, windowMs: 3600000 }); // 200 actions par heure
 
@@ -75,7 +75,7 @@ export const useBettingRateLimit = () => {
 
   const getErrorMessage = useCallback(() => {
     if (!shortTerm.isAllowed()) {
-      return "Please wait 5 seconds before making another action";
+      return "Please wait 3 seconds before making another action";
     }
     if (!mediumTerm.isAllowed()) {
       return "Rate limit of 10 actions per minute reached";
