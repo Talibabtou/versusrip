@@ -40,6 +40,12 @@ export function useUserBets() {
         return;
       }
 
+      // 🔐 Vérifier que le wallet est connecté
+      if (!publicKey) {
+        console.log("🔐 Wallet not connected, skipping user bets fetch...");
+        return;
+      }
+
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
         console.log("🔒 Rate limit reached for user bets fetch, skipping...");
@@ -59,7 +65,7 @@ export function useUserBets() {
 
         const response = await fetch(url, {
           headers: {
-            "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+            "x-user-wallet": publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet connecté
           },
         });
         if (!response.ok) {
@@ -103,7 +109,7 @@ export function useUserBets() {
         setIsFetching(false); // 🛡️ Réactiver les fetch après completion
       }
     },
-    [dispatch, currentMatch?.id, isFetching]
+    [dispatch, currentMatch?.id, isFetching, publicKey, isAutoFetchAllowed]
   ); // ✅ Dépendances stabilisées
 
   // Effect pour initialiser les bets

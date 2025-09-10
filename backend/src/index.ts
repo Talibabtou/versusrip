@@ -47,7 +47,43 @@ const start = async () => {
       credentials: true,
     });
 
+    // 🛡️ SECURITY HEADERS : Protection contre XSS, clickjacking, etc.
+    fastify.addHook("onSend", async (request, reply, payload) => {
+      // ⚠️ IMPORTANT : Ne pas appliquer les headers de sécurité aux routes SSE
+      if (request.url.startsWith("/api/events")) {
+        return payload;
+      }
+
+      // Headers de sécurité essentiels
+      reply.header("X-Content-Type-Options", "nosniff");
+      reply.header("X-Frame-Options", "DENY");
+      reply.header("X-XSS-Protection", "1; mode=block");
+      reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+      reply.header(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()"
+      );
+
+      // HSTS pour HTTPS (en production)
+      if (process.env.NODE_ENV === "production") {
+        reply.header(
+          "Strict-Transport-Security",
+          "max-age=31536000; includeSubDomains; preload"
+        );
+      }
+
+      return payload;
+    });
+
     // 🛡️ RATE LIMITING : Protection contre DDoS
+    // Hook pour exclure les routes SSE du rate limiting
+    fastify.addHook("onRequest", async (request, reply) => {
+      // Exclure les routes SSE du rate limiting
+      if (request.url.startsWith("/api/events")) {
+        return; // Skip rate limiting pour SSE
+      }
+    });
+
     await fastify.register(rateLimit, {
       max: 100, // 100 requêtes par fenêtre
       timeWindow: "1 minute", // Fenêtre de 1 minute
