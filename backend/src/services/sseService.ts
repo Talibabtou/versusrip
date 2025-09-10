@@ -1,0 +1,336 @@
+import { FastifyReply } from "fastify";
+import { GamePhase, SSEEvent } from "../types/game";
+import { userStatsCache } from "./cacheService";
+
+// SSE client connection manager
+export class SSEService {
+  private clients: Set<FastifyReply> = new Set();
+  private heartbeatInterval: NodeJS.Timeout | null = null;
+  private volumeUpdateInterval: NodeJS.Timeout | null = null; // 🔄 NOUVEAU : Interval pour les volumes
+  private volumeUpdateTimeout: NodeJS.Timeout | null = null; // 🔄 NOUVEAU : Timeout pour la phase match
+  private currentPhase: GamePhase | null = null;
+  private currentMatch: any = null;
+  private currentGlobalStats: any = null; // Stats globales (leaderboard + match history)
+
+  constructor() {
+    this.startHeartbeat();
+    // Clean up any existing connections on startup
+    this.clients.clear();
+    //console.log("🧹 SSE service initialized, cleared any existing connections");
+  }
+
+  // Add a new SSE client connection
+  async addClient(reply: FastifyReply): Promise<void> {
+    // Set SSE headers
+    reply.raw.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Cache-Control",
+    });
+
+    this.clients.add(reply);
+
+    // 🔄 FORCER LE FETCH DES STATS SI ELLES N'EXISTENT PAS
+    if (!this.currentGlobalStats) {
+      //console.log("🔄 No global stats available, fetching from DB...");
+      try {
+        const statsResponse = await fetch("http://localhost:3001/api/stats");
+        if (statsResponse.ok) {
+          const statsData = (await statsResponse.json()) as any;
+          this.currentGlobalStats = statsData.data;
+        }
+      } catch (error) {
+        console.error("❌ Error fetching global stats on connection:", error);
+      }
+    }
+
+    // Send initial connection message with user count, current phase, AND global stats
+    this.sendToClient(reply, {
+      type: "connection_established",
+      data: {
+        message: "SSE connection established",
+        connectedUsers: this.clients.size,
+        timestamp: new Date().toISOString(),
+        // 🔄 NOUVEAU : Inclure la phase actuelle dès la connexion
+        currentPhase: this.currentPhase,
+        currentMatch: this.currentMatch,
+        // 🔄 NOUVEAU : Inclure les stats globales dès la connexion
+        globalStats: this.currentGlobalStats,
+      },
+    });
+
+    // 🔄 NOUVEAU : Déclencher immédiatement un volume_update si on a un match en cours
+    // (même si la phase est null, comme pour les matchs invalidés)
+    if (this.currentMatch?.id) {
+      this.sendVolumeUpdate();
+    }
+
+    // Broadcast user count update to all clients
+    this.broadcastUserCount();
+
+    // Handle client disconnect
+    reply.raw.on("close", () => {
+      this.clients.delete(reply);
+
+      this.broadcastUserCount(); // Update count when user disconnects
+    });
+
+    reply.raw.on("error", () => {
+      this.clients.delete(reply);
+
+      this.broadcastUserCount(); // Update count when user disconnects
+    });
+  }
+
+  // Broadcast event to all connected clients
+  broadcast(event: SSEEvent): void {
+    // Update internal state
+    if (event.type === "phase_update") {
+      this.currentPhase = event.data.phase;
+
+      // Always preserve existing match data and only update provided fields
+      if (
+        event.data.redFighter ||
+        event.data.blueFighter ||
+        event.data.winnerName ||
+        event.data.matchId || // ← AJOUTER matchId
+        this.currentMatch
+      ) {
+        this.currentMatch = {
+          // Keep existing data
+          ...this.currentMatch,
+          // Update only provided fields
+          ...(event.data.matchId && { id: event.data.matchId }), // ← AJOUTER id
+          ...(event.data.redFighter && { redFighter: event.data.redFighter }),
+          ...(event.data.blueFighter && {
+            blueFighter: event.data.blueFighter,
+          }),
+          ...(event.data.matchType && { matchType: event.data.matchType }),
+          ...(event.data.tier && { tier: event.data.tier }),
+          ...(event.data.winnerName && { winnerName: event.data.winnerName }),
+        };
+
+        // Reset winner when starting a new betting phase
+        if (event.data.phase === "bet") {
+          this.currentMatch.winnerName = undefined;
+          // 🔄 NOUVEAU : Arrêter les volumes précédents si nouveau match
+          this.stopVolumeUpdates();
+
+          // 🆕 NOUVEAU MATCH : Invalider le cache des stats utilisateur
+          //console.log("🆕 New match started, invalidating user stats cache...");
+          userStatsCache.invalidateAll();
+          //console.log("🗑️ User stats cache cleared for fresh data");
+        }
+
+        // 🏁 MATCH TERMINÉ : Invalider aussi pour avoir les résultats finaux
+        if (event.data.phase === "reward") {
+          userStatsCache.invalidateAll();
+          //console.log("🗑️ User stats cache cleared for final results");
+        }
+      }
+
+      // Add connected users count to phase updates
+      (event.data as any).connectedUsers = this.clients.size;
+
+      // 🔄 NOUVEAU : Stocker les stats globales dans le state interne
+      if ((event.data as any).globalStats) {
+        this.currentGlobalStats = (event.data as any).globalStats;
+      }
+
+      // 🔄 NOUVEAU : Gérer les volumes selon la phase
+      if (event.data.phase === "bet") {
+        // Phase bet : volumes toutes les 1s
+        this.startVolumeUpdates();
+      } else if (event.data.phase === "match") {
+        // Phase match : volumes toutes les 1s pendant 10s, puis arrêt
+        this.startVolumeUpdatesWithTimeout();
+      } else if (event.data.phase === "reward") {
+        // Phase reward : arrêt des volumes
+        this.stopVolumeUpdates();
+      }
+    }
+
+    this.clients.forEach((client) => {
+      this.sendToClient(client, event);
+    });
+  }
+
+  // Broadcast user count update to all clients
+  private broadcastUserCount(): void {
+    const userCountEvent = {
+      type: "user_count_update",
+      data: {
+        connectedUsers: this.clients.size,
+        timestamp: new Date().toISOString(),
+      },
+    };
+
+    this.clients.forEach((client) => {
+      this.sendToClient(client, userCountEvent);
+    });
+  }
+
+  // Send event to specific client
+  private sendToClient(reply: FastifyReply, event: any): void {
+    try {
+      const data = `data: ${JSON.stringify(event)}\n\n`;
+      reply.raw.write(data);
+    } catch (error) {
+      console.error("Error sending SSE event:", error);
+      // Remove broken client
+      this.clients.delete(reply);
+
+      // Update user count
+      this.broadcastUserCount();
+    }
+  }
+
+  // Start heartbeat to keep connections alive
+  private startHeartbeat(): void {
+    this.heartbeatInterval = setInterval(() => {
+      const deadClients: FastifyReply[] = [];
+
+      this.clients.forEach((client) => {
+        try {
+          client.raw.write(": heartbeat\n\n");
+        } catch (error) {
+          // Mark for removal
+          deadClients.push(client);
+        }
+      });
+
+      // Remove dead clients
+      deadClients.forEach((client) => {
+        this.clients.delete(client);
+      });
+
+      // Update user count if clients were removed
+      if (deadClients.length > 0) {
+        this.broadcastUserCount();
+      }
+    }, 30000); // Every 30 seconds
+  }
+
+  // Get current client count
+  getClientCount(): number {
+    return this.clients.size;
+  }
+
+  // Get current game state
+  getCurrentState() {
+    return {
+      phase: this.currentPhase,
+      match: this.currentMatch,
+      matchId: this.currentMatch?.id, // ← AJOUTER matchId
+      globalStats: this.currentGlobalStats, // NOUVEAU : Stats globales
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  // 🔄 NOUVEAU : Méthode pour forcer la mise à jour des stats globales
+  updateGlobalStats(newStats: any) {
+    this.currentGlobalStats = newStats;
+  }
+
+  // 🔄 NOUVEAU : Démarrer les mises à jour de volumes en continu (phase bet)
+  private startVolumeUpdates(): void {
+    // 🔧 CORRECTION : Toujours arrêter l'ancien interval d'abord
+    this.stopVolumeUpdates();
+
+    this.volumeUpdateInterval = setInterval(async () => {
+      await this.sendVolumeUpdate();
+    }, 1000); // Toutes les 1 seconde
+  }
+
+  // 🔄 NOUVEAU : Démarrer les volumes avec timeout (phase match - 10s)
+  private startVolumeUpdatesWithTimeout(): void {
+    // 🔧 CORRECTION : Toujours arrêter l'ancien interval d'abord
+    this.stopVolumeUpdates();
+
+    this.volumeUpdateInterval = setInterval(async () => {
+      await this.sendVolumeUpdate();
+    }, 1000); // Toutes les 1 seconde
+
+    // Arrêter après 10 secondes
+    this.volumeUpdateTimeout = setTimeout(() => {
+      this.stopVolumeUpdates();
+    }, 10000);
+  }
+
+  // 🔄 NOUVEAU : Arrêter les mises à jour de volumes
+  private stopVolumeUpdates(): void {
+    if (this.volumeUpdateInterval) {
+      console.log("🛑 Stopping volume updates");
+      clearInterval(this.volumeUpdateInterval);
+      this.volumeUpdateInterval = null;
+    }
+
+    if (this.volumeUpdateTimeout) {
+      clearTimeout(this.volumeUpdateTimeout);
+      this.volumeUpdateTimeout = null;
+    }
+  }
+
+  // 🔄 NOUVEAU : Envoyer une mise à jour de volume
+  private async sendVolumeUpdate(): Promise<void> {
+    try {
+      if (!this.currentMatch?.id) {
+        return;
+      }
+
+      // Récupérer les volumes depuis la DB
+      const { db } = await import("../config/database");
+      const { matches } = await import("../db/schema");
+      const { eq } = await import("drizzle-orm");
+
+      const matchVolumes = await db
+        .select({
+          volRed: matches.volRed,
+          volBlue: matches.volBlue,
+          nbBet: matches.nbBet,
+        })
+        .from(matches)
+        .where(eq(matches.id, this.currentMatch.id))
+        .limit(1);
+
+      if (matchVolumes.length > 0) {
+        const volumes = matchVolumes[0];
+
+        // Envoyer les volumes à tous les clients
+        const volumeEvent = {
+          type: "volume_update" as const,
+          data: {
+            matchId: this.currentMatch.id,
+            volRed: parseFloat(volumes.volRed?.toString() || "0"),
+            volBlue: parseFloat(volumes.volBlue?.toString() || "0"),
+            nbBet: volumes.nbBet || 0,
+            timestamp: new Date().toISOString(),
+          },
+        };
+
+        this.broadcast(volumeEvent);
+      }
+    } catch (error) {
+      console.error("❌ Error sending volume update:", error);
+    }
+  }
+
+  // Cleanup
+  destroy(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
+    if (this.volumeUpdateInterval) {
+      clearInterval(this.volumeUpdateInterval);
+    }
+    if (this.volumeUpdateTimeout) {
+      clearTimeout(this.volumeUpdateTimeout);
+    }
+    this.clients.clear();
+  }
+}
+
+// Singleton instance
+export const sseService = new SSEService();

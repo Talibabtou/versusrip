@@ -1,0 +1,93 @@
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import type { GlobalStats } from "../types";
+
+export interface GlobalStatsState {
+  leaderboard: {
+    volume: Array<{
+      wallet: string;
+      volume: number;
+      rank: number;
+    }>;
+    pnl: Array<{
+      wallet: string;
+      volume: number;
+      gain: number;
+      pnl: number;
+      rank: number;
+    }>;
+  } | null;
+  recentMatches: Array<{
+    id: string;
+    redFighter: string;
+    blueFighter: string;
+    winner: "red" | "blue" | null;
+    createdAt: string;
+  }> | null;
+  lastUpdated: string | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const initialState: GlobalStatsState = {
+  leaderboard: null,
+  recentMatches: null,
+  lastUpdated: null,
+  isLoading: false,
+  error: null,
+};
+
+export const globalStatsSlice = createSlice({
+  name: "globalStats",
+  initialState,
+  reducers: {
+    // Mettre à jour les stats globales reçues via SSE
+    updateGlobalStats: (state, action: PayloadAction<GlobalStats>) => {
+      state.leaderboard = action.payload.leaderboard;
+      state.recentMatches = action.payload.recentMatches;
+      state.lastUpdated = action.payload.lastUpdated;
+      state.error = null;
+    },
+
+    // Réinitialiser les stats (nouveau match)
+    resetGlobalStats: (state) => {
+      state.leaderboard = null;
+      state.recentMatches = null;
+      state.lastUpdated = null;
+      state.error = null;
+      //console.log("🔄 Global stats reset for new match");
+    },
+
+    // Gérer le loading
+    setGlobalStatsLoading: (state, action: PayloadAction<boolean>) => {
+      state.isLoading = action.payload;
+    },
+
+    // Gérer les erreurs
+    setGlobalStatsError: (state, action: PayloadAction<string | null>) => {
+      state.error = action.payload;
+    },
+  },
+});
+
+export const {
+  updateGlobalStats,
+  resetGlobalStats,
+  setGlobalStatsLoading,
+  setGlobalStatsError,
+} = globalStatsSlice.actions;
+
+export default globalStatsSlice.reducer;
+
+// Selectors
+export const selectGlobalStats = (state: { globalStats: GlobalStatsState }) =>
+  state.globalStats;
+export const selectRecentMatches = (state: { globalStats: GlobalStatsState }) =>
+  state.globalStats.recentMatches;
+export const selectLeaderboard = (state: { globalStats: GlobalStatsState }) =>
+  state.globalStats.leaderboard;
+export const selectGlobalStatsLoading = (state: {
+  globalStats: GlobalStatsState;
+}) => state.globalStats.isLoading;
+export const selectGlobalStatsError = (state: {
+  globalStats: GlobalStatsState;
+}) => state.globalStats.error;

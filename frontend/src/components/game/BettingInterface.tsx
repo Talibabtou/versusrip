@@ -1,0 +1,842 @@
+"use client";
+
+import { useUserBets } from "@/hooks/useUserBets";
+import { useGameState } from "@/redux/hooks";
+import {
+  addBet,
+  removeBet,
+  setError,
+  setUserBetsLoading,
+  updateBetStatus,
+} from "@/redux/slices/userBetsSlice";
+import { RootState } from "@/redux/types";
+import { sha256 } from "@noble/hashes/sha256";
+import { useWallet } from "@solana/wallet-adapter-react";
+import {
+  ComputeBudgetProgram,
+  Connection,
+  PublicKey,
+  SystemProgram,
+  TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
+} from "@solana/web3.js";
+import { Buffer } from "buffer";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+
+// Constantes Solana
+const RPC_URL =
+  process.env.NEXT_PUBLIC_RPC_URL || "https://api.mainnet-beta.solana.com";
+const RECIPIENT_WALLET =
+  process.env.NEXT_RECIPIENT_WALLET ||
+  "CUGCP8gmfmY9wk99JHVyY8HBusub5EhDFxib8G6qxku";
+const GATE_PROGRAM_ID =
+  process.env.NEXT_GATE_PROGRAM_ID ||
+  "5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM";
+
+// Fonction utilitaire pour snake_case
+const toSnakeCase = (str: string): string => {
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+};
+
+// Fonction pour générer le sighash
+function sighash(nameSpace: string, ixName: string): Buffer {
+  const name = toSnakeCase(ixName);
+  const preimage = `${nameSpace}:${name}`;
+  return Buffer.from(sha256(preimage)).slice(0, 8);
+}
+
+// QuickNode Priority Fee API interface
+interface QuickNodePriorityFees {
+  context: {
+    slot: number;
+  };
+  recommended: number;
+  per_compute_unit: {
+    extreme: number;
+    high: number;
+    medium: number;
+    low: number;
+    percentiles: Record<string, number>;
+  };
+}
+
+// Priority levels mapping
+const PRIORITY_LEVELS = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  ultra: "extreme",
+} as const;
+
+// Get QuickNode priority fees
+async function getQuickNodePriorityFees(
+  connection: Connection,
+  programId?: string
+): Promise<QuickNodePriorityFees | null> {
+  try {
+    const rpcUrl = (connection as any)._rpcEndpoint;
+
+    if (!rpcUrl || !rpcUrl.includes("quiknode")) {
+      return null;
+    }
+
+    const response = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "qn_estimatePriorityFees",
+        params: {
+          last_n_blocks: 100,
+          account: programId,
+          api_version: 2,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(`QuickNode API error: ${data.error.message}`);
+    }
+
+    return data.result;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Get optimal priority fee
+async function getOptimalPriorityFee(
+  connection: Connection,
+  urgency: "low" | "medium" | "high" | "ultra" = "medium"
+): Promise<number> {
+  try {
+    const fees = await getQuickNodePriorityFees(connection, GATE_PROGRAM_ID);
+
+    if (!fees) {
+      // Fallback fees if QuickNode fails
+      const fallbacks = {
+        low: 5_000,
+        medium: 10_000,
+        high: 20_000,
+        ultra: 50_000,
+      };
+      const fallbackFee = fallbacks[urgency];
+
+      return fallbackFee;
+    }
+
+    const selectedFee = fees.per_compute_unit[PRIORITY_LEVELS[urgency]];
+
+    return selectedFee;
+  } catch (error) {
+    //console.error(`❌ [FRONTEND] Failed to get priority fee: ${error}`);
+    // Emergency fallback
+    return 50_000;
+  }
+}
+
+export function BettingInterface() {
+  const { connected, publicKey, signTransaction } = useWallet();
+  const { currentPhase, currentMatch } = useGameState();
+  const dispatch = useDispatch();
+  // Les erreurs sont affichées directement dans le composant
+
+  // ✅ SÉLECTEURS UTILISÉS : Seulement ceux qui sont vraiment utilisés dans le code
+  const isLoading = useSelector((state: RootState) => state.userBets.isLoading);
+  const error = useSelector((state: RootState) => state.userBets.error);
+
+  // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
+  const userStats = useSelector(
+    (state: RootState) => state.userStats.userStats
+  );
+  const { currentMatchBets } = useUserBets(); // 🔄 NOUVEAU : Utiliser les bets filtrés
+  const [isMounted, setIsMounted] = useState(false);
+  const [betAmount, setBetAmount] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState<"red" | "blue" | null>(null);
+  const [selectedQuickAmount, setSelectedQuickAmount] = useState<string | null>(
+    null
+  );
+
+  // Fonctions pour gérer les bets via l'API
+  const placeBetOnBackend = async (betData: {
+    userId: string;
+    matchId: string;
+    team: "red" | "blue";
+    volume: number;
+  }) => {
+    try {
+      const response = await fetch("/api/bets/place_bet", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+        },
+        body: JSON.stringify(betData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || "Failed to place bet");
+      }
+
+      return result.data;
+    } catch (error) {
+      console.error("❌ Error placing bet on backend:", error);
+      throw error;
+    }
+  };
+
+  const confirmBetOnBackend = async (
+    betId: string,
+    txIn: string,
+    volume: number
+  ) => {
+    try {
+      const response = await fetch("/api/bets/confirm_bet", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+        },
+        body: JSON.stringify({ betId, txIn, volume }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result.success;
+    } catch (error) {
+      console.error("❌ Error confirming bet on backend:", error);
+      return false;
+    }
+  };
+
+  const cancelBetOnBackend = async (betId: string) => {
+    try {
+      const response = await fetch(`/api/bets/cancel_bet/${betId}`, {
+        method: "DELETE",
+        headers: {
+          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result.success;
+    } catch (error) {
+      console.error("❌ Error cancelling bet on backend:", error);
+      return false;
+    }
+  };
+
+  // Enhanced Solana transaction function with optimal priority fees (no simulation)
+  const launchSolanaTransaction = async (
+    betId: string,
+    amount: number,
+    team: "red" | "blue",
+    referrerWallet: string | null
+  ) => {
+    if (!publicKey || !signTransaction) {
+      throw new Error("Wallet not connected or cannot sign");
+    }
+
+    try {
+      const connection = new Connection(RPC_URL, {
+        commitment: "confirmed",
+        confirmTransactionInitialTimeout: 60000,
+      });
+
+      const amountInLamports = Math.floor(amount * 1e9);
+      const fighterName =
+        team === "red" ? currentMatch?.redFighter : currentMatch?.blueFighter;
+
+      // 1. Create memo message
+      const messageData = {
+        color: team,
+        fighterName: fighterName,
+        referrerWallet: referrerWallet,
+        b_id: betId,
+      };
+      const message = JSON.stringify(messageData);
+
+      // 2. Create memo instruction
+      const memoProgram = new PublicKey(
+        "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+      );
+      const memoInstruction = new TransactionInstruction({
+        keys: [{ pubkey: publicKey, isSigner: true, isWritable: true }],
+        programId: memoProgram,
+        data: Buffer.from(message, "utf-8"),
+      });
+
+      // 3. Create transfer instruction
+      const recipientPublicKey = new PublicKey(RECIPIENT_WALLET);
+      const transferInstruction = SystemProgram.transfer({
+        fromPubkey: publicKey,
+        toPubkey: recipientPublicKey,
+        lamports: amountInLamports,
+      });
+
+      // 4. Create check_gate instruction
+      const programId = new PublicKey(GATE_PROGRAM_ID);
+      const [gatePDA] = PublicKey.findProgramAddressSync(
+        [Buffer.from("deposit_gate")],
+        programId
+      );
+      const ixDiscriminator = sighash("global", "check_gate");
+      const checkGateIx = new TransactionInstruction({
+        programId: programId,
+        keys: [{ pubkey: gatePDA, isSigner: false, isWritable: false }],
+        data: Buffer.concat([ixDiscriminator, Buffer.alloc(0)]),
+      });
+
+      // 5. Get optimal settings (no simulation for betting transactions)
+      const { blockhash, lastValidBlockHeight } =
+        await connection.getLatestBlockhash();
+
+      // Get optimal priority fee
+      const priorityFee = await getOptimalPriorityFee(connection, "ultra");
+
+      // Use higher compute units for betting transactions to handle Memo program
+      const computeUnits = 120_000; // Increased to handle Memo program consumption
+
+      // 6. Build transaction with optimal settings
+      const allInstructions = [
+        ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: priorityFee,
+        }),
+        checkGateIx,
+        memoInstruction,
+        transferInstruction,
+      ];
+
+      const messageV0 = new TransactionMessage({
+        payerKey: publicKey,
+        recentBlockhash: blockhash,
+        instructions: allInstructions,
+      }).compileToV0Message([]);
+
+      // 7. Create and sign transaction
+      const transactionV0 = new VersionedTransaction(messageV0);
+      const signedTransaction = await signTransaction(transactionV0);
+
+      // 8. Send and confirm transaction
+      const signature = await connection.sendRawTransaction(
+        signedTransaction.serialize()
+      );
+
+      const confirmation = await connection.confirmTransaction({
+        blockhash: blockhash,
+        lastValidBlockHeight: lastValidBlockHeight,
+        signature: signature,
+      });
+
+      if (confirmation.value.err) {
+        throw new Error(
+          `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
+        );
+      }
+
+      // 9. Confirm bet on backend
+      let confirmationSuccess = false;
+      let retries = 3;
+
+      while (!confirmationSuccess && retries > 0) {
+        confirmationSuccess = await confirmBetOnBackend(
+          betId,
+          signature,
+          amount
+        );
+        if (!confirmationSuccess) {
+          retries--;
+          if (retries > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+          }
+        }
+      }
+
+      if (confirmationSuccess) {
+        dispatch(
+          updateBetStatus({
+            betId: betId,
+            status: "confirmed",
+            txIn: signature,
+          })
+        );
+      } else {
+        try {
+          await cancelBetOnBackend(betId);
+          dispatch(removeBet(betId));
+        } catch (cancelError) {
+          console.error(
+            "Failed to cancel bet after confirmation failure:",
+            cancelError
+          );
+        }
+
+        throw new Error(
+          "Failed to confirm bet on backend after multiple attempts"
+        );
+      }
+    } catch (error) {
+      console.error("❌ Solana transaction failed:", error);
+
+      try {
+        await cancelBetOnBackend(betId);
+        dispatch(removeBet(betId));
+      } catch (cancelError) {
+        console.error("Failed to cancel bet on backend:", cancelError);
+      }
+
+      throw error;
+    }
+  };
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const handleBetAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Only allow numbers and decimal point
+    if (value === "" || /^\d*\.?\d*$/.test(value)) {
+      setBetAmount(value);
+      // Reset quick amount selection when typing manually
+      setSelectedQuickAmount(null);
+    }
+  };
+
+  const handleQuickAmountSelect = (amount: string) => {
+    setBetAmount(amount);
+    setSelectedQuickAmount(amount);
+  };
+
+  const isValidBetAmount = () => {
+    const amount = parseFloat(betAmount);
+    return !isNaN(amount) && amount >= 0.01;
+  };
+
+  const handleTeamSelect = (team: "red" | "blue") => {
+    setSelectedTeam(team);
+  };
+
+  const handlePlaceBet = async () => {
+    if (
+      !isValidBetAmount() ||
+      !selectedTeam ||
+      !connected ||
+      !publicKey ||
+      !currentMatch?.id
+    ) {
+      console.log("❌ Validation failed:", {
+        isValidAmount: isValidBetAmount(),
+        selectedTeam,
+        connected,
+        publicKey: publicKey?.toString(),
+        matchId: currentMatch?.id,
+      });
+      return;
+    }
+
+    // Vérifier qu'on a les infos utilisateur
+    if (!userStats) {
+      console.log("❌ User stats not available yet");
+      return;
+    }
+
+    const userId = userStats.id;
+    const betAmountNum = parseFloat(betAmount);
+
+    // 1. Placer le bet sur le backend
+    let betResponse;
+    try {
+      dispatch(setUserBetsLoading(true));
+
+      betResponse = await placeBetOnBackend({
+        userId: userId,
+        matchId: currentMatch.id,
+        team: selectedTeam,
+        volume: betAmountNum,
+      });
+
+      // 2. Ajouter le bet au Redux avec status 'pending'
+      const newBet = {
+        betId: betResponse.betId,
+        matchId: betResponse.matchId,
+        amount: betResponse.volume,
+        team: betResponse.team,
+        status: "pending" as const,
+        createdAt: betResponse.createdAt,
+      };
+
+      dispatch(addBet(newBet));
+
+      // 3. Lancer la transaction Solana
+      await launchSolanaTransaction(
+        betResponse.betId,
+        betAmountNum,
+        selectedTeam,
+        betResponse.referrerWallet
+      );
+
+      // 4. Notifier le succès
+      // notifyBetConfirmed(betAmountNum, selectedTeam); // ❌ SUPPRIMÉ
+
+      // 5. Réinitialiser le formulaire
+      setBetAmount("");
+      setSelectedTeam(null);
+      setSelectedQuickAmount(null);
+    } catch (error) {
+      console.error("❌ Error in bet placement:", error);
+      dispatch(
+        setError(error instanceof Error ? error.message : "Unknown error")
+      );
+
+      // Les erreurs sont affichées dans le composant via {error && ...}
+      // Pas besoin de notifications popup redondantes
+
+      // Si on a un betId mais que ça a échoué, l'annuler
+      if (betResponse?.betId) {
+        try {
+          await cancelBetOnBackend(betResponse.betId);
+          //console.log("✅ Bet cancelled on backend due to error");
+
+          // Supprimer le bet du Redux après annulation
+          dispatch(removeBet(betResponse.betId));
+          //console.log("🗑️ Bet removed from Redux after error");
+
+          // Pas de notification "Bet Cancelled" - on garde seulement "Transaction Failed"
+          dispatch(setError("Bet cancelled due to error"));
+        } catch (cancelError) {
+          console.error("Failed to cancel bet:", cancelError);
+        }
+      }
+    } finally {
+      dispatch(setUserBetsLoading(false));
+    }
+  };
+
+  // Don't render until mounted to prevent hydration mismatch
+  if (!isMounted) {
+    return (
+      <div className="bg-gray-900/50 rounded-lg p-4">
+        <div className="text-center py-6 text-gray-400">
+          <p className="text-sm">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-gray-900/50 rounded-lg p-4">
+      {!connected ? (
+        <div className="text-center py-6 text-gray-400">
+          <p className="text-sm">Connect your wallet to bet</p>
+        </div>
+      ) : currentPhase !== "bet" ? (
+        <div className="text-center py-6 text-gray-400">
+          <p className="text-sm">
+            {currentPhase === null
+              ? "Loading..."
+              : "Betting is currently closed"}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Main Betting Area - Horizontal Layout */}
+          <div className="grid grid-cols-3 gap-4 items-center">
+            {/* Red Team Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={() => handleTeamSelect("red")}
+                disabled={!isValidBetAmount()}
+                className={`
+                  relative overflow-hidden group
+                  flex flex-col items-center justify-center
+                  w-full h-20 rounded-lg font-semibold text-sm
+                  transition-all duration-300 transform
+                  ${
+                    selectedTeam === "red"
+                      ? "bg-red-600/80 border-2 border-red-400 scale-105 shadow-lg shadow-red-500/30"
+                      : "bg-red-800/40 border border-red-600/50 hover:bg-red-700/60 hover:scale-105"
+                  }
+                  ${
+                    !isValidBetAmount()
+                      ? "opacity-50 cursor-not-allowed"
+                      : "cursor-pointer"
+                  }
+                  disabled:hover:scale-100 disabled:hover:bg-red-800/40
+                `}
+              >
+                {/* Futuristic glow effect */}
+                <div className="absolute inset-0 bg-gradient-to-t from-red-600/20 to-transparent rounded-lg"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-red-400/10 to-transparent transform -skew-x-12 group-hover:animate-pulse"></div>
+
+                {/* Button content */}
+                <div className="relative z-10 text-center">
+                  <div className="text-red-300 text-sm mb-1">RED</div>
+                  <div className="text-red-100 text-xs px-2">
+                    {currentMatch?.redFighter &&
+                    currentMatch.redFighter.length > 10
+                      ? currentMatch.redFighter.substring(0, 10) + "..."
+                      : currentMatch?.redFighter || "Fighter"}
+                  </div>
+                </div>
+
+                {/* Selection indicator */}
+                {selectedTeam === "red" && (
+                  <div className="absolute top-2 right-2">
+                    <div className="w-3 h-3 bg-red-300 rounded-full animate-pulse"></div>
+                  </div>
+                )}
+              </button>
+            </div>
+
+            {/* Bet Amount Input - Center */}
+            <div className="flex flex-col items-center space-y-3">
+              <label className="text-sm text-gray-300 font-medium">
+                BET AMOUNT
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={betAmount}
+                  onChange={handleBetAmountChange}
+                  placeholder="0.01"
+                  min="0.01"
+                  className={`w-24 h-14 bg-gray-800/70 border-2 rounded-lg text-center text-white text-lg font-mono focus:outline-none transition-all duration-200 ${
+                    betAmount && !isValidBetAmount()
+                      ? "border-red-500 focus:border-red-400 focus:ring-2 focus:ring-red-400/50"
+                      : betAmount || selectedQuickAmount
+                      ? "border-purple-400 ring-2 ring-purple-400/50"
+                      : "border-purple-500/50 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/50"
+                  }`}
+                />
+                <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 pointer-events-none opacity-50"></div>
+              </div>
+              <span className="text-xs text-gray-400 font-mono">SOL</span>
+              {betAmount && !isValidBetAmount() && (
+                <p className="text-red-400 text-xs">Min: 0.01 SOL</p>
+              )}
+            </div>
+
+            {/* Blue Team Button */}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={() => handleTeamSelect("blue")}
+                disabled={!isValidBetAmount()}
+                className={`
+                  relative overflow-hidden group
+                  flex flex-col items-center justify-center
+                  w-full h-20 rounded-lg font-semibold text-sm
+                  transition-all duration-300 transform
+                  ${
+                    selectedTeam === "blue"
+                      ? "bg-blue-600/80 border-2 border-blue-400 scale-105 shadow-lg shadow-blue-500/30"
+                      : "bg-blue-800/40 border border-blue-600/50 hover:bg-blue-700/60 hover:scale-105"
+                  }
+                  ${
+                    !isValidBetAmount()
+                      ? "opacity-50 cursor-not-allowed"
+                      : "cursor-pointer"
+                  }
+                  disabled:hover:scale-100 disabled:hover:bg-blue-800/40
+                `}
+              >
+                {/* Futuristic glow effect */}
+                <div className="absolute inset-0 bg-gradient-to-t from-blue-600/20 to-transparent rounded-lg"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/10 to-transparent transform -skew-x-12 group-hover:animate-pulse"></div>
+
+                {/* Button content */}
+                <div className="relative z-10 text-center">
+                  <div className="text-blue-300 text-sm mb-1">BLUE</div>
+                  <div className="text-blue-100 text-xs px-2">
+                    {currentMatch?.blueFighter &&
+                    currentMatch.blueFighter.length > 10
+                      ? currentMatch.blueFighter.substring(0, 10) + "..."
+                      : currentMatch?.blueFighter || "Fighter"}
+                  </div>
+                </div>
+
+                {/* Selection indicator */}
+                {selectedTeam === "blue" && (
+                  <div className="absolute top-2 right-2">
+                    <div className="w-3 h-3 bg-blue-300 rounded-full animate-pulse"></div>
+                  </div>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Amount Buttons */}
+          <div className="border-t border-gray-700/50 pt-4">
+            <div className="text-center mb-3">
+              <span className="text-xs text-gray-400 font-medium">
+                QUICK AMOUNTS
+              </span>
+            </div>
+            <div className="flex justify-center gap-3">
+              {["0.1", "0.5", "1.0", "5.0"].map((amount) => (
+                <button
+                  key={amount}
+                  onClick={() => handleQuickAmountSelect(amount)}
+                  className={`
+                    px-4 py-2 text-sm border rounded-lg font-mono transition-all duration-200 hover:scale-105 cursor-pointer
+                    ${
+                      selectedQuickAmount === amount
+                        ? "bg-purple-600/50 border-purple-400 ring-2 ring-purple-400/50 text-purple-200"
+                        : "bg-gray-700/50 border-gray-600/50 text-gray-300 hover:bg-gray-600/50 hover:border-gray-500/70"
+                    }
+                  `}
+                >
+                  {amount}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Place Bet Button */}
+          {isValidBetAmount() && selectedTeam && (
+            <div className="border-t border-gray-700/50 pt-4">
+              <button
+                onClick={handlePlaceBet}
+                disabled={isLoading}
+                className={`
+                  w-full relative overflow-hidden group
+                  bg-gradient-to-r from-purple-600 to-indigo-600
+                  hover:from-purple-700 hover:to-indigo-700
+                  border border-purple-400/50
+                  px-6 py-4 rounded-lg font-semibold text-white text-lg
+                  transition-all duration-300 transform hover:scale-105
+                  shadow-lg hover:shadow-purple-500/30
+                  cursor-pointer
+                  ${isLoading ? "opacity-50 cursor-not-allowed" : ""}
+                `}
+              >
+                {/* Futuristic animation */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent transform -skew-x-12 group-hover:animate-pulse"></div>
+
+                <div className="relative z-10 flex items-center justify-center gap-2">
+                  {isLoading ? (
+                    <>
+                      <span className="animate-spin">⏳</span>
+                      <span>Processing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>🎯</span>
+                      <span>
+                        Bet {betAmount} SOL on {selectedTeam.toUpperCase()}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </button>
+
+              {/* Error display */}
+              {error && (
+                <div className="mt-3 p-3 bg-red-900/30 border border-red-500/50 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-red-400">❌</span>
+                    <span className="text-red-300 font-semibold text-sm">
+                      Transaction Failed
+                    </span>
+                  </div>
+                  <p className="text-red-400 text-sm text-center">
+                    {error.includes("insufficient")
+                      ? "Insufficient SOL balance. Please add more SOL to your wallet."
+                      : error.includes("User rejected")
+                      ? "Transaction cancelled by user."
+                      : error.includes("0x1770") && error.includes("GateClosed")
+                      ? "Betting is currently closed. Please try again later."
+                      : error}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Current Bets Display - Optimisé pour moins de hauteur */}
+          {currentMatchBets.length > 0 && (
+            <div className="border-t border-gray-700/50 pt-3">
+              <div className="text-center mb-2">
+                <span className="text-xs text-gray-400 font-medium">
+                  CURRENT BETS ({currentMatchBets.length})
+                </span>
+              </div>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {currentMatchBets.map((bet) => (
+                  <div
+                    key={bet.betId}
+                    className={`
+                      p-2.5 rounded-lg border text-sm
+                      ${
+                        bet.status === "pending"
+                          ? "bg-yellow-900/30 border-yellow-500/50 text-yellow-200"
+                          : bet.status === "confirmed"
+                          ? "bg-green-900/30 border-green-500/50 text-green-200"
+                          : "bg-red-900/30 border-red-500/50 text-red-200"
+                      }
+                    `}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-sm">
+                        {bet.amount} SOL on {bet.team.toUpperCase()}
+                      </span>
+                      <span
+                        className={`
+                        px-2 py-0.5 rounded text-xs font-medium
+                        ${
+                          bet.status === "pending"
+                            ? "bg-yellow-600/50 text-yellow-100"
+                            : bet.status === "confirmed"
+                            ? "bg-green-600/50 text-green-100"
+                            : "bg-red-600/50 text-red-100"
+                        }
+                      `}
+                      >
+                        {bet.status.toUpperCase()}
+                      </span>
+                    </div>
+                    {bet.txIn && (
+                      <div className="mt-1 text-xs opacity-75">
+                        TX:
+                        <a
+                          href={`https://solscan.io/tx/${bet.txIn}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-300 hover:text-blue-200 underline hover:no-underline transition-colors ml-1"
+                        >
+                          {bet.txIn.slice(0, 8)}...{bet.txIn.slice(-8)}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

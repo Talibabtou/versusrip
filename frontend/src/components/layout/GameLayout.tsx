@@ -1,0 +1,77 @@
+import { BettingInterface } from "@/components/game/BettingInterface";
+import { Leaderboard } from "@/components/game/Leaderboard";
+import { MatchInfo } from "@/components/game/MatchInfo";
+import { OddsDisplay } from "@/components/game/OddsDisplay";
+import { StreamPlayer } from "@/components/game/StreamPlayer";
+import { BackgroundGif } from "@/components/ui/BackgroundGif";
+import { useGameState } from "@/redux/hooks";
+import { useCallback, useState } from "react";
+
+export function GameLayout() {
+  const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
+  const { currentPhase } = useGameState();
+
+  // Memoize the toggle function to prevent unnecessary re-renders
+  const toggleLeaderboard = useCallback(() => {
+    setIsLeaderboardExpanded((prev) => !prev);
+  }, []);
+
+  return (
+    <main className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
+      {/* Background GIF - Contextual based on game phase */}
+      <BackgroundGif opacity={0.25} />
+      {/* Desktop: Leaderboard as overlay */}
+      <div className="hidden lg:block absolute left-0 top-0 bottom-0 z-20">
+        <div
+          className={`h-full transition-all duration-300 ${
+            isLeaderboardExpanded ? "w-96" : "w-2"
+          }`}
+        >
+          <div className="h-full">
+            <Leaderboard
+              isExpanded={isLeaderboardExpanded}
+              onToggle={toggleLeaderboard}
+              isMobile={false}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Center - Stream Section */}
+      <div className="flex-1 lg:h-full flex-shrink-0">
+        <div className="h-full p-4">
+          <div className="bg-gray-900/50 rounded-lg h-full flex flex-col">
+            <div className="flex-1 p-4 min-h-0">
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="w-full h-full max-w-4xl">
+                  <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-full h-full max-w-4xl">
+                      <StreamPlayer />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Game Components */}
+      <div className="lg:w-135 lg:h-full flex-shrink-0">
+        <div className="h-full p-4 space-y-4 overflow-y-auto">
+          <MatchInfo />
+          {/* Only show BettingInterface during bet phase */}
+          {currentPhase === "bet" && <BettingInterface />}
+          <OddsDisplay />
+        </div>
+      </div>
+
+      {/* Mobile: Leaderboard at the bottom */}
+      <div className="lg:hidden w-full h-96 flex-shrink-0">
+        <div className="h-full p-4">
+          <Leaderboard isExpanded={true} onToggle={() => {}} isMobile={true} />
+        </div>
+      </div>
+    </main>
+  );
+}

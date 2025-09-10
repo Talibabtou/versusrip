@@ -1,0 +1,232 @@
+import { useEffect, useRef } from "react";
+import { useDispatch } from "react-redux";
+import { setConnectionStatus } from "./slices/connectionSlice";
+import { resetGlobalStats, updateGlobalStats } from "./slices/globalStatsSlice";
+import { setPhase, updateMatch, updateMatchVolumes } from "./slices/matchSlice";
+import { setConnectedUsers } from "./slices/usersSlice";
+import type { SSEEvent } from "./types";
+
+// Custom hook for SSE connection that dispatches Redux actions
+export const useSSE = () => {
+  const dispatch = useDispatch();
+  const eventSourceRef = useRef<EventSource | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const currentMatchIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    // Fetch initial state on component mount
+    const fetchInitialState = async () => {
+      try {
+        const response = await fetch("http://localhost:3001/api/state");
+        const state = await response.json();
+
+        //console.log("📥 Initial state fetched:", state);
+
+        // Update Redux with initial state
+        dispatch(setPhase(state.phase));
+        if (state.match) {
+          dispatch(updateMatch(state.match));
+          // Initialize the ref with the initial matchId
+          currentMatchIdRef.current = state.match.id;
+        }
+      } catch (error) {
+        console.error("❌ Failed to fetch initial state:", error);
+      }
+    };
+
+    const connectSSE = () => {
+      try {
+        // Close existing connection if any
+        if (eventSourceRef.current) {
+          /*console.log(
+            "🔄 Closing existing SSE connection before creating new one"
+          );*/
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
+
+        // Create new SSE connection
+        //console.log("🔗 Creating new SSE connection...");
+        const eventSource = new EventSource("http://localhost:3001/api/events");
+        eventSourceRef.current = eventSource;
+
+        // Connection opened
+        eventSource.onopen = () => {
+          //console.log("✅ SSE connection opened successfully");
+          dispatch(setConnectionStatus({ isConnected: true }));
+        };
+
+        // Message received
+        eventSource.onmessage = (event) => {
+          try {
+            const data: SSEEvent = JSON.parse(event.data);
+
+            if (data.type === "connection_established") {
+              /*console.log(
+                "✅ SSE connection established with data:",
+                data.data
+              );*/
+
+              // 🔄 NOUVEAU : Mettre à jour la phase actuelle dès la connexion
+              if (data.data.currentPhase) {
+                /*console.log(
+                  "🔄 Current phase received on connection:",
+                  data.data.currentPhase
+                );*/
+                dispatch(setPhase(data.data.currentPhase));
+              }
+
+              // 🔄 NOUVEAU : Mettre à jour le match actuel dès la connexion
+              if (data.data.currentMatch) {
+                dispatch(updateMatch(data.data.currentMatch));
+                currentMatchIdRef.current = data.data.currentMatch.id;
+              }
+
+              // 🔄 NOUVEAU : Mettre à jour les stats globales si reçues lors de la connexion
+              if (data.data.globalStats) {
+                dispatch(updateGlobalStats(data.data.globalStats));
+              }
+            } else if (data.type === "phase_update") {
+              // Update game phase
+              dispatch(setPhase(data.data.phase));
+
+              // Update match information ONLY if it's a new match (different matchId)
+              // This prevents unnecessary resets of userBets at each phase change
+              if (data.data.matchId) {
+                // Compare with previous matchId to detect new matches
+                // If currentMatchIdRef.current is null (first load), don't consider it as a new match
+                const isNewMatch =
+                  currentMatchIdRef.current !== null &&
+                  currentMatchIdRef.current !== data.data.matchId;
+
+                if (isNewMatch) {
+                  currentMatchIdRef.current = data.data.matchId;
+                  dispatch(
+                    updateMatch({
+                      id: data.data.matchId,
+                      redFighter: data.data.redFighter,
+                      blueFighter: data.data.blueFighter,
+                      matchType: data.data.matchType,
+                      tier: data.data.tier,
+                      winnerName: data.data.winnerName,
+                    })
+                  );
+
+                  // 🔄 NOUVEAU : Reset global stats pour nouveau match
+                  dispatch(resetGlobalStats());
+                } else if (currentMatchIdRef.current === null) {
+                  // First load, just update the ref without dispatching updateMatch
+                  currentMatchIdRef.current = data.data.matchId;
+                } else {
+                  // 🔧 CORRECTION : Toujours mettre à jour le match pour avoir winnerName !
+                  dispatch(
+                    updateMatch({
+                      id: data.data.matchId,
+                      redFighter: data.data.redFighter,
+                      blueFighter: data.data.blueFighter,
+                      matchType: data.data.matchType,
+                      tier: data.data.tier,
+                      winnerName: data.data.winnerName,
+                    })
+                  );
+                }
+              }
+
+              // 🔄 NOUVEAU : Mettre à jour les stats globales si reçues via SSE
+              if (data.data.globalStats) {
+                dispatch(updateGlobalStats(data.data.globalStats));
+              }
+
+              // Update connected users count if provided
+              if (data.data.connectedUsers !== undefined) {
+                dispatch(setConnectedUsers(data.data.connectedUsers));
+              }
+
+              // Match history is now handled by useStats hook via API
+              // No need to manually track winners in Redux
+            } else if (data.type === "volume_update") {
+              // 🔄 NOUVEAU : Mise à jour des volumes en temps réel
+
+              dispatch(
+                updateMatchVolumes({
+                  volRed: data.data.volRed,
+                  volBlue: data.data.volBlue,
+                  nbBet: data.data.nbBet,
+                })
+              );
+            } else if (data.type === "user_count_update") {
+              // Update connected users count
+              if (data.data.connectedUsers !== undefined) {
+                dispatch(setConnectedUsers(data.data.connectedUsers));
+              }
+            }
+          } catch (error) {
+            console.error("❌ Error parsing SSE message:", error);
+          }
+        };
+
+        // Connection error
+        eventSource.onerror = (error) => {
+          console.error("❌ SSE connection error:", error);
+          dispatch(
+            setConnectionStatus({
+              isConnected: false,
+              error: "Connection failed",
+            })
+          );
+
+          // Schedule reconnection
+          scheduleReconnect();
+        };
+      } catch (error) {
+        console.error("❌ Failed to create SSE connection:", error);
+        dispatch(
+          setConnectionStatus({
+            isConnected: false,
+            error: "Failed to connect",
+          })
+        );
+
+        // Schedule reconnection
+        scheduleReconnect();
+      }
+    };
+
+    const scheduleReconnect = () => {
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+
+      reconnectTimeoutRef.current = setTimeout(() => {
+        console.log("🔄 Attempting to reconnect SSE...");
+        connectSSE();
+      }, 5000); // 5 seconds delay
+    };
+
+    // Fetch initial state then connect SSE
+    fetchInitialState().then(() => {
+      connectSSE();
+    });
+
+    // Cleanup on unmount
+    return () => {
+      //console.log("🧹 Cleaning up SSE connection on unmount");
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
+      }
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+    };
+  }, [dispatch]);
+
+  // Return connection status for components
+  return {
+    isConnected: false, // This will be managed by Redux state
+  };
+};
+
+// Re-export specialized hooks
+export * from "./hooks/specialized";
