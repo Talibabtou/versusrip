@@ -58,30 +58,8 @@ export const useMatchResolution = () => {
   // 🛡️ Protection contre les notifications multiples
   const processedEventsRef = useRef<Set<string>>(new Set());
 
-  // Initialisation de la connexion SSE
-  useEffect(() => {
-    /*console.log(`🔍 [useMatchResolution] ===== DEBUG CONNEXION =====`);
-    console.log(`   userStats:`, userStats);
-    console.log(
-      `   userStats?.userStats?.wallet:`,
-      userStats?.userStats?.wallet
-    );
-    console.log(`   Wallet connecté ?: ${!!userStats?.userStats?.wallet}`);
-    console.log(`   ================================================`);
-*/
-    if (!userStats?.userStats?.wallet) {
-      /*console.log(
-        "🔌 Wallet non connecté, pas de connexion SSE pour match resolution"
-      );*/
-      return;
-    }
-
-    //console.log("🎯 Initialisation SSE pour match resolution...");
-
-    // Création de la connexion SSE
-    const eventSource = new EventSource("http://localhost:3001/api/events");
-    eventSourceRef.current = eventSource;
-
+  // Fonction pour configurer les handlers d'événements SSE
+  const setupEventHandlers = (eventSource: EventSource) => {
     // Gestion des événements
     eventSource.onmessage = (event) => {
       try {
@@ -92,18 +70,9 @@ export const useMatchResolution = () => {
           return;
         }
 
-        /*console.log(`🎯 [useMatchResolution] ===== ÉVÉNEMENT SSE REÇU =====`);
-        console.log(`   Type: ${data.type}`);
-        console.log(`   MatchId: ${data.data?.matchId}`);
-        console.log(`   Refunds:`, data.data?.refunds);
-        console.log(`   Payouts:`, data.data?.payouts);
-        console.log(`   Données brutes:`, JSON.stringify(data, null, 2));
-        console.log(`   ================================================`);
-*/
         // 🛡️ Protection contre les événements dupliqués
         const eventKey = `${data.data?.matchId}-${data.type}-${Date.now()}`;
         if (processedEventsRef.current.has(eventKey)) {
-          //console.log(`⚠️ [useMatchResolution] Événement déjà traité, ignoré`);
           return;
         }
         processedEventsRef.current.add(eventKey);
@@ -114,16 +83,7 @@ export const useMatchResolution = () => {
           userStats.userStats!.wallet
         );
 
-        /*console.log(`🔍 [useMatchResolution] ===== FILTRAGE UTILISATEUR =====`);
-        console.log(`   Wallet connecté: ${userStats.userStats!.wallet}`);
-        console.log(`   Résultats trouvés: ${userResults.length}`);
-*/
         if (userResults.length > 0) {
-          /*console.log(
-            `✅ [useMatchResolution] Résultats trouvés pour l'utilisateur:`,
-            JSON.stringify(userResults, null, 2)
-          );*/
-
           // Séparer les refunds et payouts
           const refunds = userResults.filter(
             (result) => result.payout === result.amount
@@ -132,15 +92,7 @@ export const useMatchResolution = () => {
             (result) => result.payout > result.amount
           ); // Payout: payout > amount
 
-          /*console.log(
-            `   Refunds: ${refunds.length}, Payouts: ${payouts.length}`
-          );*/
-
           if (refunds.length > 0) {
-            /*console.log(
-              `💰 [useMatchResolution] Dispatch REFUND:`,
-              JSON.stringify(refunds, null, 2)
-            ); */
             dispatch(
               setUserMatchResolution({
                 type: "refund",
@@ -148,22 +100,13 @@ export const useMatchResolution = () => {
               })
             );
 
-            // 🆕 AJOUT : Déclencher les notifications pour les refunds
+            // Déclencher les notifications pour les refunds
             refunds.forEach((result) => {
-              /*console.log(
-                `🔄 [useMatchResolution] Notification REFUND: ${result.amount.toFixed(
-                  4
-                )} SOL`
-              );*/
               notifyRefundReceived(result.amount, result.transactionHash);
             });
           }
 
           if (payouts.length > 0) {
-            /*console.log(
-              `🏆 [useMatchResolution] Dispatch PAYOUT:`,
-              JSON.stringify(payouts, null, 2)
-            );*/
             dispatch(
               setUserMatchResolution({
                 type: "payout",
@@ -171,33 +114,57 @@ export const useMatchResolution = () => {
               })
             );
 
-            // 🆕 AJOUT : Déclencher les notifications pour les payouts
+            // Déclencher les notifications pour les payouts
             payouts.forEach((result) => {
-              /*console.log(
-                `💰 [useMatchResolution] Notification PAYOUT: ${result.payout.toFixed(
-                  4
-                )} SOL`
-              );*/
               notifyPayoutReceived(result.payout, result.transactionHash);
             });
           }
-        } else {
-          /*console.log(
-            `ℹ️ [useMatchResolution] Aucun résultat trouvé pour l'utilisateur connecté`
-          );*/
         }
       } catch (error) {
         console.error(
-          "❌ [useMatchResolution] Erreur parsing événement SSE:",
+          "❌ [useMatchResolution] Error parsing SSE event:",
           error
         );
+        // ✅ IMPROVEMENT: Don't let error block the script
+        // Error is logged but script continues
       }
     };
 
-    // Gestion des erreurs
+    // Error handling
     eventSource.onerror = (error) => {
-      console.error("❌ Erreur SSE:", error);
+      console.error("❌ SSE Error:", error);
+
+      // 1. Close current connection to avoid memory leaks
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
+      }
+
+      // 2. Schedule automatic reconnection
+      setTimeout(() => {
+        console.log("🔄 Attempting SSE reconnection...");
+        // Restart SSE connection by recreating EventSource
+        const newEventSource = new EventSource(
+          "http://localhost:3001/api/events"
+        );
+        eventSourceRef.current = newEventSource;
+        setupEventHandlers(newEventSource);
+      }, 5000);
     };
+  };
+
+  // SSE connection initialization
+  useEffect(() => {
+    if (!userStats?.userStats?.wallet) {
+      return;
+    }
+
+    // Create SSE connection
+    const eventSource = new EventSource("http://localhost:3001/api/events");
+    eventSourceRef.current = eventSource;
+
+    // Setup event handlers
+    setupEventHandlers(eventSource);
 
     // Cleanup function
     return () => {
@@ -213,13 +180,13 @@ export const useMatchResolution = () => {
     notifyRefundReceived,
   ]);
 
-  // Nettoyage du state lors de la déconnexion du wallet
+  // Cleanup state when wallet disconnects
   useEffect(() => {
     if (
       !userStats?.userStats?.wallet &&
       matchResolution.userResults.length > 0
     ) {
-      //console.log("🔌 Déconnexion wallet, nettoyage des résultats de match");
+      //console.log("🔌 Wallet disconnected, cleaning up match results");
       dispatch(clearResolution());
     }
   }, [
@@ -231,12 +198,12 @@ export const useMatchResolution = () => {
   return {
     results: matchResolution.userResults,
     isLoading: matchResolution.isProcessing,
-    error: null, // Pas d'erreur dans le state actuel
+    error: null, // No error in current state
   };
 };
 
 /**
- * Filtre les résultats de résolution de match pour l'utilisateur connecté
+ * Filter match resolution results for the connected user
  */
 function filterUserResults(
   event: MatchResolutionEvent["data"],
@@ -244,9 +211,9 @@ function filterUserResults(
 ): MatchResolutionResult[] {
   const userResults: MatchResolutionResult[] = [];
 
-  // Traitement des refunds
+  // Process refunds
   if (event.refunds && event.refunds.length > 0) {
-    //console.log(`   🔍 Traitement de ${event.refunds.length} refunds...`);
+    //console.log(`   🔍 Processing ${event.refunds.length} refunds...`);
 
     event.refunds.forEach(
       (refund: {
@@ -258,28 +225,28 @@ function filterUserResults(
         payout: number;
         transactionHash: string;
       }) => {
-        // 🆕 CORRIGÉ : Vérification directe avec userWallet depuis le backend
+        // ✅ FIXED: Direct verification with userWallet from backend
         if (refund.userWallet === userWallet) {
-          //console.log(`       ✅ MATCH ! Ajout du refund pour l'utilisateur`);
+          //console.log(`       ✅ MATCH ! Adding refund for user`);
           userResults.push({
             betId: refund.betId,
             userId: refund.userId,
             amount: refund.amount,
             team: refund.team,
-            payout: refund.payout, // Pour un refund, payout = amount (remboursement)
+            payout: refund.payout, // For refund, payout = amount (refund)
             transactionHash: refund.transactionHash,
-            referrerRoyalty: 0, // Pas de referral pour un refund
+            referrerRoyalty: 0, // No referral for refund
           });
         } else {
-          console.log(`       ❌  skip`);
+          console.log(`       ❌ skip`);
         }
       }
     );
   }
 
-  // Traitement des payouts
+  // Process payouts
   if (event.payouts && event.payouts.length > 0) {
-    //console.log(`   🔍 Traitement de ${event.payouts.length} payouts...`);
+    //console.log(`   🔍 Processing ${event.payouts.length} payouts...`);
 
     event.payouts.forEach(
       (payout: {
@@ -296,20 +263,20 @@ function filterUserResults(
           `     🔍 Payout ${payout.betId}: userWallet=${payout.userWallet}, target=${userWallet}`
         );*/
 
-        // 🆕 CORRIGÉ : Vérification directe avec userWallet depuis le backend
+        // ✅ FIXED: Direct verification with userWallet from backend
         if (payout.userWallet === userWallet) {
-          //console.log(`       ✅ MATCH ! Ajout du payout pour l'utilisateur`);
+          //console.log(`       ✅ MATCH ! Adding payout for user`);
           userResults.push({
             betId: payout.betId,
             userId: payout.userId,
             amount: payout.amount,
             team: payout.team,
-            payout: payout.payout, // Montant gagné
+            payout: payout.payout, // Amount won
             transactionHash: payout.transactionHash,
             referrerRoyalty: payout.referrerRoyalty || 0,
           });
         } else {
-          console.log(`       ❌ Pas de match - skip`);
+          console.log(`       ❌ No match - skip`);
         }
       }
     );

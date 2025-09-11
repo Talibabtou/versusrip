@@ -44,6 +44,7 @@ export function useStats() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastFetch, setLastFetch] = useState<Date | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   // 🔒 Rate limiting pour les requêtes automatiques
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
@@ -75,6 +76,8 @@ export function useStats() {
       if (data.success) {
         setStats(data.data);
         setLastFetch(new Date());
+        setRetryCount(0); // ✅ Reset du retry count en cas de succès
+        setError(null); // ✅ Clear l'erreur en cas de succès
       } else {
         throw new Error("Failed to fetch stats");
       }
@@ -82,25 +85,34 @@ export function useStats() {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
       setError(errorMessage);
       console.error("❌ Error fetching stats:", err);
+
+      // ✅ IMPROVEMENT: Simple retry for network errors
+      if (retryCount < 2 && errorMessage.includes("fetch")) {
+        console.log(`🔄 Retry attempt ${retryCount + 1}/2...`);
+        setRetryCount((prev) => prev + 1);
+        setTimeout(() => {
+          fetchStats();
+        }, 2000 * (retryCount + 1)); // 2s, 4s
+      }
     } finally {
-      setIsLoading(false);
+      setIsLoading(false); // ✅ IMPORTANT: Always unblock loading state
     }
   };
 
-  // 🔄 FETCH UNIFIÉ : Gérer tous les cas de fetch en un seul useEffect
+  // 🔄 UNIFIED FETCH: Handle all fetch cases in a single useEffect
   useEffect(() => {
-    // Fetch initial au montage
+    // Initial fetch on mount
     fetchStats();
   }, []);
 
-  // 🔄 REFRESH AUTOMATIQUE QUAND LA PHASE OU LES STATS GLOBALES CHANGENT
+  // 🔄 AUTO REFRESH WHEN PHASE OR GLOBAL STATS CHANGE
   useEffect(() => {
     if (currentPhase || globalStats) {
       fetchStats();
     }
   }, [currentPhase, globalStats]);
 
-  // 🔄 ÉCOUTER LES ÉVÉNEMENTS DE REFRESH
+  // 🔄 LISTEN TO REFRESH EVENTS
   useEffect(() => {
     const handleStatsRefresh = (event: CustomEvent) => {
       fetchStats();
@@ -119,7 +131,7 @@ export function useStats() {
     };
   }, []);
 
-  // Refresh automatique toutes les 5 minutes (fallback)
+  // Auto refresh every 5 minutes (fallback)
   useEffect(() => {
     const interval = setInterval(() => {
       fetchStats();
@@ -128,7 +140,7 @@ export function useStats() {
     return () => clearInterval(interval);
   }, []);
 
-  // Refresh manuel
+  // Manual refresh
   const refresh = () => {
     fetchStats();
   };

@@ -147,8 +147,19 @@ export function useReferral() {
           error instanceof Error ? error.message : "Unknown error";
         setCreateError(errorMessage);
         console.error("❌ Error creating referral code:", error);
+
+        // ✅ IMPROVEMENT: Clearer error messages
+        if (errorMessage.includes("already exists")) {
+          setCreateError("This code already exists, please choose another one");
+        } else if (errorMessage.includes("Network")) {
+          setCreateError("Connection error, please try again");
+        } else if (errorMessage.includes("Rate limit")) {
+          setCreateError("Too many attempts, please wait");
+        }
+
         return null;
       } finally {
+        // ✅ IMPORTANT: Always unblock loading state
         setIsCreatingCode(false);
       }
     },
@@ -281,14 +292,23 @@ export function useReferral() {
         error instanceof Error ? error.message : "Unknown error";
       setCheckError(errorMessage);
       console.error("❌ Error checking referral code:", error);
+
+      // ✅ IMPROVEMENT: Clearer error messages
+      if (errorMessage.includes("Network")) {
+        setCheckError("Connection error, please try again");
+      } else if (errorMessage.includes("Rate limit")) {
+        setCheckError("Too many attempts, please wait");
+      }
+
       return null;
     } finally {
+      // ✅ IMPORTANT: Always unblock loading state
       setIsCheckingCode(false);
     }
   }, []);
 
   // ============================================
-  // 🧹 UTILITAIRES
+  // 🧹 UTILITIES
   // ============================================
 
   const clearErrors = useCallback(() => {
@@ -304,7 +324,7 @@ export function useReferral() {
   }, [clearErrors]);
 
   // ============================================
-  // 📤 RETOUR DU HOOK
+  // 📤 HOOK RETURN
   // ============================================
 
   return {
@@ -327,12 +347,12 @@ export function useReferral() {
     createSuccess,
     setReferrerSuccess,
 
-    // Utilitaires
+    // Utilities
     clearErrors,
     resetStates,
-    isValidReferralCode, // 🔗 EXPOSER LA FONCTION DE VALIDATION
+    isValidReferralCode, // 🔗 EXPOSE VALIDATION FUNCTION
 
-    // État de la wallet
+    // Wallet state
     isConnected: connected,
     walletAddress: publicKey?.toString(),
   };

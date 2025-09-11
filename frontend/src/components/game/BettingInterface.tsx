@@ -548,30 +548,44 @@ export function BettingInterface() {
       setSelectedQuickAmount(null);
     } catch (error) {
       console.error("❌ Error in bet placement:", error);
-      dispatch(
-        setError(error instanceof Error ? error.message : "Unknown error")
-      );
 
-      // Les erreurs sont affichées dans le composant via {error && ...}
-      // Pas besoin de notifications popup redondantes
+      // ✅ IMPROVEMENT: Determine error type for better UX
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      let userFriendlyMessage = "Error placing bet";
 
-      // Si on a un betId mais que ça a échoué, l'annuler
+      if (errorMessage.includes("User rejected")) {
+        userFriendlyMessage = "Transaction cancelled by user";
+      } else if (errorMessage.includes("Insufficient funds")) {
+        userFriendlyMessage = "Insufficient funds";
+      } else if (errorMessage.includes("Network")) {
+        userFriendlyMessage = "Connection error, please try again";
+      }
+
+      dispatch(setError(userFriendlyMessage));
+
+      // ✅ IMPROVEMENT: Complete state cleanup on error
       if (betResponse?.betId) {
         try {
           await cancelBetOnBackend(betResponse.betId);
-          //console.log("✅ Bet cancelled on backend due to error");
+          console.log("✅ Bet cancelled on backend due to error");
 
-          // Supprimer le bet du Redux après annulation
+          // Remove bet from Redux after cancellation
           dispatch(removeBet(betResponse.betId));
-          //console.log("🗑️ Bet removed from Redux after error");
-
-          // Pas de notification "Bet Cancelled" - on garde seulement "Transaction Failed"
-          dispatch(setError("Bet cancelled due to error"));
+          console.log("🗑️ Bet removed from Redux after error");
         } catch (cancelError) {
           console.error("Failed to cancel bet:", cancelError);
+          // ✅ Even if cancellation fails, clean local state
+          dispatch(removeBet(betResponse.betId));
         }
       }
+
+      // ✅ IMPROVEMENT: Complete user interface reset
+      setSelectedTeam(null);
+      setBetAmount("");
+      setSelectedQuickAmount(null);
     } finally {
+      // ✅ IMPORTANT: Always unblock loading state
       dispatch(setUserBetsLoading(false));
     }
   };

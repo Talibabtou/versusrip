@@ -8,9 +8,23 @@ const nextConfig: NextConfig = {
     },
   },
 
+  // Fix MIME type issues
+  experimental: {
+    optimizeCss: true,
+  },
+
   // Headers de sécurité
   async headers() {
     return [
+      {
+        source: "/_next/static/css/(.*)",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "text/css; charset=utf-8",
+          },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

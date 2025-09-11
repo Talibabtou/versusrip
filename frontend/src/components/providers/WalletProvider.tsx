@@ -22,10 +22,11 @@ interface SolanaWalletProviderProps {
 }
 
 export function SolanaWalletProvider({ children }: SolanaWalletProviderProps) {
-  // Use mainnet by default, but allow environment override
-  //const network = WalletAdapterNetwork.Mainnet;
-  // 🔄 MODIFIÉ : Use devnet by default for testing, but allow environment override
-  const network = WalletAdapterNetwork.Devnet;
+  // 🔄 MODIFIÉ : Use mainnet in production, devnet in development
+  const network =
+    process.env.NODE_ENV === "production"
+      ? WalletAdapterNetwork.Mainnet
+      : WalletAdapterNetwork.Devnet;
 
   // Memoize the endpoint to prevent unnecessary reconnections
   const endpoint = useMemo(() => {
