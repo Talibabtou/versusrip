@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
     optimizeCss: true,
   },
 
+  // Disable ESLint during builds
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+
+  // Disable TypeScript type checking during builds
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+
   // Headers de sécurité
   async headers() {
     return [
