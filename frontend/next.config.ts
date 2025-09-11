@@ -8,9 +8,6 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // Configure port for Railway
-  port: process.env.PORT ? parseInt(process.env.PORT) : 8080,
-
   // Fix MIME type issues
   experimental: {
     // optimizeCss: true, // Disabled to avoid critters dependency
