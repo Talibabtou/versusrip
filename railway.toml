@@ -1,0 +1,46 @@
+# SoltyBet v2 Railway Configuration
+# This file configures the deployment on Railway platform
+
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "make -f Makefile.railway run"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 10
+
+# Environment-specific configurations
+[environments.production]
+variables = { 
+  NODE_ENV = "production",
+  PORT = "3001"
+}
+
+[environments.development]
+variables = { 
+  NODE_ENV = "development",
+  PORT = "3001"
+}
+
+# Service-specific configurations
+[services.backend]
+startCommand = "make -f Makefile.railway run-backend"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+
+[services.frontend]
+startCommand = "make -f Makefile.railway run-frontend"
+healthcheckPath = "/"
+healthcheckTimeout = 300
+
+[services.oracle]
+startCommand = "make -f Makefile.railway run-oracle"
+healthcheckPath = "/health"
+healthcheckTimeout = 300
+
+[services.scraper]
+startCommand = "make -f Makefile.railway run-scraper"
+healthcheckPath = "/health"
+healthcheckTimeout = 300

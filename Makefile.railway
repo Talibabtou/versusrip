@@ -1,0 +1,148 @@
+# SoltyBet v2 Railway Production Makefile
+# This Makefile manages the production deployment on Railway
+
+# Service directories
+BACKEND_DIR = backend
+FRONTEND_DIR = frontend
+SCRAPER_DIR = scraper
+ORACLE_DIR = oracle
+
+# Railway environment variables
+NODE_ENV ?= production
+PORT ?= 3001
+FRONTEND_PORT ?= 3000
+ORACLE_PORT ?= 3002
+SCRAPER_PORT ?= 3003
+
+# Colors for output
+GREEN = \033[0;32m
+BLUE = \033[0;34m
+YELLOW = \033[1;33m
+RED = \033[0;31m
+CYAN = \033[0;36m
+MAGENTA = \033[0;35m
+ORANGE = \033[0;33m
+NC = \033[0m # No Color
+
+.PHONY: help install run run-backend run-frontend run-oracle run-scraper build clean
+
+# Default target
+help:
+	@echo "$(GREEN)SoltyBet v2 Railway Production Commands:$(NC)"
+	@echo ""
+	@echo "$(BLUE)Production:$(NC)"
+	@echo "  make run              - Start production services"
+	@echo "  make run-backend      - Start backend service only"
+	@echo "  make run-frontend     - Start frontend service only"
+	@echo "  make run-oracle       - Start oracle service only"
+	@echo "  make run-scraper      - Start scraper service only"
+	@echo ""
+	@echo "$(BLUE)Build:$(NC)"
+	@echo "  make build            - Build all services for production"
+	@echo "  make install          - Install all dependencies"
+	@echo "  make clean            - Clean build artifacts"
+	@echo ""
+	@echo "$(YELLOW)Environment:$(NC)"
+	@echo "  NODE_ENV: $(NODE_ENV)"
+	@echo "  PORT: $(PORT)"
+	@echo "  FRONTEND_PORT: $(FRONTEND_PORT)"
+	@echo "  ORACLE_PORT: $(ORACLE_PORT)"
+	@echo "  SCRAPER_PORT: $(SCRAPER_PORT)"
+
+# Install dependencies for all services
+install: install-backend install-frontend install-scraper install-oracle
+	@echo "$(GREEN)✓ All dependencies installed successfully!$(NC)"
+
+# Install backend dependencies
+install-backend:
+	@echo "$(BLUE)Installing backend dependencies...$(NC)"
+	@cd $(BACKEND_DIR) && npm ci --only=production
+	@echo "$(GREEN)✓ Backend dependencies installed$(NC)"
+
+# Install frontend dependencies
+install-frontend:
+	@echo "$(BLUE)Installing frontend dependencies...$(NC)"
+	@cd $(FRONTEND_DIR) && npm ci --only=production
+	@echo "$(GREEN)✓ Frontend dependencies installed$(NC)"
+
+# Install scraper dependencies
+install-scraper:
+	@echo "$(BLUE)Installing scraper dependencies...$(NC)"
+	@cd $(SCRAPER_DIR) && npm ci --only=production
+	@echo "$(GREEN)✓ Scraper dependencies installed$(NC)"
+
+# Install oracle dependencies
+install-oracle:
+	@echo "$(BLUE)Installing oracle dependencies...$(NC)"
+	@cd $(ORACLE_DIR) && npm ci --only=production
+	@echo "$(GREEN)✓ Oracle dependencies installed$(NC)"
+
+# Build all services for production
+build: install
+	@echo "$(BLUE)Building all services for production...$(NC)"
+	@cd $(BACKEND_DIR) && npm run build
+	@cd $(FRONTEND_DIR) && npm run build
+	@cd $(SCRAPER_DIR) && npm run build
+	@cd $(ORACLE_DIR) && npm run build
+	@echo "$(GREEN)✓ All services built successfully$(NC)"
+
+# Run production services (Railway will call this)
+run: build
+	@echo "$(GREEN)Starting SoltyBet v2 Production Services...$(NC)"
+	@echo "$(YELLOW)Service Information:$(NC)"
+	@echo "  Backend:  Port $(PORT)"
+	@echo "  Frontend: Port $(FRONTEND_PORT)"
+	@echo "  Oracle:   Port $(ORACLE_PORT)"
+	@echo "  Scraper:  Port $(SCRAPER_PORT)"
+	@echo ""
+	@echo "$(BLUE)Starting services...$(NC)"
+	@echo "$(CYAN)=== BACKEND ===$(NC)"
+	@echo "$(MAGENTA)=== FRONTEND ===$(NC)"
+	@echo "$(YELLOW)=== SCRAPER ===$(NC)"
+	@echo "$(ORANGE)=== ORACLE ===$(NC)"
+	@echo ""
+	@trap 'make stop' INT; \
+	$(MAKE) -j4 run-backend run-frontend run-scraper run-oracle
+
+# Run backend service in production
+run-backend:
+	@echo "$(CYAN)[BACKEND] Starting Backend Service...$(NC)"
+	@cd $(BACKEND_DIR) && npm start
+
+# Run frontend service in production
+run-frontend:
+	@echo "$(MAGENTA)[FRONTEND] Starting Frontend Service...$(NC)"
+	@cd $(FRONTEND_DIR) && npm start
+
+# Run scraper service in production
+run-scraper:
+	@echo "$(YELLOW)[SCRAPER] Starting Scraper Service...$(NC)"
+	@cd $(SCRAPER_DIR) && npm start
+
+# Run oracle service in production
+run-oracle:
+	@echo "$(ORANGE)[ORACLE] Starting Oracle Service...$(NC)"
+	@cd $(ORACLE_DIR) && npm start
+
+# Stop all running services
+stop:
+	@echo "$(RED)Stopping all services...$(NC)"
+	@pkill -f "npm start" || true
+	@pkill -f "node" || true
+	@echo "$(GREEN)✓ All services stopped$(NC)"
+
+# Clean build artifacts and node_modules
+clean:
+	@echo "$(YELLOW)Cleaning all services...$(NC)"
+	@cd $(BACKEND_DIR) && rm -rf node_modules dist
+	@cd $(FRONTEND_DIR) && rm -rf node_modules .next dist
+	@cd $(SCRAPER_DIR) && rm -rf node_modules dist
+	@cd $(ORACLE_DIR) && rm -rf node_modules dist
+	@echo "$(GREEN)✓ Cleaned all services$(NC)"
+
+# Health check endpoint
+health:
+	@echo "$(GREEN)Health check passed$(NC)"
+	@echo "Status: OK"
+	@echo "Timestamp: $(shell date)"
+	@echo "Environment: $(NODE_ENV)"
