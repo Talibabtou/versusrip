@@ -3,10 +3,23 @@ import fs from "fs";
 import path from "path";
 
 export function loadKeypairFromEnv(): Keypair {
+  // Try to load from environment variable first (Railway)
+  const walletJson = process.env.DEPOSIT_GATE_JSON;
+  if (walletJson) {
+    try {
+      const keyJson = JSON.parse(walletJson);
+      const secret = Uint8Array.from(keyJson);
+      return Keypair.fromSecretKey(secret);
+    } catch (error) {
+      throw new Error(`Failed to parse DEPOSIT_GATE_JSON: ${error}`);
+    }
+  }
+
+  // Fallback to file path (local development)
   const walletPath = process.env.ORACLE_WALLET_PATH;
   if (!walletPath) {
     throw new Error(
-      "ORACLE_WALLET_PATH not set. Provide the path to your wallet keypair file."
+      "Neither DEPOSIT_GATE_JSON nor ORACLE_WALLET_PATH is set. Provide either the JSON array or the path to your wallet keypair file."
     );
   }
 
