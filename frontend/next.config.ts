@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
 
   // Fix MIME type issues
   experimental: {
-    optimizeCss: true,
+    // optimizeCss: true, // Disabled to avoid critters dependency
   },
 
   // Disable ESLint during builds
@@ -25,9 +25,6 @@ const nextConfig: NextConfig = {
 
   // Disable strict mode for production builds
   reactStrictMode: false,
-
-  // Skip build optimization that might cause issues
-  swcMinify: false,
 
   // Headers de sécurité
   async headers() {
