@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "build:production": "next build",
-    "start": "next start",
+    "start": "next start -p ${PORT:-8080}",
     "lint": "next lint"
   },
   "dependencies": {
