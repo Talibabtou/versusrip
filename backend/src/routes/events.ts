@@ -106,14 +106,27 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             // Stats déjà disponibles, pas besoin de fetch
             globalStats = currentState.globalStats;
           } else {
-            // Pas de stats en cache, fetch une seule fois
-            //console.log("🔄 No cached stats, fetching once...");
-            const statsResponse = await fetch(
-              "http://localhost:3001/api/stats"
-            );
-            if (statsResponse.ok) {
-              const statsData = (await statsResponse.json()) as any;
-              globalStats = statsData.data;
+            // Pas de stats en cache, fetch depuis la DB directement
+            //console.log("🔄 No cached stats, fetching from DB...");
+            const { db } = await import("../config/database");
+            const { matches, users } = await import("../db/schema");
+            const { sql, count } = await import("drizzle-orm");
+
+            const statsData = await db
+              .select({
+                totalMatches: count(matches.id),
+                totalUsers: count(users.id),
+                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+              })
+              .from(matches)
+              .leftJoin(users, sql`true`);
+
+            if (statsData.length > 0) {
+              globalStats = {
+                totalMatches: statsData[0].totalMatches || 0,
+                totalUsers: statsData[0].totalUsers || 0,
+                totalVolume: statsData[0].totalVolume || 0,
+              };
             }
           }
         } catch (error) {
@@ -189,12 +202,27 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
-            const freshStatsResponse = await fetch(
-              "http://localhost:3001/api/stats"
-            );
-            if (freshStatsResponse.ok) {
-              const freshStatsData = (await freshStatsResponse.json()) as any;
-              sseService.updateGlobalStats(freshStatsData.data);
+            // Récupérer les stats directement depuis la DB
+            const { db } = await import("../config/database");
+            const { matches, users } = await import("../db/schema");
+            const { sql, count } = await import("drizzle-orm");
+
+            const freshStatsData = await db
+              .select({
+                totalMatches: count(matches.id),
+                totalUsers: count(users.id),
+                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+              })
+              .from(matches)
+              .leftJoin(users, sql`true`);
+
+            if (freshStatsData.length > 0) {
+              const statsData = {
+                totalMatches: freshStatsData[0].totalMatches || 0,
+                totalUsers: freshStatsData[0].totalUsers || 0,
+                totalVolume: freshStatsData[0].totalVolume || 0,
+              };
+              sseService.updateGlobalStats(statsData);
 
               // Envoyer les nouvelles stats
               const updatedSseEvent = {
@@ -209,7 +237,7 @@ export async function eventsRoutes(fastify: FastifyInstance) {
                   winnerName,
                   timestamp: timestamp || new Date().toISOString(),
                   // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: freshStatsData.data,
+                  globalStats: statsData,
                 },
               };
 
@@ -227,12 +255,27 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
-            const freshStatsResponse = await fetch(
-              "http://localhost:3001/api/stats"
-            );
-            if (freshStatsResponse.ok) {
-              const freshStatsData = (await freshStatsResponse.json()) as any;
-              sseService.updateGlobalStats(freshStatsData.data);
+            // Récupérer les stats directement depuis la DB
+            const { db } = await import("../config/database");
+            const { matches, users } = await import("../db/schema");
+            const { sql, count } = await import("drizzle-orm");
+
+            const freshStatsData = await db
+              .select({
+                totalMatches: count(matches.id),
+                totalUsers: count(users.id),
+                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+              })
+              .from(matches)
+              .leftJoin(users, sql`true`);
+
+            if (freshStatsData.length > 0) {
+              const statsData = {
+                totalMatches: freshStatsData[0].totalMatches || 0,
+                totalUsers: freshStatsData[0].totalUsers || 0,
+                totalVolume: freshStatsData[0].totalVolume || 0,
+              };
+              sseService.updateGlobalStats(statsData);
 
               // Envoyer les nouvelles stats
               const updatedSseEvent = {
@@ -247,7 +290,7 @@ export async function eventsRoutes(fastify: FastifyInstance) {
                   winnerName,
                   timestamp: timestamp || new Date().toISOString(),
                   // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: freshStatsData.data,
+                  globalStats: statsData,
                 },
               };
 
@@ -265,12 +308,27 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // Mettre à jour le cache SSE avec les nouvelles stats
-            const freshStatsResponse = await fetch(
-              "http://localhost:3001/api/stats"
-            );
-            if (freshStatsResponse.ok) {
-              const freshStatsData = (await freshStatsResponse.json()) as any;
-              sseService.updateGlobalStats(freshStatsData.data);
+            // Récupérer les stats directement depuis la DB
+            const { db } = await import("../config/database");
+            const { matches, users } = await import("../db/schema");
+            const { sql, count } = await import("drizzle-orm");
+
+            const freshStatsData = await db
+              .select({
+                totalMatches: count(matches.id),
+                totalUsers: count(users.id),
+                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+              })
+              .from(matches)
+              .leftJoin(users, sql`true`);
+
+            if (freshStatsData.length > 0) {
+              const statsData = {
+                totalMatches: freshStatsData[0].totalMatches || 0,
+                totalUsers: freshStatsData[0].totalUsers || 0,
+                totalVolume: freshStatsData[0].totalVolume || 0,
+              };
+              sseService.updateGlobalStats(statsData);
 
               // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
               const updatedSseEvent = {
@@ -285,7 +343,7 @@ export async function eventsRoutes(fastify: FastifyInstance) {
                   winnerName,
                   timestamp: timestamp || new Date().toISOString(),
                   // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: freshStatsData.data,
+                  globalStats: statsData,
                 },
               };
 

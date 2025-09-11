@@ -36,13 +36,43 @@ export class SSEService {
     if (!this.currentGlobalStats) {
       //console.log("🔄 No global stats available, fetching from DB...");
       try {
-        const statsResponse = await fetch("http://localhost:3001/api/stats");
-        if (statsResponse.ok) {
-          const statsData = (await statsResponse.json()) as any;
-          this.currentGlobalStats = statsData.data;
+        // Accès direct à la base de données au lieu d'un appel HTTP
+        const { db } = await import("../config/database");
+        const { matches, users } = await import("../db/schema");
+        const { sql, count, sum } = await import("drizzle-orm");
+
+        // Récupérer les stats directement depuis la DB
+        const statsData = await db
+          .select({
+            totalMatches: count(matches.id),
+            totalUsers: count(users.id),
+            totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+          })
+          .from(matches)
+          .leftJoin(users, sql`true`);
+
+        if (statsData.length > 0) {
+          this.currentGlobalStats = {
+            totalMatches: statsData[0].totalMatches || 0,
+            totalUsers: statsData[0].totalUsers || 0,
+            totalVolume: statsData[0].totalVolume || 0,
+          };
+        } else {
+          // Fallback si pas de données
+          this.currentGlobalStats = {
+            totalMatches: 0,
+            totalUsers: 0,
+            totalVolume: 0,
+          };
         }
       } catch (error) {
         console.error("❌ Error fetching global stats on connection:", error);
+        // Fallback en cas d'erreur
+        this.currentGlobalStats = {
+          totalMatches: 0,
+          totalUsers: 0,
+          totalVolume: 0,
+        };
       }
     }
 
