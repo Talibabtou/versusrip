@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
 
+  // Disable strict mode for production builds
+  reactStrictMode: false,
+
+  // Skip build optimization that might cause issues
+  swcMinify: false,
+
   // Headers de sécurité
   async headers() {
     return [
