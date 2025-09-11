@@ -116,7 +116,9 @@ export function useReferral() {
         setCreateSuccess(false);
 
         const response = await fetch(
-          "http://localhost:3001/api/referral/create-code",
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          }/api/referral/create-code`,
           {
             method: "POST",
             headers: {
@@ -201,7 +203,9 @@ export function useReferral() {
         //console.log("🔗 Setting referrer with code:", referrerCode);
 
         const response = await fetch(
-          "http://localhost:3001/api/referral/set-referrer",
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          }/api/referral/set-referrer`,
           {
             method: "POST",
             headers: {
@@ -265,7 +269,9 @@ export function useReferral() {
       //console.log("🔍 Checking referral code:", code);
 
       const response = await fetch(
-        `http://localhost:3001/api/referral/check-code/${code}`
+        `${
+          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+        }/api/referral/check-code/${code}`
       ); // 🔗 RESPECTER LA CASE EXACTE !
       const result: CheckReferralCodeResponse = await response.json();
 

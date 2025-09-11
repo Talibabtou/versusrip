@@ -67,7 +67,9 @@ export const fetchUserStats = createAsyncThunk(
       }
 
       const response = await fetch(
-        `http://localhost:3001/api/users/${wallet}/stats`,
+        `${
+          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+        }/api/users/${wallet}/stats`,
         {
           headers: {
             "x-user-wallet": wallet, // 🔐 Sécurité : Envoyer le wallet pour l'authentification

@@ -8,14 +8,16 @@ interface StreamPlayerProps {
 
 export function StreamPlayer({ channel = "saltybet" }: StreamPlayerProps) {
   const [isClient, setIsClient] = useState(false);
-  const [currentDomain, setCurrentDomain] = useState("localhost");
+  const [currentDomain, setCurrentDomain] = useState(
+    "versus-production-9a20.up.railway.app"
+  );
 
   // Memoize the stream URL to prevent recalculation on every render
   // This is important because URL construction involves string concatenation
   const streamUrl = useMemo(() => {
     if (!isClient) return "";
 
-    return `https://player.twitch.tv/?channel=${channel}&enableExtensions=true&muted=false&parent=${currentDomain}&parent=localhost&parent=127.0.0.1&player=popout&quality=source&volume=0`;
+    return `https://player.twitch.tv/?channel=${channel}&enableExtensions=true&muted=false&parent=${currentDomain}&parent=versus-production-9a20.up.railway.app&parent=127.0.0.1&player=popout&quality=source&volume=0`;
   }, [channel, currentDomain, isClient]);
 
   useEffect(() => {

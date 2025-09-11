@@ -66,7 +66,11 @@ export function useStats() {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch("http://localhost:3001/api/stats");
+      const response = await fetch(
+        `${
+          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+        }/api/stats`
+      );
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

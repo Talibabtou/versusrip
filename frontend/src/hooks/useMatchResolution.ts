@@ -145,7 +145,9 @@ export const useMatchResolution = () => {
         console.log("🔄 Attempting SSE reconnection...");
         // Restart SSE connection by recreating EventSource
         const newEventSource = new EventSource(
-          "http://localhost:3001/api/events"
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          }/api/events`
         );
         eventSourceRef.current = newEventSource;
         setupEventHandlers(newEventSource);
@@ -160,7 +162,11 @@ export const useMatchResolution = () => {
     }
 
     // Create SSE connection
-    const eventSource = new EventSource("http://localhost:3001/api/events");
+    const eventSource = new EventSource(
+      `${
+        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+      }/api/events`
+    );
     eventSourceRef.current = eventSource;
 
     // Setup event handlers

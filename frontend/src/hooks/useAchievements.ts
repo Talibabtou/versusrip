@@ -36,7 +36,9 @@ export const useAchievements = (wallet: string | null) => {
 
     try {
       const response = await fetch(
-        `http://localhost:3001/api/users/${wallet}/achievements`
+        `${
+          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+        }/api/users/${wallet}/achievements`
       );
       if (!response.ok) {
         throw new Error("Failed to fetch achievements");

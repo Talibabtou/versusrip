@@ -29,7 +29,11 @@ export const useSSE = () => {
       }
 
       try {
-        const response = await fetch("http://localhost:3001/api/state");
+        const response = await fetch(
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          }/api/state`
+        );
         const state = await response.json();
 
         //console.log("📥 Initial state fetched:", state);
@@ -59,7 +63,11 @@ export const useSSE = () => {
 
         // Create new SSE connection
         //console.log("🔗 Creating new SSE connection...");
-        const eventSource = new EventSource("http://localhost:3001/api/events");
+        const eventSource = new EventSource(
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          }/api/events`
+        );
         eventSourceRef.current = eventSource;
 
         // Connection opened

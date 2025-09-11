@@ -57,7 +57,9 @@ export function useUserBets() {
         dispatch(setUserBetsLoading(true));
 
         // 🔄 NOUVEAU : Construire l'URL avec ou sans matchId
-        let url = `http://localhost:3001/api/user-bets/${userId}`;
+        let url = `${
+          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+        }/api/user-bets/${userId}`;
         if (currentMatch?.id) {
           url += `?matchId=${currentMatch.id}`;
         } else {
