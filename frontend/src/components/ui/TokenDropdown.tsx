@@ -66,7 +66,7 @@ export function TokenDropdown() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-96 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
+        <div className="absolute left-1/2 transform -translate-x-1/2 top-full mt-2 w-96 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
           <div className="p-6">
             {/* Header */}
             <div className="mb-6">
@@ -79,52 +79,53 @@ export function TokenDropdown() {
             {/* Token Address */}
             <div className="mb-6">
               <p className="text-gray-400 text-sm mb-3">Official address:</p>
-              <div className="flex items-center gap-3">
-                <code className="text-sm bg-gray-800 px-3 py-2 rounded text-green-400 font-mono flex-1 break-all">
-                  {TOKEN_ADDRESS}
-                </code>
+              <div className="space-y-3">
                 <button
                   onClick={copyAddress}
-                  className={`px-3 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 ${
+                  className={`w-full text-left p-4 rounded-lg transition-all duration-200 ${
                     copied
                       ? "bg-green-600 text-white"
-                      : "bg-gray-700 hover:bg-gray-600 text-gray-300"
+                      : "bg-gray-800 hover:bg-gray-700 text-green-400"
                   }`}
-                  title={copied ? "Copied!" : "Copy address"}
+                  title={copied ? "Copied!" : "Click to copy address"}
                 >
-                  {copied ? (
-                    <>
+                  <div className="flex items-center justify-between">
+                    <code className="text-sm font-mono break-all flex-1 mr-3">
+                      {TOKEN_ADDRESS}
+                    </code>
+                    {copied ? (
                       <svg
-                        className="w-4 h-4"
+                        className="w-5 h-5 flex-shrink-0"
                         fill="currentColor"
                         viewBox="0 0 24 24"
                       >
                         <path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" />
                       </svg>
-                      Copied!
-                    </>
-                  ) : (
-                    <>
+                    ) : (
                       <svg
-                        className="w-4 h-4"
+                        className="w-5 h-5 flex-shrink-0"
                         fill="currentColor"
                         viewBox="0 0 24 24"
                       >
                         <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" />
                       </svg>
-                      Copy
-                    </>
+                    )}
+                  </div>
+                  {copied && (
+                    <p className="text-sm mt-2 text-green-100">
+                      Address copied to clipboard!
+                    </p>
                   )}
                 </button>
                 <a
                   href={SOLSCAN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all duration-200 flex items-center gap-2"
+                  className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
                   title="View on Solscan"
                 >
                   <svg
-                    className="w-4 h-4"
+                    className="w-5 h-5"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
