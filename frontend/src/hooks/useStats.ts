@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "../redux";
+import { useSelector, useDispatch } from "react-redux";
+import { RootState, AppDispatch } from "../redux";
 import { useAutoFetchRateLimit } from "./useRateLimit";
+import { updateGlobalStats } from "../redux/slices/globalStatsSlice";
 
 // Types basés sur l'API backend
 interface LeaderboardEntry {
@@ -40,6 +41,7 @@ interface StatsResponse {
 }
 
 export function useStats() {
+  const dispatch = useDispatch<AppDispatch>();
   const [stats, setStats] = useState<StatsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,8 @@ export function useStats() {
 
       if (data.success) {
         setStats(data.data);
+        // ✅ Mettre les stats dans le store Redux pour MatchHistory
+        dispatch(updateGlobalStats(data.data));
         setLastFetch(new Date());
         setRetryCount(0); // ✅ Reset du retry count en cas de succès
         setError(null); // ✅ Clear l'erreur en cas de succès

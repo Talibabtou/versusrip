@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
 
   // Fix MIME type issues
   experimental: {
-    // optimizeCss: true, // Disabled to avoid critters dependency
+    // No experimental features enabled
   },
 
   // Disable ESLint during builds
