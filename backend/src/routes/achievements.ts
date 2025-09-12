@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { FastifyInstance } from "fastify";
-import { db } from "../db/connection";
+import { db } from "../config/database";
 import { achievements, userAchievements, users } from "../db/schema";
 
 export default async function achievementsRoutes(fastify: FastifyInstance) {

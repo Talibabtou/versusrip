@@ -113,12 +113,12 @@ export function useStats() {
     fetchStats();
   }, []);
 
-  // 🔄 AUTO REFRESH WHEN PHASE OR GLOBAL STATS CHANGE
+  // 🔄 AUTO REFRESH WHEN PHASE CHANGES ONLY
   useEffect(() => {
-    if (currentPhase || globalStats) {
+    if (currentPhase) {
       fetchStats();
     }
-  }, [currentPhase, globalStats]);
+  }, [currentPhase]);
 
   // 🔄 LISTEN TO REFRESH EVENTS
   useEffect(() => {
@@ -139,11 +139,11 @@ export function useStats() {
     };
   }, []);
 
-  // Auto refresh every 5 minutes (fallback)
+  // Auto refresh every 10 minutes (fallback) - moins agressif
   useEffect(() => {
     const interval = setInterval(() => {
       fetchStats();
-    }, 5 * 60 * 1000); // 5 minutes
+    }, 10 * 60 * 1000); // 10 minutes
 
     return () => clearInterval(interval);
   }, []);

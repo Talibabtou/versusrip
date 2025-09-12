@@ -92,7 +92,7 @@ const start = async () => {
     });
 
     await fastify.register(rateLimit, {
-      max: 100, // 100 requêtes par fenêtre
+      max: 300, // 300 requêtes par fenêtre (augmenté pour éviter les 429)
       timeWindow: "1 minute", // Fenêtre de 1 minute
       errorResponseBuilder: (request: any, context: any) => ({
         statusCode: 429,

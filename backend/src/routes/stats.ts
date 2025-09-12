@@ -180,11 +180,20 @@ export async function statsRoutes(fastify: FastifyInstance) {
   fastify.get("/stats", async (request, reply) => {
     try {
       const stats = await statsCache.getStats();
+      const isCached = statsCache.isUpToDate();
+
+      // 🚀 CACHE HEADERS: Indiquer au navigateur de mettre en cache
+      if (isCached) {
+        reply.header("Cache-Control", "public, max-age=300"); // 5 minutes
+        reply.header("ETag", `"stats-${stats.lastUpdated.getTime()}"`);
+      } else {
+        reply.header("Cache-Control", "public, max-age=60"); // 1 minute pour les données fraîches
+      }
 
       return {
         success: true,
         data: stats,
-        cached: statsCache.isUpToDate(),
+        cached: isCached,
         timestamp: new Date().toISOString(),
       };
     } catch (error) {
