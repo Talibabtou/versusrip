@@ -6,6 +6,108 @@ import { GamePhase, ScraperPhaseMessage } from "../types/game";
 import { refreshStatsCache } from "./stats";
 import { scraperAuth } from "../middleware/serviceAuth";
 
+// Helper function pour fetch les stats complètes (comme dans stats.ts)
+async function fetchCompleteGlobalStats() {
+  const { db } = await import("../config/database");
+  const { matches, users, fighters } = await import("../db/schema");
+  const { sql, count, sum, desc, eq } = await import("drizzle-orm");
+
+  // 1. TOP 10 Volume (comme dans stats.ts)
+  const volumeTop10 = await db
+    .select({
+      wallet: users.wallet,
+      volume: users.totalVolume,
+    })
+    .from(users)
+    .where(sql`${users.totalVolume} > 0`)
+    .orderBy(desc(users.totalVolume))
+    .limit(10);
+
+  // 2. TOP 10 PnL (comme dans stats.ts)
+  const pnlTop10 = await db
+    .select({
+      wallet: users.wallet,
+      volume: users.totalVolume,
+      gain: users.totalGain,
+    })
+    .from(users)
+    .where(sql`${users.totalVolume} > 0`)
+    .orderBy(desc(sql`${users.totalGain} - ${users.totalVolume}`))
+    .limit(10);
+
+  // 3. 10 derniers matchs avec winners (comme dans stats.ts)
+  const recentMatches = await db
+    .select({
+      id: matches.id,
+      redFighterId: matches.redFighterId,
+      blueFighterId: matches.blueFighterId,
+      winnerId: matches.winnerId,
+      createdAt: matches.createdAt,
+    })
+    .from(matches)
+    .orderBy(desc(matches.createdAt))
+    .limit(10);
+
+  // Récupérer les noms des fighters pour chaque match (comme dans stats.ts)
+  const matchesWithFighters = await Promise.all(
+    recentMatches.map(async (match) => {
+      const [redFighter, blueFighter, winnerFighter] = await Promise.all([
+        db
+          .select({ name: fighters.name })
+          .from(fighters)
+          .where(eq(fighters.id, match.redFighterId))
+          .limit(1),
+        db
+          .select({ name: fighters.name })
+          .from(fighters)
+          .where(eq(fighters.id, match.blueFighterId))
+          .limit(1),
+        match.winnerId
+          ? db
+              .select({ name: fighters.name })
+              .from(fighters)
+              .where(eq(fighters.id, match.winnerId))
+              .limit(1)
+          : null,
+      ]);
+
+      return {
+        id: match.id,
+        redFighter: redFighter[0]?.name || "Unknown",
+        blueFighter: blueFighter[0]?.name || "Unknown",
+        winner: match.winnerId
+          ? match.winnerId === match.redFighterId
+            ? ("red" as const)
+            : ("blue" as const)
+          : null,
+        createdAt: match.createdAt?.toISOString() || new Date().toISOString(),
+      };
+    })
+  );
+
+  // Construire l'objet complet comme dans stats.ts
+  return {
+    leaderboard: {
+      volume: volumeTop10.map((user, index) => ({
+        wallet: user.wallet,
+        volume: parseFloat(user.volume?.toString() || "0"),
+        rank: index + 1,
+      })),
+      pnl: pnlTop10.map((user, index) => ({
+        wallet: user.wallet,
+        volume: parseFloat(user.volume?.toString() || "0"),
+        gain: parseFloat(user.gain?.toString() || "0"),
+        pnl:
+          parseFloat(user.gain?.toString() || "0") -
+          parseFloat(user.volume?.toString() || "0"),
+        rank: index + 1,
+      })),
+    },
+    recentMatches: matchesWithFighters,
+    lastUpdated: new Date().toISOString(),
+  };
+}
+
 // SSE endpoint for frontend clients
 export async function eventsRoutes(fastify: FastifyInstance) {
   // SSE connection endpoint
@@ -106,28 +208,108 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             // Stats déjà disponibles, pas besoin de fetch
             globalStats = currentState.globalStats;
           } else {
-            // Pas de stats en cache, fetch depuis la DB directement
+            // Pas de stats en cache, fetch depuis la DB directement avec la logique complète
             //console.log("🔄 No cached stats, fetching from DB...");
             const { db } = await import("../config/database");
-            const { matches, users } = await import("../db/schema");
-            const { sql, count } = await import("drizzle-orm");
+            const { matches, users, fighters } = await import("../db/schema");
+            const { sql, count, sum, desc, eq } = await import("drizzle-orm");
 
-            const statsData = await db
+            // 1. TOP 10 Volume (comme dans stats.ts)
+            const volumeTop10 = await db
               .select({
-                totalMatches: count(matches.id),
-                totalUsers: count(users.id),
-                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+                wallet: users.wallet,
+                volume: users.totalVolume,
+              })
+              .from(users)
+              .where(sql`${users.totalVolume} > 0`)
+              .orderBy(desc(users.totalVolume))
+              .limit(10);
+
+            // 2. TOP 10 PnL (comme dans stats.ts)
+            const pnlTop10 = await db
+              .select({
+                wallet: users.wallet,
+                volume: users.totalVolume,
+                gain: users.totalGain,
+              })
+              .from(users)
+              .where(sql`${users.totalVolume} > 0`)
+              .orderBy(desc(sql`${users.totalGain} - ${users.totalVolume}`))
+              .limit(10);
+
+            // 3. 10 derniers matchs avec winners (comme dans stats.ts)
+            const recentMatches = await db
+              .select({
+                id: matches.id,
+                redFighterId: matches.redFighterId,
+                blueFighterId: matches.blueFighterId,
+                winnerId: matches.winnerId,
+                createdAt: matches.createdAt,
               })
               .from(matches)
-              .leftJoin(users, sql`true`);
+              .orderBy(desc(matches.createdAt))
+              .limit(10);
 
-            if (statsData.length > 0) {
-              globalStats = {
-                totalMatches: statsData[0].totalMatches || 0,
-                totalUsers: statsData[0].totalUsers || 0,
-                totalVolume: statsData[0].totalVolume || 0,
-              };
-            }
+            // Récupérer les noms des fighters pour chaque match (comme dans stats.ts)
+            const matchesWithFighters = await Promise.all(
+              recentMatches.map(async (match) => {
+                const [redFighter, blueFighter, winnerFighter] =
+                  await Promise.all([
+                    db
+                      .select({ name: fighters.name })
+                      .from(fighters)
+                      .where(eq(fighters.id, match.redFighterId))
+                      .limit(1),
+                    db
+                      .select({ name: fighters.name })
+                      .from(fighters)
+                      .where(eq(fighters.id, match.blueFighterId))
+                      .limit(1),
+                    match.winnerId
+                      ? db
+                          .select({ name: fighters.name })
+                          .from(fighters)
+                          .where(eq(fighters.id, match.winnerId))
+                          .limit(1)
+                      : null,
+                  ]);
+
+                return {
+                  id: match.id,
+                  redFighter: redFighter[0]?.name || "Unknown",
+                  blueFighter: blueFighter[0]?.name || "Unknown",
+                  winner: match.winnerId
+                    ? match.winnerId === match.redFighterId
+                      ? ("red" as const)
+                      : ("blue" as const)
+                    : null,
+                  createdAt:
+                    match.createdAt?.toISOString() || new Date().toISOString(),
+                };
+              })
+            );
+
+            // Construire l'objet complet comme dans stats.ts
+            globalStats = {
+              leaderboard: {
+                volume: volumeTop10.map((user, index) => ({
+                  wallet: user.wallet,
+                  volume: parseFloat(user.volume?.toString() || "0"),
+                  rank: index + 1,
+                })),
+                pnl: pnlTop10.map((user, index) => ({
+                  wallet: user.wallet,
+                  volume: parseFloat(user.volume?.toString() || "0"),
+                  gain: parseFloat(user.gain?.toString() || "0"),
+                  pnl:
+                    parseFloat(user.gain?.toString() || "0") -
+                    parseFloat(user.volume?.toString() || "0"),
+                  rank: index + 1,
+                })),
+              },
+              recentMatches: matchesWithFighters,
+              lastUpdated: new Date().toISOString(),
+            };
           }
         } catch (error) {
           console.error("❌ Error with global stats:", error);
@@ -202,51 +384,32 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
-            // Récupérer les stats directement depuis la DB
-            const { db } = await import("../config/database");
-            const { matches, users } = await import("../db/schema");
-            const { sql, count } = await import("drizzle-orm");
+            // Récupérer les stats complètes depuis la DB
+            const statsData = await fetchCompleteGlobalStats();
+            sseService.updateGlobalStats(statsData);
 
-            const freshStatsData = await db
-              .select({
-                totalMatches: count(matches.id),
-                totalUsers: count(users.id),
-                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
-              })
-              .from(matches)
-              .leftJoin(users, sql`true`);
+            // Envoyer les nouvelles stats
+            const updatedSseEvent = {
+              type: "phase_update" as const,
+              data: {
+                phase: gamePhase,
+                matchId,
+                redFighter: finalRedFighter,
+                blueFighter: finalBlueFighter,
+                matchType: finalMatchType,
+                tier: finalTier,
+                winnerName,
+                timestamp: timestamp || new Date().toISOString(),
+                // 🔄 NOUVEAU : Stats fraîches !
+                globalStats: statsData,
+              },
+            };
 
-            if (freshStatsData.length > 0) {
-              const statsData = {
-                totalMatches: freshStatsData[0].totalMatches || 0,
-                totalUsers: freshStatsData[0].totalUsers || 0,
-                totalVolume: freshStatsData[0].totalVolume || 0,
-              };
-              sseService.updateGlobalStats(statsData);
-
-              // Envoyer les nouvelles stats
-              const updatedSseEvent = {
-                type: "phase_update" as const,
-                data: {
-                  phase: gamePhase,
-                  matchId,
-                  redFighter: finalRedFighter,
-                  blueFighter: finalBlueFighter,
-                  matchType: finalMatchType,
-                  tier: finalTier,
-                  winnerName,
-                  timestamp: timestamp || new Date().toISOString(),
-                  // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: statsData,
-                },
-              };
-
-              // Envoyer les nouvelles stats
-              sseService.broadcast(updatedSseEvent);
-              /*console.log(
-                "✅ Stats refreshed for new match, SSE cache updated AND sent to frontend"
-              );*/
-            }
+            // Envoyer les nouvelles stats
+            sseService.broadcast(updatedSseEvent);
+            /*console.log(
+              "✅ Stats refreshed for new match, SSE cache updated AND sent to frontend"
+            );*/
           } else if (gamePhase === "match") {
             // 🔒 BETS LOCKED : Refresh des stats pour avoir le volume final et leaderboard à jour
             /*console.log(
@@ -255,51 +418,32 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
-            // Récupérer les stats directement depuis la DB
-            const { db } = await import("../config/database");
-            const { matches, users } = await import("../db/schema");
-            const { sql, count } = await import("drizzle-orm");
+            // Récupérer les stats complètes depuis la DB
+            const statsData = await fetchCompleteGlobalStats();
+            sseService.updateGlobalStats(statsData);
 
-            const freshStatsData = await db
-              .select({
-                totalMatches: count(matches.id),
-                totalUsers: count(users.id),
-                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
-              })
-              .from(matches)
-              .leftJoin(users, sql`true`);
+            // Envoyer les nouvelles stats
+            const updatedSseEvent = {
+              type: "phase_update" as const,
+              data: {
+                phase: gamePhase,
+                matchId,
+                redFighter: finalRedFighter,
+                blueFighter: finalBlueFighter,
+                matchType: finalMatchType,
+                tier: finalTier,
+                winnerName,
+                timestamp: timestamp || new Date().toISOString(),
+                // 🔄 NOUVEAU : Stats fraîches !
+                globalStats: statsData,
+              },
+            };
 
-            if (freshStatsData.length > 0) {
-              const statsData = {
-                totalMatches: freshStatsData[0].totalMatches || 0,
-                totalUsers: freshStatsData[0].totalUsers || 0,
-                totalVolume: freshStatsData[0].totalVolume || 0,
-              };
-              sseService.updateGlobalStats(statsData);
-
-              // Envoyer les nouvelles stats
-              const updatedSseEvent = {
-                type: "phase_update" as const,
-                data: {
-                  phase: gamePhase,
-                  matchId,
-                  redFighter: finalRedFighter,
-                  blueFighter: finalBlueFighter,
-                  matchType: finalMatchType,
-                  tier: finalTier,
-                  winnerName,
-                  timestamp: timestamp || new Date().toISOString(),
-                  // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: statsData,
-                },
-              };
-
-              // Envoyer les nouvelles stats
-              sseService.broadcast(updatedSseEvent);
-              /*console.log(
-                "✅ Stats refreshed for locked bets, SSE cache updated AND sent to frontend"
-              );*/
-            }
+            // Envoyer les nouvelles stats
+            sseService.broadcast(updatedSseEvent);
+            /*console.log(
+              "✅ Stats refreshed for locked bets, SSE cache updated AND sent to frontend"
+            );*/
           } else if (gamePhase === "reward") {
             // 🏁 FIN DU MATCH : Refresh des stats pour avoir le winner dans l'historique
             /*console.log(
@@ -308,51 +452,32 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             await refreshStatsCache();
 
             // Mettre à jour le cache SSE avec les nouvelles stats
-            // Récupérer les stats directement depuis la DB
-            const { db } = await import("../config/database");
-            const { matches, users } = await import("../db/schema");
-            const { sql, count } = await import("drizzle-orm");
+            // Récupérer les stats complètes depuis la DB
+            const statsData = await fetchCompleteGlobalStats();
+            sseService.updateGlobalStats(statsData);
 
-            const freshStatsData = await db
-              .select({
-                totalMatches: count(matches.id),
-                totalUsers: count(users.id),
-                totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
-              })
-              .from(matches)
-              .leftJoin(users, sql`true`);
+            // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
+            const updatedSseEvent = {
+              type: "phase_update" as const,
+              data: {
+                phase: gamePhase,
+                matchId,
+                redFighter: finalRedFighter,
+                blueFighter: finalBlueFighter,
+                matchType: finalMatchType,
+                tier: finalTier,
+                winnerName,
+                timestamp: timestamp || new Date().toISOString(),
+                // 🔄 NOUVEAU : Stats fraîches !
+                globalStats: statsData,
+              },
+            };
 
-            if (freshStatsData.length > 0) {
-              const statsData = {
-                totalMatches: freshStatsData[0].totalMatches || 0,
-                totalUsers: freshStatsData[0].totalUsers || 0,
-                totalVolume: freshStatsData[0].totalVolume || 0,
-              };
-              sseService.updateGlobalStats(statsData);
-
-              // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
-              const updatedSseEvent = {
-                type: "phase_update" as const,
-                data: {
-                  phase: gamePhase,
-                  matchId,
-                  redFighter: finalRedFighter,
-                  blueFighter: finalBlueFighter,
-                  matchType: finalMatchType,
-                  tier: finalTier,
-                  winnerName,
-                  timestamp: timestamp || new Date().toISOString(),
-                  // 🔄 NOUVEAU : Stats fraîches !
-                  globalStats: statsData,
-                },
-              };
-
-              // Envoyer les nouvelles stats
-              sseService.broadcast(updatedSseEvent);
-              /*console.log(
-                "✅ Stats refreshed after match end, SSE cache updated AND sent to frontend"
-              );*/
-            }
+            // Envoyer les nouvelles stats
+            sseService.broadcast(updatedSseEvent);
+            /*console.log(
+              "✅ Stats refreshed after match end, SSE cache updated AND sent to frontend"
+            );*/
           }
         } catch (error) {
           console.error("❌ Error refreshing stats:", error);

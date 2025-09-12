@@ -38,40 +38,114 @@ export class SSEService {
       try {
         // Accès direct à la base de données au lieu d'un appel HTTP
         const { db } = await import("../config/database");
-        const { matches, users } = await import("../db/schema");
-        const { sql, count, sum } = await import("drizzle-orm");
+        const { matches, users, fighters } = await import("../db/schema");
+        const { sql, count, sum, desc, eq } = await import("drizzle-orm");
 
-        // Récupérer les stats directement depuis la DB
-        const statsData = await db
+        // 1. TOP 10 Volume (comme dans stats.ts)
+        const volumeTop10 = await db
           .select({
-            totalMatches: count(matches.id),
-            totalUsers: count(users.id),
-            totalVolume: sql<number>`COALESCE(SUM(${matches.volRed} + ${matches.volBlue}), 0)`,
+            wallet: users.wallet,
+            volume: users.totalVolume,
+          })
+          .from(users)
+          .where(sql`${users.totalVolume} > 0`)
+          .orderBy(desc(users.totalVolume))
+          .limit(10);
+
+        // 2. TOP 10 PnL (comme dans stats.ts)
+        const pnlTop10 = await db
+          .select({
+            wallet: users.wallet,
+            volume: users.totalVolume,
+            gain: users.totalGain,
+          })
+          .from(users)
+          .where(sql`${users.totalVolume} > 0`)
+          .orderBy(desc(sql`${users.totalGain} - ${users.totalVolume}`))
+          .limit(10);
+
+        // 3. 10 derniers matchs avec winners (comme dans stats.ts)
+        const recentMatches = await db
+          .select({
+            id: matches.id,
+            redFighterId: matches.redFighterId,
+            blueFighterId: matches.blueFighterId,
+            winnerId: matches.winnerId,
+            createdAt: matches.createdAt,
           })
           .from(matches)
-          .leftJoin(users, sql`true`);
+          .orderBy(desc(matches.createdAt))
+          .limit(10);
 
-        if (statsData.length > 0) {
-          this.currentGlobalStats = {
-            totalMatches: statsData[0].totalMatches || 0,
-            totalUsers: statsData[0].totalUsers || 0,
-            totalVolume: statsData[0].totalVolume || 0,
-          };
-        } else {
-          // Fallback si pas de données
-          this.currentGlobalStats = {
-            totalMatches: 0,
-            totalUsers: 0,
-            totalVolume: 0,
-          };
-        }
+        // Récupérer les noms des fighters pour chaque match (comme dans stats.ts)
+        const matchesWithFighters = await Promise.all(
+          recentMatches.map(async (match) => {
+            const [redFighter, blueFighter, winnerFighter] = await Promise.all([
+              db
+                .select({ name: fighters.name })
+                .from(fighters)
+                .where(eq(fighters.id, match.redFighterId))
+                .limit(1),
+              db
+                .select({ name: fighters.name })
+                .from(fighters)
+                .where(eq(fighters.id, match.blueFighterId))
+                .limit(1),
+              match.winnerId
+                ? db
+                    .select({ name: fighters.name })
+                    .from(fighters)
+                    .where(eq(fighters.id, match.winnerId))
+                    .limit(1)
+                : null,
+            ]);
+
+            return {
+              id: match.id,
+              redFighter: redFighter[0]?.name || "Unknown",
+              blueFighter: blueFighter[0]?.name || "Unknown",
+              winner: match.winnerId
+                ? match.winnerId === match.redFighterId
+                  ? ("red" as const)
+                  : ("blue" as const)
+                : null,
+              createdAt:
+                match.createdAt?.toISOString() || new Date().toISOString(),
+            };
+          })
+        );
+
+        // Construire l'objet complet comme dans stats.ts
+        this.currentGlobalStats = {
+          leaderboard: {
+            volume: volumeTop10.map((user, index) => ({
+              wallet: user.wallet,
+              volume: parseFloat(user.volume?.toString() || "0"),
+              rank: index + 1,
+            })),
+            pnl: pnlTop10.map((user, index) => ({
+              wallet: user.wallet,
+              volume: parseFloat(user.volume?.toString() || "0"),
+              gain: parseFloat(user.gain?.toString() || "0"),
+              pnl:
+                parseFloat(user.gain?.toString() || "0") -
+                parseFloat(user.volume?.toString() || "0"),
+              rank: index + 1,
+            })),
+          },
+          recentMatches: matchesWithFighters,
+          lastUpdated: new Date().toISOString(),
+        };
       } catch (error) {
         console.error("❌ Error fetching global stats on connection:", error);
         // Fallback en cas d'erreur
         this.currentGlobalStats = {
-          totalMatches: 0,
-          totalUsers: 0,
-          totalVolume: 0,
+          leaderboard: {
+            volume: [],
+            pnl: [],
+          },
+          recentMatches: [],
+          lastUpdated: new Date().toISOString(),
         };
       }
     }
