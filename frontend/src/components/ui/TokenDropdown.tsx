@@ -4,11 +4,23 @@ import { useState, useRef, useEffect } from "react";
 
 const TOKEN_ADDRESS = "FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB";
 const SOLSCAN_URL = `https://solscan.io/token/${TOKEN_ADDRESS}`;
-const JUPITER_URL = `https://jup.ag/swap/SOL-${TOKEN_ADDRESS}`;
+const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB`;
 
 export function TokenDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Copy address to clipboard
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(TOKEN_ADDRESS);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy: ", err);
+    }
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -54,28 +66,61 @@ export function TokenDropdown() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
-          <div className="p-4">
+        <div className="absolute right-0 top-full mt-2 w-96 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
+          <div className="p-6">
             {/* Header */}
-            <div className="mb-4">
-              <h3 className="text-lg font-bold text-white mb-2">FFA$ Token</h3>
-              <p className="text-gray-300 text-sm">
+            <div className="mb-6">
+              <h3 className="text-xl font-bold text-white mb-2">FFA$ Token</h3>
+              <p className="text-gray-300 text-base">
                 Official token of Versus.rip
               </p>
             </div>
 
             {/* Token Address */}
-            <div className="mb-4">
-              <p className="text-gray-400 text-xs mb-2">Official address:</p>
-              <div className="flex items-center gap-2">
-                <code className="text-xs bg-gray-800 px-2 py-1 rounded text-green-400 font-mono flex-1 break-all">
+            <div className="mb-6">
+              <p className="text-gray-400 text-sm mb-3">Official address:</p>
+              <div className="flex items-center gap-3">
+                <code className="text-sm bg-gray-800 px-3 py-2 rounded text-green-400 font-mono flex-1 break-all">
                   {TOKEN_ADDRESS}
                 </code>
+                <button
+                  onClick={copyAddress}
+                  className={`px-3 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 ${
+                    copied
+                      ? "bg-green-600 text-white"
+                      : "bg-gray-700 hover:bg-gray-600 text-gray-300"
+                  }`}
+                  title={copied ? "Copied!" : "Copy address"}
+                >
+                  {copied ? (
+                    <>
+                      <svg
+                        className="w-4 h-4"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M9,20.42L2.79,14.21L5.62,11.38L9,14.77L18.88,4.88L21.71,7.71L9,20.42Z" />
+                      </svg>
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        className="w-4 h-4"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" />
+                      </svg>
+                      Copy
+                    </>
+                  )}
+                </button>
                 <a
                   href={SOLSCAN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 transition-colors"
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all duration-200 flex items-center gap-2"
                   title="View on Solscan"
                 >
                   <svg
@@ -85,20 +130,21 @@ export function TokenDropdown() {
                   >
                     <path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z" />
                   </svg>
+                  View on Solscan
                 </a>
               </div>
             </div>
 
             {/* Buy Button */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               <a
                 href={JUPITER_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 text-base"
               >
                 <svg
-                  className="w-4 h-4"
+                  className="w-5 h-5"
                   fill="currentColor"
                   viewBox="0 0 24 24"
                 >
@@ -106,9 +152,6 @@ export function TokenDropdown() {
                 </svg>
                 Buy on Jupiter
               </a>
-              <p className="text-xs text-gray-400 text-center">
-                Pair: SOL / FFA$
-              </p>
             </div>
           </div>
         </div>
