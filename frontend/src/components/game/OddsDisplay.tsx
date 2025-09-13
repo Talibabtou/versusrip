@@ -278,9 +278,9 @@ export function OddsDisplay() {
 
             return (
               <div
-                className={`rounded-lg p-4 border ${
+                className={`rounded-lg p-4 border-2 ${
                   isRefund
-                    ? "bg-gradient-to-r from-orange-900/30 to-amber-900/30 border-orange-500/30"
+                    ? "bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-xl shadow-orange-500/40"
                     : "bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border-purple-500/30"
                 }`}
               >
@@ -307,7 +307,7 @@ export function OddsDisplay() {
                     <div
                       className={`mb-4 p-2 rounded-lg border-2 animate-pulse ${
                         isRefund
-                          ? "bg-orange-900/40 border-orange-400 text-orange-300"
+                          ? "bg-gradient-to-r from-orange-800 to-amber-700 border-orange-400 text-orange-100 shadow-lg shadow-orange-500/50"
                           : winningTeam === "red"
                           ? "bg-red-900/40 border-red-400 text-red-300"
                           : "bg-blue-900/40 border-blue-400 text-blue-300"
@@ -386,43 +386,45 @@ export function OddsDisplay() {
                             const teamClasses = {
                               red: {
                                 bg: isRefund
-                                  ? "bg-orange-900/20"
+                                  ? "bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse"
                                   : isRewardPhase && isWinningTeam
                                   ? "bg-red-900/40 transform scale-105 shadow-lg shadow-red-500/30 animate-pulse"
                                   : isRewardPhase && !isWinningTeam
                                   ? "bg-red-900/10 opacity-50 blur-sm"
                                   : "bg-red-900/20",
                                 border: isRefund
-                                  ? "border-orange-500/30"
+                                  ? "border-orange-400 border-2"
                                   : isRewardPhase && isWinningTeam
                                   ? "border-red-400"
                                   : isRewardPhase && !isWinningTeam
                                   ? "border-red-800/30"
                                   : "border-red-600/30",
-                                text:
-                                  isRewardPhase && !isWinningTeam
-                                    ? "text-red-400/50"
-                                    : "text-red-400",
+                                text: isRefund
+                                  ? "text-orange-100 font-bold drop-shadow-md"
+                                  : isRewardPhase && !isWinningTeam
+                                  ? "text-red-400/50"
+                                  : "text-red-400",
                               },
                               blue: {
                                 bg: isRefund
-                                  ? "bg-orange-900/20"
+                                  ? "bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse"
                                   : isRewardPhase && isWinningTeam
                                   ? "bg-blue-900/40 transform scale-105 shadow-lg shadow-blue-500/30 animate-pulse"
                                   : isRewardPhase && !isWinningTeam
                                   ? "bg-blue-900/10 opacity-50 blur-sm"
                                   : "bg-blue-900/20",
                                 border: isRefund
-                                  ? "border-orange-500/30"
+                                  ? "border-orange-400 border-2"
                                   : isRewardPhase && isWinningTeam
                                   ? "border-blue-400"
                                   : isRewardPhase && !isWinningTeam
                                   ? "border-blue-800/30"
                                   : "border-blue-600/30",
-                                text:
-                                  isRewardPhase && !isWinningTeam
-                                    ? "text-blue-400/50"
-                                    : "text-blue-400",
+                                text: isRefund
+                                  ? "text-orange-100 font-bold drop-shadow-md"
+                                  : isRewardPhase && !isWinningTeam
+                                  ? "text-blue-400/50"
+                                  : "text-blue-400",
                               },
                             };
 
@@ -534,46 +536,48 @@ export function OddsDisplay() {
                         );
 
                         return (
-                          <div className="rounded-lg p-4 border bg-gradient-to-r from-orange-900/30 to-amber-900/30 border-orange-500/30">
+                          <div className="rounded-lg p-4 border-2 bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-lg shadow-orange-500/30 animate-pulse">
                             <div className="text-center">
                               <div className="flex items-center justify-center gap-2 mb-3">
-                                <span className="text-xl">🔄</span>
-                                <h3 className="text-sm font-semibold text-orange-300">
+                                <span className="text-xl animate-bounce">
+                                  🔄
+                                </span>
+                                <h3 className="text-sm font-semibold text-orange-200 drop-shadow-lg">
                                   Match Cancelled - All Bets Refunded
                                 </h3>
                               </div>
 
                               <div className="space-y-3">
-                                <div className="rounded-lg p-3 border bg-orange-900/20 border-orange-500/30">
+                                <div className="rounded-lg p-3 border-2 bg-gradient-to-r from-orange-900 to-amber-800 border-orange-400 shadow-inner shadow-orange-600/40">
                                   <div className="space-y-2">
                                     <div className="flex justify-between items-center text-sm">
-                                      <span className="text-gray-400">
+                                      <span className="text-orange-100">
                                         Total bets:
                                       </span>
-                                      <span className="font-mono text-orange-400">
+                                      <span className="font-mono text-orange-200 font-bold drop-shadow-md">
                                         {totalRefundAmount.toFixed(4)} SOL
                                       </span>
                                     </div>
                                     <div className="flex justify-between items-center text-sm">
-                                      <span className="text-gray-400">
+                                      <span className="text-orange-100">
                                         🔄 Refunded:
                                       </span>
-                                      <span className="font-mono font-bold text-orange-300 text-lg">
+                                      <span className="font-mono font-bold text-orange-100 text-lg drop-shadow-lg">
                                         {totalRefundAmount.toFixed(4)} SOL
                                       </span>
                                     </div>
                                     <div className="flex justify-between items-center text-xs">
-                                      <span className="text-gray-500">
+                                      <span className="text-orange-200">
                                         Net result:
                                       </span>
-                                      <span className="font-mono text-orange-300 font-bold">
+                                      <span className="font-mono text-orange-100 font-bold drop-shadow-md">
                                         ±0.0000 SOL
                                       </span>
                                     </div>
                                   </div>
                                 </div>
 
-                                <div className="text-xs text-orange-400 italic text-center pt-2 border-t border-orange-600/30">
+                                <div className="text-xs text-orange-200 italic text-center pt-2 border-t-2 border-orange-400/50 bg-gradient-to-r from-transparent via-orange-600/20 to-transparent">
                                   ⚠️ Insufficient volume on one side - All bets
                                   returned
                                 </div>
@@ -599,7 +603,7 @@ export function OddsDisplay() {
 
                     {/* Refund Explanation */}
                     {isRefund && (
-                      <div className="text-xs text-orange-400 italic text-center pt-2 border-t border-orange-600/30">
+                      <div className="text-xs text-orange-200 italic text-center pt-2 border-t-2 border-orange-400/50 bg-gradient-to-r from-transparent via-orange-600/20 to-transparent">
                         ⚠️ Insufficient volume on one side - All bets returned
                       </div>
                     )}
