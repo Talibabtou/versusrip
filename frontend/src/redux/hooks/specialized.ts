@@ -121,8 +121,8 @@ export const useGameState = () => {
     currentMatch: match.currentMatch,
     lastUpdate: match.lastUpdate,
 
-    // Users data
-    connectedUsers: users.connectedUsers,
+    // Users data (divided by 2 because we have 2 SSE connections per user)
+    connectedUsers: Math.ceil(users.connectedUsers / 2),
 
     // Referral data
     referral: {
