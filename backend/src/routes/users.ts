@@ -113,14 +113,14 @@ async function getUserStats(
       referrerCode = referrerResult[0]?.refCode || null;
     }
 
-    // Récupérer le nombre de bets gagnants (payout > 0)
+    // Récupérer le nombre de bets gagnants (payout > volume pour exclure les refunds)
     const winningBetsResult = await db
       .select({
         count: sql<number>`COUNT(*)`,
       })
       .from(bets)
       .where(
-        sql`${bets.userId} = (SELECT id FROM users WHERE wallet = ${wallet}) AND ${bets.payout} > 0`
+        sql`${bets.userId} = (SELECT id FROM users WHERE wallet = ${wallet}) AND ${bets.payout} > ${bets.volume}`
       );
 
     const winningBets = winningBetsResult[0]?.count || 0;
