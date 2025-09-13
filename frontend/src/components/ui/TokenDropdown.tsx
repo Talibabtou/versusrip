@@ -46,7 +46,7 @@ export function TokenDropdown() {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold rounded-lg hover:from-yellow-400 hover:to-orange-400 transition-all duration-200 shadow-lg"
       >
-        <span className="text-sm">FFA$</span>
+        <span className="text-sm">$FFA</span>
         <svg
           className={`w-4 h-4 transition-transform duration-200 ${
             isOpen ? "rotate-180" : ""
@@ -70,7 +70,7 @@ export function TokenDropdown() {
           <div className="p-6">
             {/* Header */}
             <div className="mb-6">
-              <h3 className="text-xl font-bold text-white mb-2">FFA$ Token</h3>
+              <h3 className="text-xl font-bold text-white mb-2">$FFA Token</h3>
               <p className="text-gray-300 text-base">
                 Official token of Versus.rip
               </p>
