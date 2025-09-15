@@ -402,7 +402,7 @@ export const Leaderboard = memo(function Leaderboard({
         <div className="grid grid-cols-2 gap-2 p-2 bg-gray-800/50 rounded text-sm">
           <span className="text-gray-400">Referral Gain:</span>
           <span className="text-right text-purple-400 font-mono">
-            {userStats.referralGain.toFixed(2)} SOL
+            {userStats.referralGain.toFixed(4)} SOL
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 p-2 bg-gray-800/50 rounded text-sm">

@@ -18,6 +18,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Versus.rip - Modern Betting on Solana",
   description: "PvP bet on AI fighting matches on Solana",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo1.png", type: "image/png" }, // Change to logo2.png if you prefer
+    ],
+    apple: "/logo1.png", // For iOS/macOS devices
+    shortcut: "/favicon.ico",
+  },
   other: {
     "Content-Security-Policy":
       "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://versus-production-9f56.up.railway.app https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com; frame-src https://player.twitch.tv;",
