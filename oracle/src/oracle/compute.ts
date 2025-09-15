@@ -223,7 +223,7 @@ function computePayouts(
   if (!bets || bets.length === 0) return bets;
 
   const teamTotals: Record<"red" | "blue", number> = { red: 0, blue: 0 };
-  for (const b of bets) teamTotals[b.team] += b.initial_amount_bet;
+  for (const b of bets) teamTotals[b.team] += b.amount_bet;
 
   const total = teamTotals.red + teamTotals.blue;
 
