@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   description: "PvP bet on AI fighting matches on Solana",
   icons: {
     icon: [
+      { url: "/logo1.png", type: "image/png" },
       { url: "/favicon.ico", sizes: "any" },
-      { url: "/logo1.png", type: "image/png" }, // Change to logo2.png if you prefer
     ],
     apple: "/logo1.png", // For iOS/macOS devices
     shortcut: "/favicon.ico",
