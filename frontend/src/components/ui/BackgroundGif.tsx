@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useBackgroundGif } from "../../hooks/useBackgroundGif";
 import { useGameState } from "../../redux/hooks";
+import { useSelector } from "react-redux";
+import { RootState } from "../../redux";
 
 interface BackgroundGifProps {
   opacity?: number;
@@ -23,9 +25,34 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
       ? "blue"
       : null;
 
-  // TODO: Plus tard, on ajoutera la logique pour déterminer si l'user a gagné
-  // Pour l'instant, on passe undefined
-  const hasUserWon = undefined;
+  // Get user bets for current match
+  const userBets = useSelector((state: RootState) =>
+    state.userBets.userBets.filter((bet) => bet.matchId === currentMatch?.id)
+  );
+
+  // Determine if user has won their bets
+  const hasUserWon = (() => {
+    // No bets = user didn't bet
+    if (userBets.length === 0) return undefined;
+
+    // No winner yet = too early to determine
+    if (!winnerSide) return undefined;
+
+    // Check if user has any winning bets
+    const winningBets = userBets.filter(
+      (bet) => bet.team === winnerSide && bet.status === "confirmed"
+    );
+
+    // Has confirmed winning bets = user won
+    if (winningBets.length > 0) return true;
+
+    // Has confirmed bets but none won = user lost
+    const confirmedBets = userBets.filter((bet) => bet.status === "confirmed");
+    if (confirmedBets.length > 0) return false;
+
+    // Only pending bets = too early to determine
+    return undefined;
+  })();
 
   const { currentGif } = useBackgroundGif(currentPhase, winnerSide, hasUserWon);
 
