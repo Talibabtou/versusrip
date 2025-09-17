@@ -300,7 +300,19 @@ export class AchievementService {
     switch (checkType) {
       case "USER_FIELD":
       case "user_field":
-        currentValue = parseFloat(userStats[checkField]?.toString() || "0");
+        // Mapper les noms DB vers les champs JS
+        const fieldMapping: { [key: string]: string } = {
+          nb_bet: "nbBet",
+          total_volume: "totalVolume",
+          referral_gain: "referralGain",
+          referrer_id: "referrerId",
+          ref_code: "refCode",
+        };
+        const actualField = fieldMapping[checkField] || checkField;
+        currentValue = parseFloat(userStats[actualField]?.toString() || "0");
+        console.log(
+          `🔍 [FIELD_MAPPING] checkField: ${checkField} -> actualField: ${actualField} -> value: ${currentValue}`
+        );
         break;
       case "BET_WINS":
       case "bet_wins":
