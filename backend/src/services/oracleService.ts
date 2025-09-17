@@ -490,13 +490,32 @@ class OracleService {
 
         // 🆕 Checker les achievements pour tous les utilisateurs concernés (UNIQUEMENT pour les payouts)
         const userIds = Array.from(betsByUser.keys());
+        console.log(
+          `🔍 [ACHIEVEMENTS] Checking achievements for ${userIds.length} users:`,
+          userIds
+        );
+        console.log(`🔍 [ACHIEVEMENTS] invalidMatch = ${invalidMatch}`);
 
         const achievementResults =
           await achievementService.checkAchievementsForUsers(userIds);
 
+        console.log(
+          `🔍 [ACHIEVEMENTS] Results:`,
+          Array.from(achievementResults.entries())
+        );
+
         for (const [userId, unlockedAchievements] of achievementResults) {
           if (unlockedAchievements.length > 0) {
+            console.log(
+              `🏆 [ACHIEVEMENTS] User ${userId} unlocked: ${unlockedAchievements.join(
+                ", "
+              )}`
+            );
           }
+        }
+
+        if (achievementResults.size === 0) {
+          console.log(`⚠️ [ACHIEVEMENTS] No achievement results returned`);
         }
       });
     } catch (error) {

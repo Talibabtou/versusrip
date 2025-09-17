@@ -55,10 +55,16 @@ export class AchievementService {
     if (userIds.length === 0) return new Map();
 
     const results = new Map<string, string[]>();
+    console.log(
+      `🔍 [ACHIEVEMENT_SERVICE] Checking ${userIds.length} users for achievements`
+    );
 
     try {
       // 🚀 OPTIMISATION 1: Récupérer tous les achievements actifs UNE SEULE FOIS
       const activeAchievements = await this.getAllActiveAchievements();
+      console.log(
+        `🔍 [ACHIEVEMENT_SERVICE] Found ${activeAchievements.length} active achievements`
+      );
       if (activeAchievements.length === 0) return results;
 
       // 🚀 OPTIMISATION 2: Récupérer toutes les stats utilisateurs en UNE requête
@@ -93,8 +99,15 @@ export class AchievementService {
             userStats
           );
 
+          console.log(
+            `🔍 [ACHIEVEMENT_SERVICE] User ${userId}, Achievement ${achievement.key}: progress = ${progress}%, userStats.nbBet = ${userStats.nbBet}`
+          );
+
           // Si débloqué, ajouter à la liste
           if (progress >= 100) {
+            console.log(
+              `✅ [ACHIEVEMENT_SERVICE] Achievement ${achievement.key} UNLOCKED for user ${userId}`
+            );
             achievementsToUnlock.push({
               userId,
               achievementId: achievement.id,
@@ -104,7 +117,14 @@ export class AchievementService {
       }
 
       // 🚀 OPTIMISATION 5: Débloquer tous les achievements en batch
+      console.log(
+        `🔍 [ACHIEVEMENT_SERVICE] Found ${achievementsToUnlock.length} achievements to unlock`
+      );
       if (achievementsToUnlock.length > 0) {
+        console.log(
+          `🔍 [ACHIEVEMENT_SERVICE] Unlocking achievements:`,
+          achievementsToUnlock
+        );
         await this.unlockAchievementsBatch(achievementsToUnlock);
 
         // Organiser les résultats par userId
@@ -121,6 +141,10 @@ export class AchievementService {
         }
       }
 
+      console.log(
+        `🔍 [ACHIEVEMENT_SERVICE] Returning results:`,
+        Array.from(results.entries())
+      );
       return results;
     } catch (error: any) {
       console.error("❌ Error in batch achievement check:", error);
