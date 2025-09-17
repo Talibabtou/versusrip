@@ -101,6 +101,32 @@ async function getUserStats(
 
     const user = userResult[0];
 
+    // 🆕 VÉRIFICATION DES ACHIEVEMENTS lors du chargement de page (avec cache 5min)
+    try {
+      const { achievementService } = await import(
+        "../services/achievementService"
+      );
+      const userIdResult = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.wallet, wallet))
+        .limit(1);
+
+      if (userIdResult.length > 0) {
+        const userId = userIdResult[0].id;
+        console.log(
+          `🏆 [INITIAL_LOAD] Checking achievements for user ${userId} (${wallet})`
+        );
+        await achievementService.checkAndUnlockAchievements(userId);
+      }
+    } catch (error) {
+      console.error(
+        "❌ Error checking achievements during initial load:",
+        error
+      );
+      // Ne pas faire planter la route si les achievements échouent
+    }
+
     // Récupérer le refCode du parrain si il existe
     let referrerCode: string | null = null;
     if (user.referrerId) {
