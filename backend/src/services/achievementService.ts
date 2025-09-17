@@ -99,10 +99,6 @@ export class AchievementService {
             userStats
           );
 
-          console.log(
-            `🔍 [ACHIEVEMENT_SERVICE] User ${userId}, Achievement ${achievement.key}: progress = ${progress}%, userStats.nbBet = ${userStats.nbBet}`
-          );
-
           // Si débloqué, ajouter à la liste
           if (progress >= 100) {
             console.log(
@@ -196,12 +192,18 @@ export class AchievementService {
         totalGain: users.totalGain,
         refCount: users.refCount,
         referralGain: users.referralGain,
+        refCode: users.refCode, // ✅ Ajouter pour ref_code_created
+        referrerId: users.referrerId, // ✅ Ajouter pour has_referrer
       })
       .from(users)
       .where(inArray(users.id, userIds));
 
+    // Calculer les wins/losses pour chaque utilisateur
+    const betWinsLosses = await this.getBatchBetWinsLosses(userIds);
+
     const statsMap = new Map();
     for (const user of userResults) {
+      const winLoss = betWinsLosses.get(user.id) || { wins: 0, losses: 0 };
       statsMap.set(user.id, {
         nbBet: user.nbBet || 0,
         totalVolume: user.totalVolume || 0,
@@ -209,10 +211,49 @@ export class AchievementService {
         totalGain: user.totalGain || 0,
         refCount: user.refCount || 0,
         referralGain: user.referralGain || 0,
+        refCode: user.refCode, // ✅ Pour ref_code_created
+        referrerId: user.referrerId, // ✅ Pour has_referrer
+        betWins: winLoss.wins,
+        betLosses: winLoss.losses,
       });
     }
 
     return statsMap;
+  }
+
+  /**
+   * 🚀 NOUVEAU: Calcule les wins/losses pour plusieurs utilisateurs en UNE requête
+   */
+  private async getBatchBetWinsLosses(
+    userIds: string[]
+  ): Promise<Map<string, { wins: number; losses: number }>> {
+    const { bets } = await import("../db/schema");
+    const { sql, count, eq, and, gt } = await import("drizzle-orm");
+
+    // Compter les wins (payout > volume et invalidMatch = false) et losses (payout = 0 et invalidMatch = false)
+    const results = await db
+      .select({
+        userId: bets.userId,
+        wins: count(
+          sql`CASE WHEN ${bets.payout} > ${bets.volume} AND ${bets.invalidMatch} = false THEN 1 END`
+        ),
+        losses: count(
+          sql`CASE WHEN ${bets.payout} = 0 AND ${bets.invalidMatch} = false THEN 1 END`
+        ),
+      })
+      .from(bets)
+      .where(inArray(bets.userId, userIds))
+      .groupBy(bets.userId);
+
+    const winLossMap = new Map();
+    for (const result of results) {
+      winLossMap.set(result.userId, {
+        wins: Number(result.wins) || 0,
+        losses: Number(result.losses) || 0,
+      });
+    }
+
+    return winLossMap;
   }
 
   /**
@@ -309,20 +350,27 @@ export class AchievementService {
           ref_code: "refCode",
         };
         const actualField = fieldMapping[checkField] || checkField;
-        currentValue = parseFloat(userStats[actualField]?.toString() || "0");
-        console.log(
-          `🔍 [FIELD_MAPPING] checkField: ${checkField} -> actualField: ${actualField} -> value: ${currentValue}`
-        );
+        const fieldValue = userStats[actualField];
+
+        // Gestion spéciale pour IS NOT NULL
+        if (checkOperator === "IS NOT NULL") {
+          currentValue =
+            fieldValue !== null && fieldValue !== undefined && fieldValue !== ""
+              ? 1
+              : 0;
+        } else {
+          currentValue = parseFloat(fieldValue?.toString() || "0");
+        }
         break;
       case "BET_WINS":
       case "bet_wins":
-        // TODO: Calculer les paris gagnés
-        currentValue = 0;
+        // Compter les paris gagnés (payout > 0 et invalidMatch = false)
+        currentValue = userStats.betWins || 0;
         break;
       case "BET_LOSSES":
       case "bet_losses":
-        // TODO: Calculer les paris perdus
-        currentValue = 0;
+        // Compter les paris perdus (payout = 0 et invalidMatch = false)
+        currentValue = userStats.betLosses || 0;
         break;
       case "REFERRAL_COUNT":
       case "referral_count":
@@ -361,6 +409,9 @@ export class AchievementService {
         break;
       case ">":
         isUnlocked = currentValue > targetValue;
+        break;
+      case "IS NOT NULL":
+        isUnlocked = currentValue === 1; // 1 si la valeur existe, 0 sinon
         break;
       default:
         isUnlocked = currentValue >= targetValue;
