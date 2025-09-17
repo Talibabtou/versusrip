@@ -3,10 +3,22 @@ import { db } from "../config/database";
 import { achievements, userAchievements, users } from "../db/schema";
 
 export class AchievementService {
+  // 🆕 Cache pour éviter les vérifications trop fréquentes (5 minutes)
+  private achievementCheckCache = new Map<string, number>();
+  private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
   /**
    * Vérifie et débloque les achievements pour un utilisateur
    */
   async checkAndUnlockAchievements(userId: string): Promise<string[]> {
+    // 🛡️ Vérifier le cache avant de procéder
+    const lastCheck = this.achievementCheckCache.get(userId);
+    const now = Date.now();
+
+    if (lastCheck && now - lastCheck < this.CACHE_DURATION) {
+      // Moins de 5 minutes depuis le dernier check, skip
+      return [];
+    }
     try {
       // 1. Récupérer les stats de l'utilisateur
       const userStats = await this.getUserStats(userId);
@@ -38,6 +50,9 @@ export class AchievementService {
           newlyUnlocked.push(achievement.key);
         }
       }
+
+      // 🆕 Mettre à jour le cache après vérification
+      this.achievementCheckCache.set(userId, now);
 
       return newlyUnlocked;
     } catch (error: any) {
