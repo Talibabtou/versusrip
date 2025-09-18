@@ -114,9 +114,6 @@ async function getUserStats(
 
       if (userIdResult.length > 0) {
         const userId = userIdResult[0].id;
-        console.log(
-          `🏆 [INITIAL_LOAD] Checking achievements for user ${userId} (${wallet})`
-        );
         await achievementService.checkAndUnlockAchievements(userId);
       }
     } catch (error) {

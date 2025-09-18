@@ -96,6 +96,9 @@ class OracleService {
         refunds: refundResults, // ← FORMAT CORRECT : refunds au lieu de results
         timestamp: new Date().toISOString(),
       });
+
+      // 💰 Log general oracle event (not per user)
+      console.log(`💰 [ORACLE] REFUND - ${data.length} users affected`);
     } catch (error) {
       console.error("❌ [OracleHTTP] Erreur traitement refund:", error);
     }
@@ -507,6 +510,9 @@ class OracleService {
         if (achievementResults.size === 0) {
           console.log(`⚠️ [ACHIEVEMENTS] No achievement results returned`);
         }
+
+        // 💰 Log general oracle event (not per user)
+        console.log(`💰 [ORACLE] PAYOUT - ${userIds.length} users affected`);
       });
     } catch (error) {
       console.error("❌ [OracleHTTP] Error in payout transaction:", error);

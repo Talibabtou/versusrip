@@ -371,6 +371,13 @@ export async function eventsRoutes(fastify: FastifyInstance) {
         // Broadcast to all connected clients
         sseService.broadcast(sseEvent);
 
+        // 🎮 Log phase changes (general system events)
+        console.log(
+          `🎮 [PHASE] ${gamePhase.toUpperCase()} - Match: ${matchId} | ${finalRedFighter} vs ${finalBlueFighter}${
+            winnerName ? ` | Winner: ${winnerName}` : ""
+          }`
+        );
+
         // Log the event
         //console.log(`[SSE] Phase update broadcasted:`, sseEvent);
 
