@@ -355,16 +355,52 @@ export function BettingInterface() {
         signedTransaction.serialize()
       );
 
-      const confirmation = await connection.confirmTransaction({
-        blockhash: blockhash,
-        lastValidBlockHeight: lastValidBlockHeight,
-        signature: signature,
-      });
+      // 🔧 Adaptive confirmation strategy: mobile vs desktop
+      if (isPhantomMobile()) {
+        // 📱 MOBILE: Use getSignatureStatus (recommended for WebView)
+        let confirmed = false;
+        let attempts = 0;
+        const maxAttempts = 30; // 30 seconds max
 
-      if (confirmation.value.err) {
-        throw new Error(
-          `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
-        );
+        while (!confirmed && attempts < maxAttempts) {
+          const status = await connection.getSignatureStatus(signature);
+
+          if (status.value) {
+            if (status.value.err) {
+              throw new Error(
+                `Transaction failed: ${JSON.stringify(status.value.err)}`
+              );
+            }
+
+            if (
+              status.value.confirmationStatus === "confirmed" ||
+              status.value.confirmationStatus === "finalized"
+            ) {
+              confirmed = true;
+              break;
+            }
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait 1 second
+          attempts++;
+        }
+
+        if (!confirmed) {
+          throw new Error("Transaction confirmation timeout on mobile");
+        }
+      } else {
+        // 🖥️ DESKTOP: Use existing confirmTransaction (unchanged)
+        const confirmation = await connection.confirmTransaction({
+          blockhash: blockhash,
+          lastValidBlockHeight: lastValidBlockHeight,
+          signature: signature,
+        });
+
+        if (confirmation.value.err) {
+          throw new Error(
+            `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
+          );
+        }
       }
 
       // 9. Confirm bet on backend
