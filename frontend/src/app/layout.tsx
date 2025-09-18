@@ -18,6 +18,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Versus.rip - Modern Betting on Solana",
   description: "PvP bet on AI fighting matches on Solana",
+  viewport:
+    "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

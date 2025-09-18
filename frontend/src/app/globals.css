@@ -15,12 +15,12 @@
   --font-custom: "Ka1Font", Arial, sans-serif; /* Variable CSS pour la fonte KA1 */
 }
 
-@theme inline {
+/* @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
+} */
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -33,6 +33,14 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  /* 🔧 FIX pour WebViews mobiles */
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+/* 🔧 FIX pour WebViews (Safari/Phantom) */
+html {
+  height: -webkit-fill-available;
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
