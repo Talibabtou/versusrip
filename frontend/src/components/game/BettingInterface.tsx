@@ -147,6 +147,14 @@ async function getOptimalPriorityFee(
   }
 }
 
+// 🔍 Détection Phantom Mobile pour optimisation
+const isPhantomMobile = () => {
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isPhantom =
+    typeof window !== "undefined" && (window as any).phantom?.solana?.isPhantom;
+  return isMobile && isPhantom;
+};
+
 export function BettingInterface() {
   const { connected, publicKey, signTransaction } = useWallet();
   const { currentPhase, currentMatch } = useGameState();
@@ -263,7 +271,7 @@ export function BettingInterface() {
 
     try {
       const connection = new Connection(RPC_URL, {
-        commitment: "confirmed",
+        commitment: isPhantomMobile() ? "processed" : "confirmed", // 🚀 Plus rapide sur mobile
         confirmTransactionInitialTimeout: 60000,
       });
 
