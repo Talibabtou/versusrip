@@ -355,52 +355,38 @@ export function BettingInterface() {
         signedTransaction.serialize()
       );
 
-      // 🔧 Adaptive confirmation strategy: mobile vs desktop
-      if (isPhantomMobile()) {
-        // 📱 MOBILE: Use getSignatureStatus (recommended for WebView)
-        let confirmed = false;
-        let attempts = 0;
-        const maxAttempts = 30; // 30 seconds max
+      // 🔧 Use getSignatureStatus for ALL platforms (more reliable)
+      let confirmed = false;
+      let attempts = 0;
+      const maxAttempts = 30; // 30 seconds max
 
-        while (!confirmed && attempts < maxAttempts) {
-          const status = await connection.getSignatureStatus(signature);
+      while (!confirmed && attempts < maxAttempts) {
+        const status = await connection.getSignatureStatus(signature);
 
-          if (status.value) {
-            if (status.value.err) {
-              throw new Error(
-                `Transaction failed: ${JSON.stringify(status.value.err)}`
-              );
-            }
-
-            if (
-              status.value.confirmationStatus === "confirmed" ||
-              status.value.confirmationStatus === "finalized"
-            ) {
-              confirmed = true;
-              break;
-            }
+        if (status.value) {
+          if (status.value.err) {
+            throw new Error(
+              `Transaction failed: ${JSON.stringify(status.value.err)}`
+            );
           }
 
-          await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait 1 second
-          attempts++;
+          if (
+            status.value.confirmationStatus === "confirmed" ||
+            status.value.confirmationStatus === "finalized"
+          ) {
+            confirmed = true;
+            break;
+          }
         }
 
-        if (!confirmed) {
-          throw new Error("Transaction confirmation timeout on mobile");
-        }
-      } else {
-        // 🖥️ DESKTOP: Use existing confirmTransaction (unchanged)
-        const confirmation = await connection.confirmTransaction({
-          blockhash: blockhash,
-          lastValidBlockHeight: lastValidBlockHeight,
-          signature: signature,
-        });
+        await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait 1 second
+        attempts++;
+      }
 
-        if (confirmation.value.err) {
-          throw new Error(
-            `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
-          );
-        }
+      if (!confirmed) {
+        throw new Error(
+          "Transaction confirmation timeout - please check Solscan"
+        );
       }
 
       // 9. Confirm bet on backend
