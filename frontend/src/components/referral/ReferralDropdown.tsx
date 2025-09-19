@@ -329,9 +329,7 @@ export function ReferralDropdown() {
       {isOpen && (
         <div
           className={`absolute top-full mt-2 w-96 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 p-4 ${
-            !connected
-              ? "left-[-100%] portrait:right-0 portrait:left-auto"
-              : "left-0 portrait:right-0 portrait:left-auto"
+            !connected ? "left-[-100%]" : "left-0"
           }`}
         >
           {!connected ? (

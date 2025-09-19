@@ -167,8 +167,8 @@ export function Header() {
               </div>
             </div>
 
-            {/* Right side - Referral (masqué en portrait mobile) */}
-            <div className="hidden landscape:block">
+            {/* Right side - Referral (masqué en portrait mobile, déplacé en bas) */}
+            <div className="hidden portrait:hidden block">
               <ReferralDropdown />
             </div>
           </div>
