@@ -121,7 +121,7 @@ export function Header() {
                 className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
                 style={{ fontFamily: "var(--font-custom)" }}
               >
-                Versus . rip
+                Versus
               </h1>
 
               {/* Social Media Links */}

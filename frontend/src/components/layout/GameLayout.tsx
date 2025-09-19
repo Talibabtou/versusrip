@@ -3,7 +3,7 @@ import { Leaderboard } from "@/components/game/Leaderboard";
 import { MatchInfo } from "@/components/game/MatchInfo";
 import { OddsDisplay } from "@/components/game/OddsDisplay";
 import { StreamPlayer } from "@/components/game/StreamPlayer";
-import { ReferralDropdown } from "@/components/referral/ReferralDropdown";
+import { ReferralSection } from "@/components/referral/ReferralSection";
 import { BackgroundGif } from "@/components/ui/BackgroundGif";
 import { useGameState } from "@/redux/hooks";
 import { useCallback, useState } from "react";
@@ -76,10 +76,8 @@ export function GameLayout() {
 
       {/* Mobile Portrait: Referral Section at the very bottom */}
       <div className="lg:hidden portrait:block landscape:hidden w-full flex-shrink-0">
-        <div className="p-4 border-t border-gray-800 bg-gray-900/30">
-          <div className="flex justify-center">
-            <ReferralDropdown />
-          </div>
+        <div className="p-4 border-t border-gray-800">
+          <ReferralSection />
         </div>
       </div>
     </main>
