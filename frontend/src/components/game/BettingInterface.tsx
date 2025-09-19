@@ -572,8 +572,8 @@ export function BettingInterface() {
       // 4. Notifier le succès
       // notifyBetConfirmed(betAmountNum, selectedTeam); // ❌ SUPPRIMÉ
 
-      // 5. Réinitialiser le formulaire
-      setBetAmount("");
+      // 5. Réinitialiser le formulaire (garder le montant pour re-parier facilement)
+      // setBetAmount(""); // 🎯 GARDÉ : L'utilisateur peut re-parier le même montant
       setSelectedTeam(null);
       setSelectedQuickAmount(null);
     } catch (error) {

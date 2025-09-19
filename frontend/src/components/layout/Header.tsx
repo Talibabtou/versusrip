@@ -167,8 +167,10 @@ export function Header() {
               </div>
             </div>
 
-            {/* Right side - Referral */}
-            <ReferralDropdown />
+            {/* Right side - Referral (masqué en portrait mobile) */}
+            <div className="hidden landscape:block">
+              <ReferralDropdown />
+            </div>
           </div>
 
           {/* Second Row - How to Play, Balance, Wallet */}
