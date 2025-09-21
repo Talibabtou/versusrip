@@ -19,11 +19,11 @@ export function GameLayout() {
   }, []);
 
   return (
-    <main className="flex-1 flex flex-col landscape:lg:flex-row portrait:flex-col min-h-0 relative">
+    <main className="flex-1 flex flex-col lg:landscape:flex-row min-h-0 relative">
       {/* Background GIF - Contextual based on game phase */}
       <BackgroundGif opacity={0.25} />
-      {/* Landscape: Leaderboard as overlay */}
-      <div className="hidden landscape:block absolute left-0 top-0 bottom-0 z-20">
+      {/* Desktop Landscape: Leaderboard as overlay */}
+      <div className="hidden lg:landscape:block absolute left-0 top-0 bottom-0 z-20">
         <div
           className={`h-full transition-all duration-300 ${
             isLeaderboardExpanded ? "w-96" : "w-2"
@@ -58,8 +58,8 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Right Side - Game Components (landscape only) */}
-      <div className="landscape:w-135 landscape:h-full portrait:hidden flex-shrink-0">
+      {/* Right Side - Game Components (desktop landscape only) */}
+      <div className="lg:landscape:w-135 lg:landscape:h-full lg:portrait:hidden flex-shrink-0">
         <div className="h-full p-4 space-y-4 overflow-y-auto">
           <MatchInfo />
           {/* Only show BettingInterface during bet phase */}
@@ -68,8 +68,8 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Portrait: Game Components */}
-      <div className="portrait:block landscape:hidden w-full flex-shrink-0">
+      {/* All Non-Desktop-Landscape: Game Components */}
+      <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 space-y-4">
           <div className="flex flex-col lg:portrait:flex-row gap-4">
             <div className="flex-1">
@@ -87,15 +87,15 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Portrait: Leaderboard at the bottom */}
-      <div className="portrait:block landscape:hidden w-full h-[32rem] flex-shrink-0">
+      {/* All Non-Desktop-Landscape: Leaderboard at the bottom */}
+      <div className="lg:landscape:hidden w-full h-[32rem] flex-shrink-0">
         <div className="h-full p-4">
           <Leaderboard isExpanded={true} onToggle={() => {}} isMobile={true} />
         </div>
       </div>
 
-      {/* Portrait Mode: Referral Section at the very bottom */}
-      <div className="portrait:block landscape:hidden w-full flex-shrink-0">
+      {/* All Non-Desktop-Landscape: Referral Section at the very bottom */}
+      <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
             <ReferralSection />
@@ -103,8 +103,8 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Portrait Mode: How To Play Section at the very bottom */}
-      <div className="portrait:block landscape:hidden w-full flex-shrink-0">
+      {/* All Non-Desktop-Landscape: How To Play Section at the very bottom */}
+      <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
             <HowToPlaySection />
