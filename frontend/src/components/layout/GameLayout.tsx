@@ -69,7 +69,7 @@ export function GameLayout() {
       </div>
 
       {/* Mobile: Leaderboard at the bottom */}
-      <div className="lg:hidden w-full h-96 flex-shrink-0">
+      <div className="lg:hidden w-full h-[32rem] flex-shrink-0">
         <div className="h-full p-4">
           <Leaderboard isExpanded={true} onToggle={() => {}} isMobile={true} />
         </div>
