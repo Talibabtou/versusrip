@@ -13,8 +13,8 @@ export function Header() {
   return (
     <header className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm flex-shrink-0 relative z-[9999]">
       <div className="w-full px-4 sm:px-6 lg:px-8">
-        {/* Desktop Landscape Layout - Single Row */}
-        <div className="hidden lg:landscape:flex justify-between items-center h-16">
+        {/* Landscape Layout - Single Row */}
+        <div className="hidden landscape:flex justify-between items-center h-16">
           {/* Left side - Title & Social Links */}
           <div className="flex-shrink-0 flex items-center gap-4">
             <h1
@@ -111,8 +111,8 @@ export function Header() {
           </div>
         </div>
 
-        {/* All Portrait Mode + Mobile/Tablet Layout */}
-        <div className="lg:landscape:hidden py-3">
+        {/* Portrait Mode Layout */}
+        <div className="portrait:block landscape:hidden py-3">
           {/* Portrait Mode: Single Row */}
           <div className="portrait:flex portrait:justify-between portrait:items-center landscape:hidden">
             {/* Left side - Title & Social Links */}
