@@ -75,8 +75,8 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Mobile Portrait: Referral Section at the very bottom */}
-      <div className="lg:hidden portrait:block landscape:hidden w-full flex-shrink-0">
+      {/* Portrait Mode: Referral Section at the very bottom */}
+      <div className="portrait:block landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
             <ReferralSection />
@@ -84,8 +84,8 @@ export function GameLayout() {
         </div>
       </div>
 
-      {/* Mobile Portrait: How To Play Section at the very bottom */}
-      <div className="lg:hidden portrait:block landscape:hidden w-full flex-shrink-0">
+      {/* Portrait Mode: How To Play Section at the very bottom */}
+      <div className="portrait:block landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
             <HowToPlaySection />

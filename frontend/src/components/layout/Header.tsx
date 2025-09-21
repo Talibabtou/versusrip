@@ -113,7 +113,7 @@ export function Header() {
 
         {/* Mobile/Tablet Layout */}
         <div className="lg:hidden py-3">
-          {/* Mobile Portrait: Single Row */}
+          {/* Portrait Mode: Single Row */}
           <div className="portrait:flex portrait:justify-between portrait:items-center landscape:hidden">
             {/* Left side - Title & Social Links */}
             <div className="flex items-center gap-3">
@@ -193,7 +193,7 @@ export function Header() {
             </div>
           </div>
 
-          {/* Mobile Landscape: Two Rows (existing layout) */}
+          {/* Landscape Mode: Two Rows (existing layout) */}
           <div className="landscape:flex landscape:flex-col portrait:hidden">
             {/* First Row - Title, Social Links, Referral */}
             <div className="flex justify-between items-center mb-3">

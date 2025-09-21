@@ -30,8 +30,8 @@ export function WalletButton() {
             </svg>
           </i>
         </div>
-        <span className="md:inline hidden">Select Wallet</span>
-        <span className="md:hidden inline">Wallet</span>
+        <span className="portrait:hidden landscape:inline">Select Wallet</span>
+        <span className="portrait:inline landscape:hidden">Wallet</span>
       </div>
     );
   }

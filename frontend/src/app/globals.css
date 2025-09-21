@@ -54,31 +54,33 @@ html {
   scrollbar-width: none; /* Firefox */
 }
 
-/* 📱 MOBILE WALLET BUTTON COMPACT STYLES */
-@media (max-width: 767px) {
+/* 📱 PORTRAIT MODE WALLET BUTTON COMPACT STYLES */
+@media (orientation: portrait) {
   .mobile-wallet-compact .wallet-adapter-button {
-    padding: 6px 12px !important;
-    font-size: 12px !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
     height: auto !important;
-    min-height: 32px !important;
-    border-radius: 6px !important;
+    min-height: 28px !important;
+    border-radius: 4px !important;
   }
 
   .mobile-wallet-compact .wallet-adapter-button-start-icon {
-    width: 14px !important;
-    height: 14px !important;
-    margin-right: 6px !important;
+    width: 12px !important;
+    height: 12px !important;
+    margin-right: 4px !important;
   }
 
   .mobile-wallet-compact .wallet-adapter-button-start-icon svg {
-    width: 14px !important;
-    height: 14px !important;
+    width: 12px !important;
+    height: 12px !important;
   }
 
   /* Pour les wallets connectés - réduire l'adresse affichée */
   .mobile-wallet-compact
     .wallet-adapter-button:not(.wallet-adapter-button-trigger) {
-    max-width: 120px !important;
+    max-width: 80px !important;
     overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
   }
 }
