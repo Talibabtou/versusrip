@@ -113,8 +113,8 @@ export function Header() {
 
         {/* All Non-Desktop-Landscape Layout */}
         <div className="lg:landscape:hidden py-3">
-          {/* Portrait Mode: Single Row */}
-          <div className="portrait:flex portrait:justify-between portrait:items-center landscape:hidden">
+          {/* Mobile/Tablet/Desktop Portrait: Single Row */}
+          <div className="flex justify-between items-center">
             {/* Left side - Title & Social Links */}
             <div className="flex items-center gap-3">
               <h1

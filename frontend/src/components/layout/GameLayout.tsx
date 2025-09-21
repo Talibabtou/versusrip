@@ -59,7 +59,7 @@ export function GameLayout() {
       </div>
 
       {/* Right Side - Game Components (desktop landscape only) */}
-      <div className="lg:landscape:w-135 lg:landscape:h-full lg:portrait:hidden flex-shrink-0">
+      <div className="hidden lg:landscape:block lg:landscape:w-135 lg:landscape:h-full flex-shrink-0">
         <div className="h-full p-4 space-y-4 overflow-y-auto">
           <MatchInfo />
           {/* Only show BettingInterface during bet phase */}
