@@ -5,6 +5,7 @@ import { OddsDisplay } from "@/components/game/OddsDisplay";
 import { StreamPlayer } from "@/components/game/StreamPlayer";
 import { ReferralSection } from "@/components/referral/ReferralSection";
 import { BackgroundGif } from "@/components/ui/BackgroundGif";
+import { HowToPlaySection } from "@/components/ui/HowToPlaySection";
 import { useGameState } from "@/redux/hooks";
 import { useCallback, useState } from "react";
 
@@ -76,8 +77,19 @@ export function GameLayout() {
 
       {/* Mobile Portrait: Referral Section at the very bottom */}
       <div className="lg:hidden portrait:block landscape:hidden w-full flex-shrink-0">
-        <div className="p-4 border-t border-gray-800">
-          <ReferralSection />
+        <div className="p-4 border-t border-gray-800 bg-gray-900/30">
+          <div className="flex justify-center">
+            <ReferralSection />
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Portrait: How To Play Section at the very bottom */}
+      <div className="lg:hidden portrait:block landscape:hidden w-full flex-shrink-0">
+        <div className="p-4 border-t border-gray-800 bg-gray-900/30">
+          <div className="flex justify-center">
+            <HowToPlaySection />
+          </div>
         </div>
       </div>
     </main>
