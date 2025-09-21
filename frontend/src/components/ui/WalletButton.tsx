@@ -13,7 +13,7 @@ export function WalletButton() {
   // Don't render anything until the component is mounted on the client
   if (!isMounted) {
     return (
-      <div className="wallet-adapter-button wallet-adapter-button-trigger">
+      <div className="wallet-adapter-button wallet-adapter-button-trigger mobile-wallet-compact">
         <div className="wallet-adapter-button-start-icon">
           <i className="wallet-adapter-button-start-icon">
             <svg
@@ -30,10 +30,15 @@ export function WalletButton() {
             </svg>
           </i>
         </div>
-        <span>Select Wallet</span>
+        <span className="md:inline hidden">Select Wallet</span>
+        <span className="md:hidden inline">Wallet</span>
       </div>
     );
   }
 
-  return <WalletMultiButton />;
+  return (
+    <div className="mobile-wallet-compact">
+      <WalletMultiButton />
+    </div>
+  );
 }
