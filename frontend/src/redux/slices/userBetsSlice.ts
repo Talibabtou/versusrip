@@ -1,14 +1,15 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { GamePhase, Match } from "../types";
-import { resetMatch, setPhase, updateMatch } from "./matchSlice";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+import type { GamePhase, Match } from '../types';
+import { resetMatch, setPhase, updateMatch } from './matchSlice';
 
 // User bet interface
 export interface UserBet {
   betId: string;
   matchId: string;
   amount: number;
-  team: "red" | "blue";
-  status: "pending" | "confirmed" | "failed";
+  team: 'red' | 'blue';
+  status: 'pending' | 'confirmed' | 'failed';
   txIn?: string;
   txOut?: string;
   invalidMatch?: boolean; // 🆕 AJOUT : Pour détecter les refunds
@@ -47,7 +48,7 @@ const initialState: UserBetsState = {
 
 // User bets slice - Gère les bets de l'utilisateur et ses infos
 export const userBetsSlice = createSlice({
-  name: "userBets",
+  name: 'userBets',
   initialState,
   reducers: {
     // Set current user
@@ -74,9 +75,9 @@ export const userBetsSlice = createSlice({
       state,
       action: PayloadAction<{
         betId: string;
-        status: "pending" | "confirmed" | "failed";
+        status: 'pending' | 'confirmed' | 'failed';
         txIn?: string;
-      }>
+      }>,
     ) => {
       const { betId, status, txIn } = action.payload;
       const bet = state.userBets.find((b) => b.betId === betId);
@@ -113,7 +114,7 @@ export const userBetsSlice = createSlice({
         nbBet: number;
         totalVolume: number;
         totalGain: number;
-      }>
+      }>,
     ) => {
       if (state.currentUser) {
         state.currentUser.nbBet = action.payload.nbBet;
@@ -145,7 +146,7 @@ export const userBetsSlice = createSlice({
       action: PayloadAction<{
         refCount: number;
         referralGain: number;
-      }>
+      }>,
     ) => {
       if (state.currentUser) {
         state.currentUser.refCount = action.payload.refCount;
@@ -214,28 +215,28 @@ export const selectUserBetsError = (state: { userBets: UserBetsState }) =>
 
 // Helper selectors
 export const selectConfirmedBets = (state: { userBets: UserBetsState }) =>
-  state.userBets.userBets.filter((bet) => bet.status === "confirmed");
+  state.userBets.userBets.filter((bet) => bet.status === 'confirmed');
 
 export const selectPendingBets = (state: { userBets: UserBetsState }) =>
-  state.userBets.userBets.filter((bet) => bet.status === "pending");
+  state.userBets.userBets.filter((bet) => bet.status === 'pending');
 
 export const selectTotalBetAmount = (state: { userBets: UserBetsState }) =>
   state.userBets.userBets
-    .filter((bet) => bet.status === "confirmed")
+    .filter((bet) => bet.status === 'confirmed')
     .reduce((sum, bet) => sum + bet.amount, 0);
 
 export const selectBetsByTeam = (
   state: { userBets: UserBetsState },
-  team: "red" | "blue"
+  team: 'red' | 'blue',
 ) =>
   state.userBets.userBets.filter(
-    (bet) => bet.team === team && bet.status === "confirmed"
+    (bet) => bet.team === team && bet.status === 'confirmed',
   );
 
 export const selectTotalBetsByTeam = (
   state: { userBets: UserBetsState },
-  team: "red" | "blue"
+  team: 'red' | 'blue',
 ) =>
   state.userBets.userBets
-    .filter((bet) => bet.team === team && bet.status === "confirmed")
+    .filter((bet) => bet.team === team && bet.status === 'confirmed')
     .reduce((sum, bet) => sum + bet.amount, 0);

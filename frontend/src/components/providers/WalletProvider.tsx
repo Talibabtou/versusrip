@@ -1,20 +1,20 @@
 // src/components/providers/WalletProvider.tsx
-"use client";
+'use client';
 
-import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
+import '@solana/wallet-adapter-react-ui/styles.css';
+
+import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
 import {
   ConnectionProvider,
   WalletProvider,
-} from "@solana/wallet-adapter-react";
-import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
+} from '@solana/wallet-adapter-react';
+import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import {
   PhantomWalletAdapter,
   SolflareWalletAdapter,
-} from "@solana/wallet-adapter-wallets";
-import { clusterApiUrl } from "@solana/web3.js";
-import { useMemo } from "react";
-
-import "@solana/wallet-adapter-react-ui/styles.css";
+} from '@solana/wallet-adapter-wallets';
+import { clusterApiUrl } from '@solana/web3.js';
+import { useMemo } from 'react';
 
 interface SolanaWalletProviderProps {
   children: React.ReactNode;
@@ -23,7 +23,7 @@ interface SolanaWalletProviderProps {
 export function SolanaWalletProvider({ children }: SolanaWalletProviderProps) {
   // 🔄 MODIFIÉ : Use mainnet in production, devnet in development
   const network =
-    process.env.NODE_ENV === "production"
+    process.env.NODE_ENV === 'production'
       ? WalletAdapterNetwork.Mainnet
       : WalletAdapterNetwork.Devnet;
 
@@ -41,16 +41,16 @@ export function SolanaWalletProvider({ children }: SolanaWalletProviderProps) {
   // Memoize wallets to prevent recreation on every render
   const wallets = useMemo(
     () => [new PhantomWalletAdapter(), new SolflareWalletAdapter()],
-    []
+    [],
   );
 
   // Memoize connection configuration for better performance
   const connectionConfig = useMemo(
     () => ({
-      commitment: "confirmed" as const,
+      commitment: 'confirmed' as const,
       confirmTransactionInitialTimeout: 60000,
     }),
-    []
+    [],
   );
 
   return (

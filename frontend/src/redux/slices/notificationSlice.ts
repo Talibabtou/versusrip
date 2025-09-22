@@ -1,29 +1,29 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 // Types de notifications avec leurs configurations
 export const NOTIFICATION_TYPES = {
   payout_received: {
-    icon: "💰",
-    bgColor: "bg-yellow-600/90",
-    borderColor: "border-yellow-400",
-    textColor: "text-yellow-100",
-    title: "",
+    icon: '💰',
+    bgColor: 'bg-yellow-600/90',
+    borderColor: 'border-yellow-400',
+    textColor: 'text-yellow-100',
+    title: '',
     duration: 6000,
   },
   refund_received: {
-    icon: "🔄",
-    bgColor: "bg-blue-800/95",
-    borderColor: "border-blue-500",
-    textColor: "text-blue-100",
-    title: "",
+    icon: '🔄',
+    bgColor: 'bg-blue-800/95',
+    borderColor: 'border-blue-500',
+    textColor: 'text-blue-100',
+    title: '',
     duration: 6000,
   },
   wallet_connected: {
-    icon: "🔌",
-    bgColor: "bg-gray-800/95",
-    borderColor: "border-gray-600",
-    textColor: "text-gray-100",
-    title: "",
+    icon: '🔌',
+    bgColor: 'bg-gray-800/95',
+    borderColor: 'border-gray-600',
+    textColor: 'text-gray-100',
+    title: '',
     duration: 6000,
   },
 } as const;
@@ -38,13 +38,13 @@ export interface Notification {
   timestamp: number;
   txHash?: string;
   amount?: number;
-  team?: "red" | "blue";
+  team?: 'red' | 'blue';
 }
 
 interface NotificationOptions {
   txHash?: string;
   amount?: number;
-  team?: "red" | "blue";
+  team?: 'red' | 'blue';
   customMessage?: string;
 }
 
@@ -59,7 +59,7 @@ const initialState: NotificationState = {
 };
 
 export const notificationSlice = createSlice({
-  name: "notifications",
+  name: 'notifications',
   initialState,
   reducers: {
     addNotification: (
@@ -67,29 +67,29 @@ export const notificationSlice = createSlice({
       action: PayloadAction<{
         type: NotificationType;
         options?: NotificationOptions;
-      }>
+      }>,
     ) => {
       const { type, options = {} } = action.payload;
       const config = NOTIFICATION_TYPES[type];
       const { txHash, amount, team, customMessage } = options;
 
       // Générer un message personnalisé basé sur le type
-      let message = customMessage || "";
+      let message = customMessage || '';
 
       if (!message) {
         switch (type) {
-          case "payout_received":
+          case 'payout_received':
             message = `Payout received${
-              amount ? ` - ${amount.toFixed(4)} SOL` : ""
+              amount ? ` - ${amount.toFixed(4)} SOL` : ''
             }`;
             break;
-          case "refund_received":
+          case 'refund_received':
             message = `Refund received${
-              amount ? ` - ${amount.toFixed(4)} SOL` : ""
+              amount ? ` - ${amount.toFixed(4)} SOL` : ''
             }`;
             break;
-          case "wallet_connected":
-            message = "Wallet connected";
+          case 'wallet_connected':
+            message = 'Wallet connected';
             break;
         }
       }
@@ -132,7 +132,7 @@ export const notificationSlice = createSlice({
       action: PayloadAction<{
         id: string;
         timeout: NodeJS.Timeout;
-      }>
+      }>,
     ) => {
       const { id, timeout } = action.payload;
       state.timeouts[id] = timeout;

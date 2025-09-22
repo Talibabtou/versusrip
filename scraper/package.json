@@ -1,5 +1,5 @@
 {
-  "name": "Versus-scraper",
+  "name": "versus-scraper",
   "version": "1.0.0",
   "description": "Lightweight Twitch chat scraper for Versus",
   "main": "dist/index.js",

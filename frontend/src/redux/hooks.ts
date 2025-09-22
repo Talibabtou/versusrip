@@ -1,11 +1,12 @@
-import { useEffect, useRef } from "react";
-import { useDispatch } from "react-redux";
-import { useAutoFetchRateLimit } from "../hooks/useRateLimit";
-import { setConnectionStatus } from "./slices/connectionSlice";
-import { resetGlobalStats, updateGlobalStats } from "./slices/globalStatsSlice";
-import { setPhase, updateMatch, updateMatchVolumes } from "./slices/matchSlice";
-import { setConnectedUsers } from "./slices/usersSlice";
-import type { SSEEvent } from "./types";
+import { useEffect, useRef } from 'react';
+import { useDispatch } from 'react-redux';
+
+import { useAutoFetchRateLimit } from '../hooks/useRateLimit';
+import { setConnectionStatus } from './slices/connectionSlice';
+import { resetGlobalStats, updateGlobalStats } from './slices/globalStatsSlice';
+import { setPhase, updateMatch, updateMatchVolumes } from './slices/matchSlice';
+import { setConnectedUsers } from './slices/usersSlice';
+import type { SSEEvent } from './types';
 
 // Custom hook for SSE connection that dispatches Redux actions
 export const useSSE = () => {
@@ -23,7 +24,7 @@ export const useSSE = () => {
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
         console.log(
-          "🔒 Rate limit reached for initial state fetch, skipping..."
+          '🔒 Rate limit reached for initial state fetch, skipping...',
         );
         return;
       }
@@ -31,8 +32,8 @@ export const useSSE = () => {
       try {
         const response = await fetch(
           `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-          }/api/state`
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+          }/api/state`,
         );
         const state = await response.json();
 
@@ -46,7 +47,7 @@ export const useSSE = () => {
           currentMatchIdRef.current = state.match.id;
         }
       } catch (error) {
-        console.error("❌ Failed to fetch initial state:", error);
+        console.error('❌ Failed to fetch initial state:', error);
       }
     };
 
@@ -65,8 +66,8 @@ export const useSSE = () => {
         //console.log("🔗 Creating new SSE connection...");
         const eventSource = new EventSource(
           `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-          }/api/events`
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+          }/api/events`,
         );
         eventSourceRef.current = eventSource;
 
@@ -81,7 +82,7 @@ export const useSSE = () => {
           try {
             const data: SSEEvent = JSON.parse(event.data);
 
-            if (data.type === "connection_established") {
+            if (data.type === 'connection_established') {
               /*console.log(
                 "✅ SSE connection established with data:",
                 data.data
@@ -106,7 +107,7 @@ export const useSSE = () => {
               if (data.data.globalStats) {
                 dispatch(updateGlobalStats(data.data.globalStats));
               }
-            } else if (data.type === "phase_update") {
+            } else if (data.type === 'phase_update') {
               // Update game phase
               dispatch(setPhase(data.data.phase));
 
@@ -129,7 +130,7 @@ export const useSSE = () => {
                       matchType: data.data.matchType,
                       tier: data.data.tier,
                       winnerName: data.data.winnerName,
-                    })
+                    }),
                   );
 
                   // 🔄 NOUVEAU : Reset global stats pour nouveau match
@@ -147,7 +148,7 @@ export const useSSE = () => {
                       matchType: data.data.matchType,
                       tier: data.data.tier,
                       winnerName: data.data.winnerName,
-                    })
+                    }),
                   );
                 }
               }
@@ -164,7 +165,7 @@ export const useSSE = () => {
 
               // Match history is now handled by useStats hook via API
               // No need to manually track winners in Redux
-            } else if (data.type === "volume_update") {
+            } else if (data.type === 'volume_update') {
               // 🔄 NOUVEAU : Mise à jour des volumes en temps réel
 
               dispatch(
@@ -172,39 +173,39 @@ export const useSSE = () => {
                   volRed: data.data.volRed,
                   volBlue: data.data.volBlue,
                   nbBet: data.data.nbBet,
-                })
+                }),
               );
-            } else if (data.type === "user_count_update") {
+            } else if (data.type === 'user_count_update') {
               // Update connected users count
               if (data.data.connectedUsers !== undefined) {
                 dispatch(setConnectedUsers(data.data.connectedUsers));
               }
             }
           } catch (error) {
-            console.error("❌ Error parsing SSE message:", error);
+            console.error('❌ Error parsing SSE message:', error);
           }
         };
 
         // Connection error
         eventSource.onerror = (error) => {
-          console.error("❌ SSE connection error:", error);
+          console.error('❌ SSE connection error:', error);
           dispatch(
             setConnectionStatus({
               isConnected: false,
-              error: "Connection failed",
-            })
+              error: 'Connection failed',
+            }),
           );
 
           // Schedule reconnection
           scheduleReconnect();
         };
       } catch (error) {
-        console.error("❌ Failed to create SSE connection:", error);
+        console.error('❌ Failed to create SSE connection:', error);
         dispatch(
           setConnectionStatus({
             isConnected: false,
-            error: "Failed to connect",
-          })
+            error: 'Failed to connect',
+          }),
         );
 
         // Schedule reconnection
@@ -218,7 +219,7 @@ export const useSSE = () => {
       }
 
       reconnectTimeoutRef.current = setTimeout(() => {
-        console.log("🔄 Attempting to reconnect SSE...");
+        console.log('🔄 Attempting to reconnect SSE...');
         connectSSE();
       }, 5000); // 5 seconds delay
     };
@@ -249,4 +250,4 @@ export const useSSE = () => {
 };
 
 // Re-export specialized hooks
-export * from "./hooks/specialized";
+export * from './hooks/specialized';

@@ -1,16 +1,17 @@
-import { eq } from "drizzle-orm";
-import { FastifyInstance } from "fastify";
-import { db } from "../config/database";
-import { achievements, userAchievements, users } from "../db/schema";
+import { eq } from 'drizzle-orm';
+import { FastifyInstance } from 'fastify';
+
+import { db } from '../config/database';
+import { achievements, userAchievements, users } from '../db/schema';
 
 export default async function achievementsRoutes(fastify: FastifyInstance) {
   // Test endpoint
-  fastify.get("/achievements/test", async (request, reply) => {
-    return { message: "Achievements route working!" };
+  fastify.get('/achievements/test', async (request, reply) => {
+    return { message: 'Achievements route working!' };
   });
 
   // Récupérer les achievements d'un user avec progrès complet
-  fastify.get("/users/:wallet/achievements", async (request, reply) => {
+  fastify.get('/users/:wallet/achievements', async (request, reply) => {
     const { wallet } = request.params as { wallet: string };
 
     try {
@@ -25,7 +26,7 @@ export default async function achievementsRoutes(fastify: FastifyInstance) {
         .from(userAchievements)
         .innerJoin(
           achievements,
-          eq(userAchievements.achievementId, achievements.id)
+          eq(userAchievements.achievementId, achievements.id),
         )
         .innerJoin(users, eq(userAchievements.userId, users.id))
         .where(eq(users.wallet, wallet))
@@ -71,13 +72,13 @@ export default async function achievementsRoutes(fastify: FastifyInstance) {
       // 4️⃣ Calculer le progrès pour chaque achievement
       const achievementsWithProgress = allAchievements.map((achievement) => {
         const unlocked = unlockedAchievements.find(
-          (u) => u.id === achievement.id
+          (u) => u.id === achievement.id,
         );
 
         if (unlocked) {
           return {
             ...achievement,
-            status: "unlocked",
+            status: 'unlocked',
             unlockedAt: unlocked.unlockedAt,
             progress: 100,
           };
@@ -87,16 +88,16 @@ export default async function achievementsRoutes(fastify: FastifyInstance) {
         const progress = calculateAchievementProgress(achievement, user);
 
         if (progress > 0) {
-          return { ...achievement, status: "in_progress", progress };
+          return { ...achievement, status: 'in_progress', progress };
         }
 
-        return { ...achievement, status: "locked", progress: 0 };
+        return { ...achievement, status: 'locked', progress: 0 };
       });
 
       return { achievements: achievementsWithProgress };
     } catch (error) {
       //console.error("Error fetching achievements:", error);
-      reply.status(500).send({ error: "Failed to fetch achievements" });
+      reply.status(500).send({ error: 'Failed to fetch achievements' });
       return;
     }
   });
@@ -106,26 +107,26 @@ export default async function achievementsRoutes(fastify: FastifyInstance) {
     const { checkType, checkField, checkValue, checkOperator } = achievement;
 
     switch (checkType) {
-      case "user_field":
+      case 'user_field':
         const userValue = user[checkField] || 0;
-        if (checkOperator === ">=") {
+        if (checkOperator === '>=') {
           return Math.min(100, (userValue / checkValue) * 100);
         }
         break;
 
-      case "bet_count":
+      case 'bet_count':
         const betProgress = (user.nbBet / checkValue) * 100;
         return Math.min(100, Math.max(0, betProgress));
 
-      case "volume":
+      case 'volume':
         const volumeProgress = (Number(user.totalVolume) / checkValue) * 100;
         return Math.min(100, Math.max(0, volumeProgress));
 
-      case "referral_gain":
+      case 'referral_gain':
         const referralProgress = (Number(user.referralGain) / checkValue) * 100;
         return Math.min(100, Math.max(0, referralProgress));
 
-      case "ref_count":
+      case 'ref_count':
         const refProgress = (user.refCount / checkValue) * 100;
         return Math.min(100, Math.max(0, refProgress));
 

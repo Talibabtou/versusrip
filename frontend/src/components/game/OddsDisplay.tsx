@@ -1,10 +1,11 @@
-"use client";
+'use client';
 
-import { useUserBets } from "@/hooks/useUserBets";
-import { useGameState } from "@/redux/hooks";
-import { selectCurrentMatchVolumes } from "@/redux/slices/matchSlice";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+
+import { useUserBets } from '@/hooks/useUserBets';
+import { useGameState } from '@/redux/hooks';
+import { selectCurrentMatchVolumes } from '@/redux/slices/matchSlice';
 
 export function OddsDisplay() {
   const { currentPhase, currentMatch, referral } = useGameState();
@@ -61,7 +62,7 @@ export function OddsDisplay() {
     if (!currentMatch?.id || !currentMatchBets.length) return [];
 
     // currentMatchBets est déjà filtré par match, on peut le retourner directement
-    return currentMatchBets.filter((bet) => bet.status === "confirmed");
+    return currentMatchBets.filter((bet) => bet.status === 'confirmed');
   };
 
   // 🔄 MODIFIÉ : Utiliser les vraies données au lieu des placeholders
@@ -92,7 +93,7 @@ export function OddsDisplay() {
     if (userBetsForMatch.length > 0) {
       // Vérifier si au moins un pari a invalidMatch = true
       const hasInvalidMatchBets = userBetsForMatch.some(
-        (bet) => bet.invalidMatch === true
+        (bet) => bet.invalidMatch === true,
       );
       if (hasInvalidMatchBets) {
         return true;
@@ -107,12 +108,12 @@ export function OddsDisplay() {
     if (!currentMatch?.winnerName) return null;
 
     // Check for refund scenario
-    if (currentMatch.winnerName === "REFUND") return "refund";
+    if (currentMatch.winnerName === 'REFUND') return 'refund';
 
     // 🎯 SIMPLE : Si winnerName === blueFighter → BLUE, sinon RED
     return currentMatch.winnerName === currentMatch.blueFighter
-      ? "blue"
-      : "red";
+      ? 'blue'
+      : 'red';
   };
 
   const { odds: mockOdds, volumes: mockVolumes } = getPhaseData();
@@ -126,7 +127,7 @@ export function OddsDisplay() {
 
   // 🔄 NOUVEAU : Calculer les gains réels pour un bet spécifique
   const calculateRealGainsForBet = (bet: any) => {
-    const realOdds = bet.team === "red" ? mockOdds.red : mockOdds.blue;
+    const realOdds = bet.team === 'red' ? mockOdds.red : mockOdds.blue;
     return calculateExpectedGains(bet.amount, realOdds);
   };
 
@@ -153,7 +154,7 @@ export function OddsDisplay() {
 
   const formatVolume = (volume: number) => {
     if (volume === 0) {
-      return "0 SOL";
+      return '0 SOL';
     }
     if (volume >= 1000) {
       return `${(volume / 1000).toFixed(1)}K SOL`;
@@ -187,12 +188,12 @@ export function OddsDisplay() {
     <div className="bg-gray-900/50 rounded-lg p-4">
       <div className="space-y-4">
         {/* Current Odds Display - Toujours visible en phase bet, ou si l'utilisateur a parié */}
-        {(currentPhase === "bet" ||
+        {(currentPhase === 'bet' ||
           getUserBetsForCurrentMatch().length > 0 ||
           !isMatchInvalid()) && (
           <div className="bg-gray-800/50 rounded-lg p-4 border border-gray-600/50">
             <div className="text-center mb-3">
-              {currentPhase === "bet" &&
+              {currentPhase === 'bet' &&
               (mockVolumes.red === 0 || mockVolumes.blue === 0) ? (
                 <div className="text-center">
                   <div className="text-xl font-bold text-gray-400 mb-1">
@@ -201,10 +202,10 @@ export function OddsDisplay() {
                   {mockVolumes.red === 0 && mockVolumes.blue === 0 ? null : (
                     <div
                       className={`text-sm font-medium ${
-                        mockVolumes.red === 0 ? "text-red-400" : "text-blue-400"
+                        mockVolumes.red === 0 ? 'text-red-400' : 'text-blue-400'
                       }`}
                     >
-                      on {mockVolumes.red === 0 ? "Red" : "Blue"}
+                      on {mockVolumes.red === 0 ? 'Red' : 'Blue'}
                     </div>
                   )}
                 </div>
@@ -268,36 +269,36 @@ export function OddsDisplay() {
         )}
 
         {/* Expected Gains Scenarios - Show during match and reward phases ONLY if user has bets AND NOT refund */}
-        {(currentPhase === "match" || currentPhase === "reward") &&
+        {(currentPhase === 'match' || currentPhase === 'reward') &&
           getUserBetsForCurrentMatch().length > 0 &&
-          getWinningTeam() !== "refund" &&
+          getWinningTeam() !== 'refund' &&
           (() => {
             const winningTeam = getWinningTeam();
-            const isRewardPhase = currentPhase === "reward";
-            const isRefund = winningTeam === "refund";
+            const isRewardPhase = currentPhase === 'reward';
+            const isRefund = winningTeam === 'refund';
 
             return (
               <div
                 className={`rounded-lg p-4 border-2 ${
                   isRefund
-                    ? "bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-xl shadow-orange-500/40"
-                    : "bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border-purple-500/30"
+                    ? 'bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-xl shadow-orange-500/40'
+                    : 'bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border-purple-500/30'
                 }`}
               >
                 <div className="text-center">
                   <div className="flex items-center justify-center gap-2 mb-3">
-                    <span className="text-xl">{isRefund ? "🔄" : "💰"}</span>
+                    <span className="text-xl">{isRefund ? '🔄' : '💰'}</span>
                     {!isMatchInvalid() && (
                       <h3
                         className={`text-sm font-semibold ${
-                          isRefund ? "text-orange-300" : "text-purple-300"
+                          isRefund ? 'text-orange-300' : 'text-purple-300'
                         }`}
                       >
                         {isRefund
-                          ? "Refund Processing"
+                          ? 'Refund Processing'
                           : isRewardPhase
-                          ? "Final Payouts"
-                          : "Expected Gains"}
+                            ? 'Final Payouts'
+                            : 'Expected Gains'}
                       </h3>
                     )}
                   </div>
@@ -307,19 +308,19 @@ export function OddsDisplay() {
                     <div
                       className={`mb-4 p-2 rounded-lg border-2 animate-pulse ${
                         isRefund
-                          ? "bg-gradient-to-r from-orange-800 to-amber-700 border-orange-400 text-orange-100 shadow-lg shadow-orange-500/50"
-                          : winningTeam === "red"
-                          ? "bg-red-900/40 border-red-400 text-red-300"
-                          : "bg-blue-900/40 border-blue-400 text-blue-300"
+                          ? 'bg-gradient-to-r from-orange-800 to-amber-700 border-orange-400 text-orange-100 shadow-lg shadow-orange-500/50'
+                          : winningTeam === 'red'
+                            ? 'bg-red-900/40 border-red-400 text-red-300'
+                            : 'bg-blue-900/40 border-blue-400 text-blue-300'
                       }`}
                     >
                       <div className="flex items-center justify-center gap-2">
                         <span className="text-lg">
-                          {isRefund ? "⚠️" : "🏆"}
+                          {isRefund ? '⚠️' : '🏆'}
                         </span>
                         <span className="font-bold">
                           {isRefund
-                            ? "MATCH CANCELLED - ALL BETS REFUNDED"
+                            ? 'MATCH CANCELLED - ALL BETS REFUNDED'
                             : `${winningTeam.toUpperCase()} WINS! - ${
                                 currentMatch?.winnerName
                               }`}
@@ -337,10 +338,10 @@ export function OddsDisplay() {
                         // Grouper les bets par équipe
                         const betsByTeam = {
                           red: userBetsForMatch.filter(
-                            (bet) => bet.team === "red"
+                            (bet) => bet.team === 'red',
                           ),
                           blue: userBetsForMatch.filter(
-                            (bet) => bet.team === "blue"
+                            (bet) => bet.team === 'blue',
                           ),
                         };
 
@@ -354,7 +355,7 @@ export function OddsDisplay() {
                               if (teamB === winningTeam) return 1; // Perdante en second
                             }
                             // Sinon, ordre normal (red puis blue)
-                            return teamA === "red" ? -1 : 1;
+                            return teamA === 'red' ? -1 : 1;
                           });
 
                         // Afficher les équipes dans l'ordre trié
@@ -364,14 +365,14 @@ export function OddsDisplay() {
                             const totalAmount = Number(
                               bets
                                 .reduce((sum, bet) => sum + bet.amount, 0)
-                                .toFixed(6)
+                                .toFixed(6),
                             );
                             const gains = calculateExpectedGains(
                               totalAmount,
-                              team === "red" ? mockOdds.red : mockOdds.blue
+                              team === 'red' ? mockOdds.red : mockOdds.blue,
                             );
                             const isWinningTeam =
-                              winningTeam === team && winningTeam !== "refund";
+                              winningTeam === team && winningTeam !== 'refund';
 
                             /* 🔍 DEBUG : Voir ce qui se passe
                         console.log('🔍 DEBUG Expected Gains:', {
@@ -386,45 +387,45 @@ export function OddsDisplay() {
                             const teamClasses = {
                               red: {
                                 bg: isRefund
-                                  ? "bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse"
+                                  ? 'bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse'
                                   : isRewardPhase && isWinningTeam
-                                  ? "bg-red-900/40 transform scale-105 shadow-lg shadow-red-500/30 animate-pulse"
-                                  : isRewardPhase && !isWinningTeam
-                                  ? "bg-red-900/10 opacity-50 blur-sm"
-                                  : "bg-red-900/20",
+                                    ? 'bg-red-900/40 transform scale-105 shadow-lg shadow-red-500/30 animate-pulse'
+                                    : isRewardPhase && !isWinningTeam
+                                      ? 'bg-red-900/10 opacity-50 blur-sm'
+                                      : 'bg-red-900/20',
                                 border: isRefund
-                                  ? "border-orange-400 border-2"
+                                  ? 'border-orange-400 border-2'
                                   : isRewardPhase && isWinningTeam
-                                  ? "border-red-400"
-                                  : isRewardPhase && !isWinningTeam
-                                  ? "border-red-800/30"
-                                  : "border-red-600/30",
+                                    ? 'border-red-400'
+                                    : isRewardPhase && !isWinningTeam
+                                      ? 'border-red-800/30'
+                                      : 'border-red-600/30',
                                 text: isRefund
-                                  ? "text-orange-100 font-bold drop-shadow-md"
+                                  ? 'text-orange-100 font-bold drop-shadow-md'
                                   : isRewardPhase && !isWinningTeam
-                                  ? "text-red-400/50"
-                                  : "text-red-400",
+                                    ? 'text-red-400/50'
+                                    : 'text-red-400',
                               },
                               blue: {
                                 bg: isRefund
-                                  ? "bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse"
+                                  ? 'bg-gradient-to-br from-orange-800 to-amber-700 shadow-lg shadow-orange-500/40 animate-pulse'
                                   : isRewardPhase && isWinningTeam
-                                  ? "bg-blue-900/40 transform scale-105 shadow-lg shadow-blue-500/30 animate-pulse"
-                                  : isRewardPhase && !isWinningTeam
-                                  ? "bg-blue-900/10 opacity-50 blur-sm"
-                                  : "bg-blue-900/20",
+                                    ? 'bg-blue-900/40 transform scale-105 shadow-lg shadow-blue-500/30 animate-pulse'
+                                    : isRewardPhase && !isWinningTeam
+                                      ? 'bg-blue-900/10 opacity-50 blur-sm'
+                                      : 'bg-blue-900/20',
                                 border: isRefund
-                                  ? "border-orange-400 border-2"
+                                  ? 'border-orange-400 border-2'
                                   : isRewardPhase && isWinningTeam
-                                  ? "border-blue-400"
-                                  : isRewardPhase && !isWinningTeam
-                                  ? "border-blue-800/30"
-                                  : "border-blue-600/30",
+                                    ? 'border-blue-400'
+                                    : isRewardPhase && !isWinningTeam
+                                      ? 'border-blue-800/30'
+                                      : 'border-blue-600/30',
                                 text: isRefund
-                                  ? "text-orange-100 font-bold drop-shadow-md"
+                                  ? 'text-orange-100 font-bold drop-shadow-md'
                                   : isRewardPhase && !isWinningTeam
-                                  ? "text-blue-400/50"
-                                  : "text-blue-400",
+                                    ? 'text-blue-400/50'
+                                    : 'text-blue-400',
                               },
                             };
 
@@ -452,29 +453,29 @@ export function OddsDisplay() {
                                   <div className="flex justify-between items-center text-sm">
                                     <span className="text-gray-400">
                                       {isRefund
-                                        ? "🔄 Refunded:"
+                                        ? '🔄 Refunded:'
                                         : isRewardPhase && isWinningTeam
-                                        ? "🎉 Payout:"
-                                        : isRewardPhase && !isWinningTeam
-                                        ? "❌ Lost:"
-                                        : "Expected win:"}
+                                          ? '🎉 Payout:'
+                                          : isRewardPhase && !isWinningTeam
+                                            ? '❌ Lost:'
+                                            : 'Expected win:'}
                                     </span>
                                     <span
                                       className={`font-mono font-bold ${
                                         isRefund
-                                          ? "text-orange-300 text-lg"
+                                          ? 'text-orange-300 text-lg'
                                           : isRewardPhase && isWinningTeam
-                                          ? "text-green-300 text-lg"
-                                          : isRewardPhase && !isWinningTeam
-                                          ? "text-red-400/70 line-through"
-                                          : "text-green-400"
+                                            ? 'text-green-300 text-lg'
+                                            : isRewardPhase && !isWinningTeam
+                                              ? 'text-red-400/70 line-through'
+                                              : 'text-green-400'
                                       }`}
                                     >
                                       {isRefund
                                         ? `${totalAmount.toFixed(4)} SOL`
                                         : isRewardPhase && !isWinningTeam
-                                        ? "0.0000 SOL"
-                                        : `${gains.expectedWin.toFixed(4)} SOL`}
+                                          ? '0.0000 SOL'
+                                          : `${gains.expectedWin.toFixed(4)} SOL`}
                                     </span>
                                   </div>
                                   <div className="flex justify-between items-center text-xs">
@@ -484,19 +485,19 @@ export function OddsDisplay() {
                                     <span
                                       className={`font-mono ${
                                         isRefund
-                                          ? "text-orange-300 font-bold"
+                                          ? 'text-orange-300 font-bold'
                                           : isRewardPhase && isWinningTeam
-                                          ? "text-green-300 font-bold text-lg"
-                                          : isRewardPhase && !isWinningTeam
-                                          ? "text-red-400/70"
-                                          : "text-green-300"
+                                            ? 'text-green-300 font-bold text-lg'
+                                            : isRewardPhase && !isWinningTeam
+                                              ? 'text-red-400/70'
+                                              : 'text-green-300'
                                       }`}
                                     >
                                       {isRefund
-                                        ? "±0.0000 SOL"
+                                        ? '±0.0000 SOL'
                                         : isRewardPhase && !isWinningTeam
-                                        ? `-${totalAmount.toFixed(4)} SOL`
-                                        : `+${gains.netProfit.toFixed(4)} SOL`}
+                                          ? `-${totalAmount.toFixed(4)} SOL`
+                                          : `+${gains.netProfit.toFixed(4)} SOL`}
                                     </span>
                                   </div>
 
@@ -504,15 +505,15 @@ export function OddsDisplay() {
                                   {bets.length > 1 && (
                                     <div className="text-xs text-gray-500 pt-2 border-t border-gray-600/30">
                                       <span>
-                                        Multiple bets:{" "}
+                                        Multiple bets:{' '}
                                         {bets
                                           .map(
                                             (bet) =>
                                               `${Number(
-                                                bet.amount.toFixed(6)
-                                              ).toFixed(4)} SOL`
+                                                bet.amount.toFixed(6),
+                                              ).toFixed(4)} SOL`,
                                           )
-                                          .join(" + ")}
+                                          .join(' + ')}
                                       </span>
                                     </div>
                                   )}
@@ -524,7 +525,7 @@ export function OddsDisplay() {
                       })()}
 
                     {/* 🔄 NOUVEAU : Section REFUND pour matches invalides */}
-                    {(currentPhase === "match" || currentPhase === "reward") &&
+                    {(currentPhase === 'match' || currentPhase === 'reward') &&
                       isMatchInvalid() &&
                       getUserBetsForCurrentMatch().length > 0 &&
                       (() => {
@@ -532,7 +533,7 @@ export function OddsDisplay() {
                         const totalRefundAmount = Number(
                           userBetsForMatch
                             .reduce((sum, bet) => sum + bet.amount, 0)
-                            .toFixed(6)
+                            .toFixed(6),
                         );
 
                         return (
@@ -618,17 +619,17 @@ export function OddsDisplay() {
           <div className="inline-flex items-center gap-2 bg-gray-800/50 rounded-full px-3 py-1">
             <div
               className={`w-1.5 h-1.5 rounded-full ${
-                isMatchInvalid() ? "bg-red-400" : "bg-green-400"
-              } ${currentPhase === "bet" ? "animate-pulse" : ""}`}
+                isMatchInvalid() ? 'bg-red-400' : 'bg-green-400'
+              } ${currentPhase === 'bet' ? 'animate-pulse' : ''}`}
             ></div>
             <span className="text-xs text-gray-400">
-              {isMatchInvalid() && currentPhase === "match"
-                ? "⚠️ Not enough Bets this match"
-                : currentPhase === "bet"
-                ? "Odds updating live"
-                : currentPhase === "match"
-                ? "Odds locked"
-                : "Match completed"}
+              {isMatchInvalid() && currentPhase === 'match'
+                ? '⚠️ Not enough Bets this match'
+                : currentPhase === 'bet'
+                  ? 'Odds updating live'
+                  : currentPhase === 'match'
+                    ? 'Odds locked'
+                    : 'Match completed'}
             </span>
           </div>
         </div>

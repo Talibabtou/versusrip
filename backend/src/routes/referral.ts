@@ -1,7 +1,8 @@
-import { eq, sql } from "drizzle-orm";
-import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { db } from "../config/database";
-import { users } from "../db/schema";
+import { eq, sql } from 'drizzle-orm';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+import { db } from '../config/database';
+import { users } from '../db/schema';
 
 // ============================================
 // 🎯 TYPES ET INTERFACES
@@ -27,17 +28,17 @@ interface CheckCodeRequest {
 
 async function createReferralCode(
   request: FastifyRequest<{ Body: CreateReferralCodeRequest }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ) {
   try {
     const { wallet, code } = request.body;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const requestWallet = request.headers["x-user-wallet"] as string;
+    const requestWallet = request.headers['x-user-wallet'] as string;
     if (!requestWallet) {
       return reply.status(401).send({
         success: false,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       });
     }
 
@@ -46,7 +47,7 @@ async function createReferralCode(
       return reply.status(403).send({
         success: false,
         error:
-          "Unauthorized. You can only create referral codes for your own wallet.",
+          'Unauthorized. You can only create referral codes for your own wallet.',
       });
     }
 
@@ -54,7 +55,7 @@ async function createReferralCode(
     if (!code || code.length < 3 || code.length > 20) {
       return reply.status(400).send({
         success: false,
-        error: "Code must be between 3 and 20 characters",
+        error: 'Code must be between 3 and 20 characters',
       });
     }
 
@@ -62,7 +63,7 @@ async function createReferralCode(
     if (!/^[A-Za-z0-9]+$/.test(code)) {
       return reply.status(400).send({
         success: false,
-        error: "Code must contain only letters and numbers",
+        error: 'Code must contain only letters and numbers',
       });
     }
 
@@ -76,7 +77,7 @@ async function createReferralCode(
     if (userResult.length === 0) {
       return reply.status(404).send({
         success: false,
-        error: "User not found",
+        error: 'User not found',
       });
     }
 
@@ -86,7 +87,7 @@ async function createReferralCode(
     if (user.refCode) {
       return reply.status(400).send({
         success: false,
-        error: "User already has a referral code",
+        error: 'User already has a referral code',
       });
     }
 
@@ -100,7 +101,7 @@ async function createReferralCode(
     if (existingCodeResult.length > 0) {
       return reply.status(409).send({
         success: false,
-        error: "Referral code already taken",
+        error: 'Referral code already taken',
       });
     }
 
@@ -114,14 +115,14 @@ async function createReferralCode(
       data: {
         code,
         message:
-          "Referral code created successfully. 0.1 SOL will be deducted from your wallet.",
+          'Referral code created successfully. 0.1 SOL will be deducted from your wallet.',
       },
     });
   } catch (error) {
-    console.error("❌ [Referral] Erreur création code:", error);
+    console.error('❌ [Referral] Erreur création code:', error);
     return reply.status(500).send({
       success: false,
-      error: "Internal server error",
+      error: 'Internal server error',
     });
   }
 }
@@ -132,17 +133,17 @@ async function createReferralCode(
 
 async function setReferrer(
   request: FastifyRequest<{ Body: SetReferrerRequest }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ) {
   try {
     const { wallet, referrerCode } = request.body;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const requestWallet = request.headers["x-user-wallet"] as string;
+    const requestWallet = request.headers['x-user-wallet'] as string;
     if (!requestWallet) {
       return reply.status(401).send({
         success: false,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       });
     }
 
@@ -150,7 +151,7 @@ async function setReferrer(
     if (requestWallet !== wallet) {
       return reply.status(403).send({
         success: false,
-        error: "Unauthorized. You can only set referrer for your own wallet.",
+        error: 'Unauthorized. You can only set referrer for your own wallet.',
       });
     }
 
@@ -158,7 +159,7 @@ async function setReferrer(
     if (!referrerCode || referrerCode.length < 3 || referrerCode.length > 20) {
       return reply.status(400).send({
         success: false,
-        error: "Invalid referral code",
+        error: 'Invalid referral code',
       });
     }
 
@@ -172,7 +173,7 @@ async function setReferrer(
     if (userResult.length === 0) {
       return reply.status(404).send({
         success: false,
-        error: "User not found",
+        error: 'User not found',
       });
     }
 
@@ -182,7 +183,7 @@ async function setReferrer(
     if (user.referrerId) {
       return reply.status(400).send({
         success: false,
-        error: "User already has a referrer",
+        error: 'User already has a referrer',
       });
     }
 
@@ -196,7 +197,7 @@ async function setReferrer(
     if (referrerResult.length === 0) {
       return reply.status(404).send({
         success: false,
-        error: "Referral code not found",
+        error: 'Referral code not found',
       });
     }
 
@@ -206,7 +207,7 @@ async function setReferrer(
     if (referrer.id === user.id) {
       return reply.status(400).send({
         success: false,
-        error: "Cannot refer yourself",
+        error: 'Cannot refer yourself',
       });
     }
 
@@ -235,7 +236,7 @@ async function setReferrer(
       ) {
         return reply.status(400).send({
           success: false,
-          error: "Circular referral detected",
+          error: 'Circular referral detected',
         });
       }
 
@@ -263,7 +264,7 @@ async function setReferrer(
     // 🆕 VÉRIFIER LES ACHIEVEMENTS DU REFERRER APRÈS L'INCRÉMENTATION
     try {
       const { achievementService } = await import(
-        "../services/achievementService"
+        '../services/achievementService'
       );
       const unlockedAchievements =
         await achievementService.checkAndUnlockAchievements(referrer.id);
@@ -275,7 +276,7 @@ async function setReferrer(
         );*/
       }
     } catch (error) {
-      console.error("❌ [Referral] Error checking achievements:", error);
+      console.error('❌ [Referral] Error checking achievements:', error);
     }
 
     return reply.send({
@@ -283,14 +284,14 @@ async function setReferrer(
       data: {
         referrerId: referrer.id,
         referrerWallet: referrer.wallet,
-        message: "Referrer set successfully. You now enjoy reduced fees!",
+        message: 'Referrer set successfully. You now enjoy reduced fees!',
       },
     });
   } catch (error) {
-    console.error("❌ [Referral] Erreur définition referrer:", error);
+    console.error('❌ [Referral] Erreur définition referrer:', error);
     return reply.status(500).send({
       success: false,
-      error: "Internal server error",
+      error: 'Internal server error',
     });
   }
 }
@@ -301,7 +302,7 @@ async function setReferrer(
 
 async function checkReferralCode(
   request: FastifyRequest<{ Params: CheckCodeRequest }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ) {
   try {
     const { code } = request.params;
@@ -311,7 +312,7 @@ async function checkReferralCode(
     if (!code || code.length < 3 || code.length > 20) {
       return reply.status(400).send({
         success: false,
-        error: "Invalid code format",
+        error: 'Invalid code format',
       });
     }
 
@@ -330,7 +331,7 @@ async function checkReferralCode(
     if (codeResult.length === 0) {
       return reply.status(404).send({
         success: false,
-        error: "Referral code not found",
+        error: 'Referral code not found',
       });
     }
 
@@ -343,15 +344,15 @@ async function checkReferralCode(
         code,
         ownerWallet: codeOwner.wallet,
         referralCount: codeOwner.refCount,
-        totalEarnings: parseFloat(codeOwner.referralGain?.toString() || "0"),
-        message: "Referral code is valid and available",
+        totalEarnings: parseFloat(codeOwner.referralGain?.toString() || '0'),
+        message: 'Referral code is valid and available',
       },
     });
   } catch (error) {
-    console.error("❌ [Referral] Erreur vérification code:", error);
+    console.error('❌ [Referral] Erreur vérification code:', error);
     return reply.status(500).send({
       success: false,
-      error: "Internal server error",
+      error: 'Internal server error',
     });
   }
 }
@@ -362,11 +363,11 @@ async function checkReferralCode(
 
 export default async function referralRoutes(fastify: FastifyInstance) {
   // Créer un code de referral (0.1 SOL requis)
-  fastify.post("/create-code", createReferralCode);
+  fastify.post('/create-code', createReferralCode);
 
   // Définir un referrer via un code
-  fastify.post("/set-referrer", setReferrer);
+  fastify.post('/set-referrer', setReferrer);
 
   // Vérifier un code de referral
-  fastify.get("/check-code/:code", checkReferralCode);
+  fastify.get('/check-code/:code', checkReferralCode);
 }

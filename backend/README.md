@@ -76,6 +76,7 @@ npm run type-check
 ## API Endpoints
 
 ### Public Endpoints
+
 - `GET /api/events` - SSE connection for real-time updates
 - `GET /api/health` - Health check
 - `GET /api/stats/*` - Statistics and leaderboards
@@ -83,6 +84,7 @@ npm run type-check
 - `POST /api/bets/*` - Betting operations
 
 ### Internal Service Endpoints
+
 - `POST /api/internal/events/phase` - Phase updates from Scraper
 - `POST /api/fighters/check-or-create` - Fighter management
 - `PUT /api/fighters/:id/increment-stats` - Fighter statistics
@@ -94,7 +96,7 @@ npm run type-check
 Core tables managed by Drizzle ORM:
 
 - **users** - User profiles with wallet addresses and referral system
-- **fighters** - Fighter statistics and ELO ratings  
+- **fighters** - Fighter statistics and ELO ratings
 - **matches** - Match records with betting volumes
 - **bets** - Individual bet transactions
 

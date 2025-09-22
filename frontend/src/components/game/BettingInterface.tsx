@@ -1,17 +1,7 @@
-"use client";
+'use client';
 
-import { useUserBets } from "@/hooks/useUserBets";
-import { useGameState } from "@/redux/hooks";
-import {
-  addBet,
-  removeBet,
-  setError,
-  setUserBetsLoading,
-  updateBetStatus,
-} from "@/redux/slices/userBetsSlice";
-import { RootState } from "@/redux/types";
-import { sha256 } from "@noble/hashes/sha256";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { sha256 } from '@noble/hashes/sha256';
+import { useWallet } from '@solana/wallet-adapter-react';
 import {
   ComputeBudgetProgram,
   Connection,
@@ -20,23 +10,34 @@ import {
   TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
-} from "@solana/web3.js";
-import { Buffer } from "buffer";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+} from '@solana/web3.js';
+import { Buffer } from 'buffer';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
 // 🔒 IMPORTS DE SÉCURITÉ
-import { useBettingRateLimit } from "@/hooks/useRateLimit";
-import { sanitizers, validators } from "@/lib/validators";
+import { useBettingRateLimit } from '@/hooks/useRateLimit';
+import { useUserBets } from '@/hooks/useUserBets';
+import { sanitizers, validators } from '@/lib/validators';
+import { useGameState } from '@/redux/hooks';
+import {
+  addBet,
+  removeBet,
+  setError,
+  setUserBetsLoading,
+  updateBetStatus,
+} from '@/redux/slices/userBetsSlice';
+import { RootState } from '@/redux/types';
 
 // Constantes Solana
 const RPC_URL =
-  process.env.NEXT_PUBLIC_RPC_URL || "https://api.mainnet-beta.solana.com";
+  process.env.NEXT_PUBLIC_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const RECIPIENT_WALLET =
   process.env.NEXT_RECIPIENT_WALLET ||
-  "CUGCP8gmfmY9wk99JHVyY8HBusub5EhDFxib8G6qxku";
+  'CUGCP8gmfmY9wk99JHVyY8HBusub5EhDFxib8G6qxku';
 const GATE_PROGRAM_ID =
   process.env.NEXT_GATE_PROGRAM_ID ||
-  "5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM";
+  '5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM';
 
 // Fonction utilitaire pour snake_case
 const toSnakeCase = (str: string): string => {
@@ -67,31 +68,31 @@ interface QuickNodePriorityFees {
 
 // Priority levels mapping
 const PRIORITY_LEVELS = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-  ultra: "extreme",
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  ultra: 'extreme',
 } as const;
 
 // Get QuickNode priority fees
 async function getQuickNodePriorityFees(
   connection: Connection,
-  programId?: string
+  programId?: string,
 ): Promise<QuickNodePriorityFees | null> {
   try {
     const rpcUrl = (connection as any)._rpcEndpoint;
 
-    if (!rpcUrl || !rpcUrl.includes("quiknode")) {
+    if (!rpcUrl || !rpcUrl.includes('quiknode')) {
       return null;
     }
 
     const response = await fetch(rpcUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        jsonrpc: "2.0",
+        jsonrpc: '2.0',
         id: 1,
-        method: "qn_estimatePriorityFees",
+        method: 'qn_estimatePriorityFees',
         params: {
           last_n_blocks: 100,
           account: programId,
@@ -119,7 +120,7 @@ async function getQuickNodePriorityFees(
 // Get optimal priority fee
 async function getOptimalPriorityFee(
   connection: Connection,
-  urgency: "low" | "medium" | "high" | "ultra" = "medium"
+  urgency: 'low' | 'medium' | 'high' | 'ultra' = 'medium',
 ): Promise<number> {
   try {
     const fees = await getQuickNodePriorityFees(connection, GATE_PROGRAM_ID);
@@ -151,7 +152,7 @@ async function getOptimalPriorityFee(
 const isPhantomMobile = () => {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const isPhantom =
-    typeof window !== "undefined" && (window as any).phantom?.solana?.isPhantom;
+    typeof window !== 'undefined' && (window as any).phantom?.solana?.isPhantom;
   return isMobile && isPhantom;
 };
 
@@ -167,29 +168,29 @@ export function BettingInterface() {
 
   // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
   const { currentMatchBets } = useUserBets(); // 🔄 NOUVEAU : Utiliser les bets filtrés
   const [isMounted, setIsMounted] = useState(false);
-  const [betAmount, setBetAmount] = useState("");
-  const [selectedTeam, setSelectedTeam] = useState<"red" | "blue" | null>(null);
+  const [betAmount, setBetAmount] = useState('');
+  const [selectedTeam, setSelectedTeam] = useState<'red' | 'blue' | null>(null);
   const [selectedQuickAmount, setSelectedQuickAmount] = useState<string | null>(
-    null
+    null,
   );
 
   // Fonctions pour gérer les bets via l'API
   const placeBetOnBackend = async (betData: {
     userId: string;
     matchId: string;
-    team: "red" | "blue";
+    team: 'red' | 'blue';
     volume: number;
   }) => {
     try {
-      const response = await fetch("/api/bets/place_bet", {
-        method: "POST",
+      const response = await fetch('/api/bets/place_bet', {
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+          'Content-Type': 'application/json',
+          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
         },
         body: JSON.stringify(betData),
       });
@@ -200,12 +201,12 @@ export function BettingInterface() {
 
       const result = await response.json();
       if (!result.success) {
-        throw new Error(result.error || "Failed to place bet");
+        throw new Error(result.error || 'Failed to place bet');
       }
 
       return result.data;
     } catch (error) {
-      console.error("❌ Error placing bet on backend:", error);
+      console.error('❌ Error placing bet on backend:', error);
       throw error;
     }
   };
@@ -213,14 +214,14 @@ export function BettingInterface() {
   const confirmBetOnBackend = async (
     betId: string,
     txIn: string,
-    volume: number
+    volume: number,
   ) => {
     try {
-      const response = await fetch("/api/bets/confirm_bet", {
-        method: "PUT",
+      const response = await fetch('/api/bets/confirm_bet', {
+        method: 'PUT',
         headers: {
-          "Content-Type": "application/json",
-          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+          'Content-Type': 'application/json',
+          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
         },
         body: JSON.stringify({ betId, txIn, volume }),
       });
@@ -232,7 +233,7 @@ export function BettingInterface() {
       const result = await response.json();
       return result.success;
     } catch (error) {
-      console.error("❌ Error confirming bet on backend:", error);
+      console.error('❌ Error confirming bet on backend:', error);
       return false;
     }
   };
@@ -240,9 +241,9 @@ export function BettingInterface() {
   const cancelBetOnBackend = async (betId: string) => {
     try {
       const response = await fetch(`/api/bets/cancel_bet/${betId}`, {
-        method: "DELETE",
+        method: 'DELETE',
         headers: {
-          "x-user-wallet": publicKey?.toString() || "", // 🔐 Sécurité : Envoyer le wallet connecté
+          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
         },
       });
 
@@ -253,7 +254,7 @@ export function BettingInterface() {
       const result = await response.json();
       return result.success;
     } catch (error) {
-      console.error("❌ Error cancelling bet on backend:", error);
+      console.error('❌ Error cancelling bet on backend:', error);
       return false;
     }
   };
@@ -262,22 +263,22 @@ export function BettingInterface() {
   const launchSolanaTransaction = async (
     betId: string,
     amount: number,
-    team: "red" | "blue",
-    referrerWallet: string | null
+    team: 'red' | 'blue',
+    referrerWallet: string | null,
   ) => {
     if (!publicKey || !signTransaction) {
-      throw new Error("Wallet not connected or cannot sign");
+      throw new Error('Wallet not connected or cannot sign');
     }
 
     try {
       const connection = new Connection(RPC_URL, {
-        commitment: isPhantomMobile() ? "processed" : "confirmed", // 🚀 Plus rapide sur mobile
+        commitment: isPhantomMobile() ? 'processed' : 'confirmed', // 🚀 Plus rapide sur mobile
         confirmTransactionInitialTimeout: 60000,
       });
 
       const amountInLamports = Math.floor(amount * 1e9);
       const fighterName =
-        team === "red" ? currentMatch?.redFighter : currentMatch?.blueFighter;
+        team === 'red' ? currentMatch?.redFighter : currentMatch?.blueFighter;
 
       // 1. Create memo message
       const messageData = {
@@ -290,12 +291,12 @@ export function BettingInterface() {
 
       // 2. Create memo instruction
       const memoProgram = new PublicKey(
-        "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+        'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr',
       );
       const memoInstruction = new TransactionInstruction({
         keys: [{ pubkey: publicKey, isSigner: true, isWritable: true }],
         programId: memoProgram,
-        data: Buffer.from(message, "utf-8"),
+        data: Buffer.from(message, 'utf-8'),
       });
 
       // 3. Create transfer instruction
@@ -309,10 +310,10 @@ export function BettingInterface() {
       // 4. Create check_gate instruction
       const programId = new PublicKey(GATE_PROGRAM_ID);
       const [gatePDA] = PublicKey.findProgramAddressSync(
-        [Buffer.from("deposit_gate")],
-        programId
+        [Buffer.from('deposit_gate')],
+        programId,
       );
-      const ixDiscriminator = sighash("global", "check_gate");
+      const ixDiscriminator = sighash('global', 'check_gate');
       const checkGateIx = new TransactionInstruction({
         programId: programId,
         keys: [{ pubkey: gatePDA, isSigner: false, isWritable: false }],
@@ -324,7 +325,7 @@ export function BettingInterface() {
         await connection.getLatestBlockhash();
 
       // Get optimal priority fee
-      const priorityFee = await getOptimalPriorityFee(connection, "ultra");
+      const priorityFee = await getOptimalPriorityFee(connection, 'ultra');
 
       // Use higher compute units for betting transactions to handle Memo program
       const computeUnits = 120_000; // Increased to handle Memo program consumption
@@ -352,7 +353,7 @@ export function BettingInterface() {
 
       // 8. Send and confirm transaction
       const signature = await connection.sendRawTransaction(
-        signedTransaction.serialize()
+        signedTransaction.serialize(),
       );
 
       // 🔧 Use getSignatureStatus for ALL platforms (more reliable)
@@ -366,13 +367,13 @@ export function BettingInterface() {
         if (status.value) {
           if (status.value.err) {
             throw new Error(
-              `Transaction failed: ${JSON.stringify(status.value.err)}`
+              `Transaction failed: ${JSON.stringify(status.value.err)}`,
             );
           }
 
           if (
-            status.value.confirmationStatus === "confirmed" ||
-            status.value.confirmationStatus === "finalized"
+            status.value.confirmationStatus === 'confirmed' ||
+            status.value.confirmationStatus === 'finalized'
           ) {
             confirmed = true;
             break;
@@ -385,7 +386,7 @@ export function BettingInterface() {
 
       if (!confirmed) {
         throw new Error(
-          "Transaction confirmation timeout - please check Solscan"
+          'Transaction confirmation timeout - please check Solscan',
         );
       }
 
@@ -397,7 +398,7 @@ export function BettingInterface() {
         confirmationSuccess = await confirmBetOnBackend(
           betId,
           signature,
-          amount
+          amount,
         );
         if (!confirmationSuccess) {
           retries--;
@@ -411,9 +412,9 @@ export function BettingInterface() {
         dispatch(
           updateBetStatus({
             betId: betId,
-            status: "confirmed",
+            status: 'confirmed',
             txIn: signature,
-          })
+          }),
         );
       } else {
         try {
@@ -421,23 +422,23 @@ export function BettingInterface() {
           dispatch(removeBet(betId));
         } catch (cancelError) {
           console.error(
-            "Failed to cancel bet after confirmation failure:",
-            cancelError
+            'Failed to cancel bet after confirmation failure:',
+            cancelError,
           );
         }
 
         throw new Error(
-          "Failed to confirm bet on backend after multiple attempts"
+          'Failed to confirm bet on backend after multiple attempts',
         );
       }
     } catch (error) {
-      console.error("❌ Solana transaction failed:", error);
+      console.error('❌ Solana transaction failed:', error);
 
       try {
         await cancelBetOnBackend(betId);
         dispatch(removeBet(betId));
       } catch (cancelError) {
-        console.error("Failed to cancel bet on backend:", cancelError);
+        console.error('Failed to cancel bet on backend:', cancelError);
       }
 
       throw error;
@@ -456,7 +457,7 @@ export function BettingInterface() {
     const sanitizedValue = sanitizers.sanitizeAmount(value);
 
     // Vérifier le format (max 2 décimales pour les SOL)
-    if (sanitizedValue === "" || /^\d*\.?\d{0,2}$/.test(sanitizedValue)) {
+    if (sanitizedValue === '' || /^\d*\.?\d{0,2}$/.test(sanitizedValue)) {
       setBetAmount(sanitizedValue);
       // Reset quick amount selection when typing manually
       setSelectedQuickAmount(null);
@@ -492,11 +493,11 @@ export function BettingInterface() {
 
   // 🔒 VALIDATION DU WALLET AVEC MESSAGE D'ERREUR
   const getWalletValidation = () => {
-    if (!publicKey) return { isValid: false, error: "No wallet connected" };
+    if (!publicKey) return { isValid: false, error: 'No wallet connected' };
     return validators.wallet(publicKey.toString());
   };
 
-  const handleTeamSelect = (team: "red" | "blue") => {
+  const handleTeamSelect = (team: 'red' | 'blue') => {
     setSelectedTeam(team);
   };
 
@@ -504,7 +505,7 @@ export function BettingInterface() {
     // 🔒 VÉRIFICATION DU RATE LIMITING
     if (!isRateLimitAllowed()) {
       const errorMsg = getRateLimitError();
-      dispatch(setError(errorMsg || "Trop de paris, veuillez patienter"));
+      dispatch(setError(errorMsg || 'Trop de paris, veuillez patienter'));
       return;
     }
 
@@ -517,7 +518,7 @@ export function BettingInterface() {
       !publicKey ||
       !currentMatch?.id
     ) {
-      console.log("❌ Validation failed:", {
+      console.log('❌ Validation failed:', {
         isValidAmount: isValidBetAmount(),
         isValidWallet: isValidWallet(),
         selectedTeam,
@@ -530,7 +531,7 @@ export function BettingInterface() {
 
     // Vérifier qu'on a les infos utilisateur
     if (!userStats) {
-      console.log("❌ User stats not available yet");
+      console.log('❌ User stats not available yet');
       return;
     }
 
@@ -555,7 +556,7 @@ export function BettingInterface() {
         matchId: betResponse.matchId,
         amount: betResponse.volume,
         team: betResponse.team,
-        status: "pending" as const,
+        status: 'pending' as const,
         createdAt: betResponse.createdAt,
       };
 
@@ -566,7 +567,7 @@ export function BettingInterface() {
         betResponse.betId,
         betAmountNum,
         selectedTeam,
-        betResponse.referrerWallet
+        betResponse.referrerWallet,
       );
 
       // 4. Notifier le succès
@@ -577,19 +578,19 @@ export function BettingInterface() {
       setSelectedTeam(null);
       setSelectedQuickAmount(null);
     } catch (error) {
-      console.error("❌ Error in bet placement:", error);
+      console.error('❌ Error in bet placement:', error);
 
       // ✅ IMPROVEMENT: Determine error type for better UX
       const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      let userFriendlyMessage = "Error placing bet";
+        error instanceof Error ? error.message : 'Unknown error';
+      let userFriendlyMessage = 'Error placing bet';
 
-      if (errorMessage.includes("User rejected")) {
-        userFriendlyMessage = "Transaction cancelled by user";
-      } else if (errorMessage.includes("Insufficient funds")) {
-        userFriendlyMessage = "Insufficient funds";
-      } else if (errorMessage.includes("Network")) {
-        userFriendlyMessage = "Connection error, please try again";
+      if (errorMessage.includes('User rejected')) {
+        userFriendlyMessage = 'Transaction cancelled by user';
+      } else if (errorMessage.includes('Insufficient funds')) {
+        userFriendlyMessage = 'Insufficient funds';
+      } else if (errorMessage.includes('Network')) {
+        userFriendlyMessage = 'Connection error, please try again';
       }
 
       dispatch(setError(userFriendlyMessage));
@@ -598,13 +599,13 @@ export function BettingInterface() {
       if (betResponse?.betId) {
         try {
           await cancelBetOnBackend(betResponse.betId);
-          console.log("✅ Bet cancelled on backend due to error");
+          console.log('✅ Bet cancelled on backend due to error');
 
           // Remove bet from Redux after cancellation
           dispatch(removeBet(betResponse.betId));
-          console.log("🗑️ Bet removed from Redux after error");
+          console.log('🗑️ Bet removed from Redux after error');
         } catch (cancelError) {
-          console.error("Failed to cancel bet:", cancelError);
+          console.error('Failed to cancel bet:', cancelError);
           // ✅ Even if cancellation fails, clean local state
           dispatch(removeBet(betResponse.betId));
         }
@@ -612,7 +613,7 @@ export function BettingInterface() {
 
       // ✅ IMPROVEMENT: Complete user interface reset
       setSelectedTeam(null);
-      setBetAmount("");
+      setBetAmount('');
       setSelectedQuickAmount(null);
     } finally {
       // ✅ IMPORTANT: Always unblock loading state
@@ -637,12 +638,12 @@ export function BettingInterface() {
         <div className="text-center py-6 text-gray-400">
           <p className="text-sm">Connect your wallet to bet</p>
         </div>
-      ) : currentPhase !== "bet" ? (
+      ) : currentPhase !== 'bet' ? (
         <div className="text-center py-6 text-gray-400">
           <p className="text-sm">
             {currentPhase === null
-              ? "Loading..."
-              : "Betting is currently closed"}
+              ? 'Loading...'
+              : 'Betting is currently closed'}
           </p>
         </div>
       ) : (
@@ -652,7 +653,7 @@ export function BettingInterface() {
             {/* Red Team Button */}
             <div className="flex flex-col items-center">
               <button
-                onClick={() => handleTeamSelect("red")}
+                onClick={() => handleTeamSelect('red')}
                 disabled={!isValidBetAmount()}
                 className={`
                   relative overflow-hidden group
@@ -660,14 +661,14 @@ export function BettingInterface() {
                   w-full h-20 rounded-lg font-semibold text-sm
                   transition-all duration-300 transform
                   ${
-                    selectedTeam === "red"
-                      ? "bg-red-600/80 border-2 border-red-400 scale-105 shadow-lg shadow-red-500/30"
-                      : "bg-red-800/40 border border-red-600/50 hover:bg-red-700/60 hover:scale-105"
+                    selectedTeam === 'red'
+                      ? 'bg-red-600/80 border-2 border-red-400 scale-105 shadow-lg shadow-red-500/30'
+                      : 'bg-red-800/40 border border-red-600/50 hover:bg-red-700/60 hover:scale-105'
                   }
                   ${
                     !isValidBetAmount()
-                      ? "opacity-50 cursor-not-allowed"
-                      : "cursor-pointer"
+                      ? 'opacity-50 cursor-not-allowed'
+                      : 'cursor-pointer'
                   }
                   disabled:hover:scale-100 disabled:hover:bg-red-800/40
                 `}
@@ -682,13 +683,13 @@ export function BettingInterface() {
                   <div className="text-red-100 text-xs px-2">
                     {currentMatch?.redFighter &&
                     currentMatch.redFighter.length > 10
-                      ? currentMatch.redFighter.substring(0, 10) + "..."
-                      : currentMatch?.redFighter || "Fighter"}
+                      ? currentMatch.redFighter.substring(0, 10) + '...'
+                      : currentMatch?.redFighter || 'Fighter'}
                   </div>
                 </div>
 
                 {/* Selection indicator */}
-                {selectedTeam === "red" && (
+                {selectedTeam === 'red' && (
                   <div className="absolute top-2 right-2">
                     <div className="w-3 h-3 bg-red-300 rounded-full animate-pulse"></div>
                   </div>
@@ -710,10 +711,10 @@ export function BettingInterface() {
                   min="0.01"
                   className={`w-24 h-14 bg-gray-800/70 border-2 rounded-lg text-center text-white text-lg font-mono focus:outline-none transition-all duration-200 ${
                     betAmount && !isValidBetAmount()
-                      ? "border-red-500 focus:border-red-400 focus:ring-2 focus:ring-red-400/50"
+                      ? 'border-red-500 focus:border-red-400 focus:ring-2 focus:ring-red-400/50'
                       : betAmount || selectedQuickAmount
-                      ? "border-purple-400 ring-2 ring-purple-400/50"
-                      : "border-purple-500/50 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/50"
+                        ? 'border-purple-400 ring-2 ring-purple-400/50'
+                        : 'border-purple-500/50 focus:border-purple-400 focus:ring-2 focus:ring-purple-400/50'
                   }`}
                 />
                 <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 pointer-events-none opacity-50"></div>
@@ -727,7 +728,7 @@ export function BettingInterface() {
             {/* Blue Team Button */}
             <div className="flex flex-col items-center">
               <button
-                onClick={() => handleTeamSelect("blue")}
+                onClick={() => handleTeamSelect('blue')}
                 disabled={!isValidBetAmount()}
                 className={`
                   relative overflow-hidden group
@@ -735,14 +736,14 @@ export function BettingInterface() {
                   w-full h-20 rounded-lg font-semibold text-sm
                   transition-all duration-300 transform
                   ${
-                    selectedTeam === "blue"
-                      ? "bg-blue-600/80 border-2 border-blue-400 scale-105 shadow-lg shadow-blue-500/30"
-                      : "bg-blue-800/40 border border-blue-600/50 hover:bg-blue-700/60 hover:scale-105"
+                    selectedTeam === 'blue'
+                      ? 'bg-blue-600/80 border-2 border-blue-400 scale-105 shadow-lg shadow-blue-500/30'
+                      : 'bg-blue-800/40 border border-blue-600/50 hover:bg-blue-700/60 hover:scale-105'
                   }
                   ${
                     !isValidBetAmount()
-                      ? "opacity-50 cursor-not-allowed"
-                      : "cursor-pointer"
+                      ? 'opacity-50 cursor-not-allowed'
+                      : 'cursor-pointer'
                   }
                   disabled:hover:scale-100 disabled:hover:bg-blue-800/40
                 `}
@@ -757,13 +758,13 @@ export function BettingInterface() {
                   <div className="text-blue-100 text-xs px-2">
                     {currentMatch?.blueFighter &&
                     currentMatch.blueFighter.length > 10
-                      ? currentMatch.blueFighter.substring(0, 10) + "..."
-                      : currentMatch?.blueFighter || "Fighter"}
+                      ? currentMatch.blueFighter.substring(0, 10) + '...'
+                      : currentMatch?.blueFighter || 'Fighter'}
                   </div>
                 </div>
 
                 {/* Selection indicator */}
-                {selectedTeam === "blue" && (
+                {selectedTeam === 'blue' && (
                   <div className="absolute top-2 right-2">
                     <div className="w-3 h-3 bg-blue-300 rounded-full animate-pulse"></div>
                   </div>
@@ -780,7 +781,7 @@ export function BettingInterface() {
               </span>
             </div>
             <div className="flex justify-center gap-3">
-              {["0.1", "0.5", "1.0", "5.0"].map((amount) => (
+              {['0.1', '0.5', '1.0', '5.0'].map((amount) => (
                 <button
                   key={amount}
                   onClick={() => handleQuickAmountSelect(amount)}
@@ -788,8 +789,8 @@ export function BettingInterface() {
                     px-4 py-2 text-sm border rounded-lg font-mono transition-all duration-200 hover:scale-105 cursor-pointer
                     ${
                       selectedQuickAmount === amount
-                        ? "bg-purple-600/50 border-purple-400 ring-2 ring-purple-400/50 text-purple-200"
-                        : "bg-gray-700/50 border-gray-600/50 text-gray-300 hover:bg-gray-600/50 hover:border-gray-500/70"
+                        ? 'bg-purple-600/50 border-purple-400 ring-2 ring-purple-400/50 text-purple-200'
+                        : 'bg-gray-700/50 border-gray-600/50 text-gray-300 hover:bg-gray-600/50 hover:border-gray-500/70'
                     }
                   `}
                 >
@@ -814,7 +815,7 @@ export function BettingInterface() {
                   transition-all duration-300 transform hover:scale-105
                   shadow-lg hover:shadow-purple-500/30
                   cursor-pointer
-                  ${isLoading ? "opacity-50 cursor-not-allowed" : ""}
+                  ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}
                 `}
               >
                 {/* Futuristic animation */}
@@ -847,13 +848,14 @@ export function BettingInterface() {
                     </span>
                   </div>
                   <p className="text-red-400 text-sm text-center">
-                    {error.includes("insufficient")
-                      ? "Insufficient SOL balance. Please add more SOL to your wallet."
-                      : error.includes("User rejected")
-                      ? "Transaction cancelled by user."
-                      : error.includes("0x1770") && error.includes("GateClosed")
-                      ? "Betting is currently closed. Please try again later."
-                      : error}
+                    {error.includes('insufficient')
+                      ? 'Insufficient SOL balance. Please add more SOL to your wallet.'
+                      : error.includes('User rejected')
+                        ? 'Transaction cancelled by user.'
+                        : error.includes('0x1770') &&
+                            error.includes('GateClosed')
+                          ? 'Betting is currently closed. Please try again later.'
+                          : error}
                   </p>
                 </div>
               )}
@@ -875,11 +877,11 @@ export function BettingInterface() {
                     className={`
                       p-2.5 rounded-lg border text-sm
                       ${
-                        bet.status === "pending"
-                          ? "bg-yellow-900/30 border-yellow-500/50 text-yellow-200"
-                          : bet.status === "confirmed"
-                          ? "bg-green-900/30 border-green-500/50 text-green-200"
-                          : "bg-red-900/30 border-red-500/50 text-red-200"
+                        bet.status === 'pending'
+                          ? 'bg-yellow-900/30 border-yellow-500/50 text-yellow-200'
+                          : bet.status === 'confirmed'
+                            ? 'bg-green-900/30 border-green-500/50 text-green-200'
+                            : 'bg-red-900/30 border-red-500/50 text-red-200'
                       }
                     `}
                   >
@@ -891,11 +893,11 @@ export function BettingInterface() {
                         className={`
                         px-2 py-0.5 rounded text-xs font-medium
                         ${
-                          bet.status === "pending"
-                            ? "bg-yellow-600/50 text-yellow-100"
-                            : bet.status === "confirmed"
-                            ? "bg-green-600/50 text-green-100"
-                            : "bg-red-600/50 text-red-100"
+                          bet.status === 'pending'
+                            ? 'bg-yellow-600/50 text-yellow-100'
+                            : bet.status === 'confirmed'
+                              ? 'bg-green-600/50 text-green-100'
+                              : 'bg-red-600/50 text-red-100'
                         }
                       `}
                       >

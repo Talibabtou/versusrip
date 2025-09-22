@@ -1,5 +1,6 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { GlobalStats } from "../types";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+import type { GlobalStats } from '../types';
 
 export interface GlobalStatsState {
   leaderboard: {
@@ -20,7 +21,7 @@ export interface GlobalStatsState {
     id: string;
     redFighter: string;
     blueFighter: string;
-    winner: "red" | "blue" | null;
+    winner: 'red' | 'blue' | null;
     createdAt: string;
   }> | null;
   lastUpdated: string | null;
@@ -37,7 +38,7 @@ const initialState: GlobalStatsState = {
 };
 
 export const globalStatsSlice = createSlice({
-  name: "globalStats",
+  name: 'globalStats',
   initialState,
   reducers: {
     // Mettre à jour les stats globales reçues via SSE

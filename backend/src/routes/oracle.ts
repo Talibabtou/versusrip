@@ -1,6 +1,7 @@
-import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { oracleAuth } from "../middleware/serviceAuth";
-import { oracleService } from "../services/oracleService";
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+import { oracleAuth } from '../middleware/serviceAuth';
+import { oracleService } from '../services/oracleService';
 
 // Interface pour les événements Oracle
 interface OracleEventRequest {
@@ -13,7 +14,7 @@ interface OracleEventRequest {
 // Route pour recevoir les événements JSON de l'oracle
 async function receiveOracleEvent(
   request: FastifyRequest,
-  reply: FastifyReply
+  reply: FastifyReply,
 ) {
   try {
     const { type, invalidMatch, data, timestamp } =
@@ -27,7 +28,7 @@ async function receiveOracleEvent(
     if (!type || data === undefined) {
       return reply.status(400).send({
         success: false,
-        error: "Type et données requis",
+        error: 'Type et données requis',
       });
     }
 
@@ -41,10 +42,10 @@ async function receiveOracleEvent(
       timestamp: new Date().toISOString(),
     };
   } catch (error) {
-    console.error("❌ [OracleHTTP] Erreur traitement événement:", error);
+    console.error('❌ [OracleHTTP] Erreur traitement événement:', error);
     return reply.status(500).send({
       success: false,
-      error: "Erreur interne du serveur",
+      error: 'Erreur interne du serveur',
     });
   }
 }
@@ -57,16 +58,16 @@ async function testOracle(request: FastifyRequest, reply: FastifyReply) {
 
     return {
       success: true,
-      message: "OracleHTTP Service Status",
+      message: 'OracleHTTP Service Status',
       stats,
       lastEvents: history.slice(-5), // 5 derniers événements
       timestamp: new Date().toISOString(),
     };
   } catch (error) {
-    console.error("❌ [OracleHTTP] Erreur test:", error);
+    console.error('❌ [OracleHTTP] Erreur test:', error);
     return reply.status(500).send({
       success: false,
-      error: "Erreur test service",
+      error: 'Erreur test service',
     });
   }
 }
@@ -75,19 +76,19 @@ async function testOracle(request: FastifyRequest, reply: FastifyReply) {
 export async function oracleRoutes(fastify: FastifyInstance) {
   // 🔒 Route principale pour recevoir les événements Oracle (SÉCURISÉE)
   fastify.post(
-    "/internal/oracle/events",
+    '/internal/oracle/events',
     {
       preHandler: oracleAuth,
     },
-    receiveOracleEvent
+    receiveOracleEvent,
   );
 
   // 🧪 Route de test pour vérifier le service (SÉCURISÉE)
   fastify.get(
-    "/internal/oracle/status",
+    '/internal/oracle/status',
     {
       preHandler: oracleAuth,
     },
-    testOracle
+    testOracle,
   );
 }

@@ -1,11 +1,10 @@
-import type { ConnectionState } from "./slices/connectionSlice";
-import type { MatchState } from "./slices/matchSlice";
-import type { UsersState } from "./slices/usersSlice";
-
-import type { AchievementState } from "./slices/achievementSlice";
-import type { GlobalStatsState } from "./slices/globalStatsSlice";
-import type { UserBetsState } from "./slices/userBetsSlice";
-import type { UserStatsState } from "./slices/userStatsSlice";
+import type { AchievementState } from './slices/achievementSlice';
+import type { ConnectionState } from './slices/connectionSlice';
+import type { GlobalStatsState } from './slices/globalStatsSlice';
+import type { MatchState } from './slices/matchSlice';
+import type { UserBetsState } from './slices/userBetsSlice';
+import type { UsersState } from './slices/usersSlice';
+import type { UserStatsState } from './slices/userStatsSlice';
 
 // Redux store types - Nouveau store modulaire
 export interface RootState {
@@ -19,12 +18,8 @@ export interface RootState {
   globalStats: GlobalStatsState; // Stats globales (leaderboard + match history)
 }
 
-export interface AppDispatch {
-  // This will be inferred from the store
-}
-
 // Game phase types matching backend
-export type GamePhase = "bet" | "match" | "reward";
+export type GamePhase = 'bet' | 'match' | 'reward';
 
 // Match information interface
 export interface Match {
@@ -56,7 +51,7 @@ export interface GlobalStats {
     id: string;
     redFighter: string;
     blueFighter: string;
-    winner: "red" | "blue" | null;
+    winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
   lastUpdated: string;
@@ -64,7 +59,7 @@ export interface GlobalStats {
 
 // Connection established event
 export interface ConnectionEstablishedEvent {
-  type: "connection_established";
+  type: 'connection_established';
   data: {
     message: string;
     connectedUsers: number;
@@ -77,7 +72,7 @@ export interface ConnectionEstablishedEvent {
 
 // Phase update event
 export interface PhaseUpdateEvent {
-  type: "phase_update";
+  type: 'phase_update';
   data: {
     phase: GamePhase;
     matchId?: string;
@@ -94,7 +89,7 @@ export interface PhaseUpdateEvent {
 
 // User count update event
 export interface UserCountUpdateEvent {
-  type: "user_count_update";
+  type: 'user_count_update';
   data: {
     connectedUsers: number;
     timestamp: string;
@@ -103,7 +98,7 @@ export interface UserCountUpdateEvent {
 
 // 🔄 NOUVEAU : Volume update event
 export interface VolumeUpdateEvent {
-  type: "volume_update";
+  type: 'volume_update';
   data: {
     matchId: string;
     volRed: number;

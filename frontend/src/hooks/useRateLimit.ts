@@ -8,7 +8,7 @@
  * 4. Protection de l'expérience utilisateur
  */
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef } from 'react';
 
 interface RateLimitOptions {
   maxRequests: number;
@@ -75,13 +75,13 @@ export const useBettingRateLimit = () => {
 
   const getErrorMessage = useCallback(() => {
     if (!shortTerm.isAllowed()) {
-      return "Please wait 3 seconds before making another action";
+      return 'Please wait 3 seconds before making another action';
     }
     if (!mediumTerm.isAllowed()) {
-      return "Rate limit of 10 actions per minute reached";
+      return 'Rate limit of 10 actions per minute reached';
     }
     if (!longTerm.isAllowed()) {
-      return "Rate limit of 200 actions per hour reached";
+      return 'Rate limit of 200 actions per hour reached';
     }
     return null;
   }, [shortTerm, mediumTerm, longTerm]);
@@ -92,7 +92,7 @@ export const useBettingRateLimit = () => {
     remainingRequests: Math.min(
       shortTerm.remainingRequests,
       mediumTerm.remainingRequests,
-      longTerm.remainingRequests
+      longTerm.remainingRequests,
     ),
   };
 };
@@ -116,7 +116,7 @@ export const useAutoFetchRateLimit = () => {
     isAllowed,
     remainingRequests: Math.min(
       shortTerm.remainingRequests,
-      longTerm.remainingRequests
+      longTerm.remainingRequests,
     ),
   };
 };

@@ -1,5 +1,5 @@
 // Game phase types - only 3 phases as specified
-export type GamePhase = "bet" | "match" | "reward";
+export type GamePhase = 'bet' | 'match' | 'reward';
 
 // Fighter information
 export interface Fighter {
@@ -20,13 +20,13 @@ export interface Match {
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
-  winner?: "red" | "blue";
+  winner?: 'red' | 'blue';
   winnerName?: string; // Name of the winning fighter
 }
 
 // Phase update event
 export interface PhaseUpdateEvent {
-  type: "phase_update";
+  type: 'phase_update';
   data: {
     phase: GamePhase;
     matchId?: string;
@@ -41,7 +41,7 @@ export interface PhaseUpdateEvent {
 
 // Connection established event
 export interface ConnectionEstablishedEvent {
-  type: "connection_established";
+  type: 'connection_established';
   data: {
     message: string;
     connectedUsers: number;
@@ -54,7 +54,7 @@ export interface ConnectionEstablishedEvent {
 
 // User count update event
 export interface UserCountUpdateEvent {
-  type: "user_count_update";
+  type: 'user_count_update';
   data: {
     connectedUsers: number;
     timestamp: string;
@@ -63,7 +63,7 @@ export interface UserCountUpdateEvent {
 
 // 🔄 NOUVEAU : Volume update event pour les cotes en temps réel
 export interface VolumeUpdateEvent {
-  type: "volume_update";
+  type: 'volume_update';
   data: {
     matchId: string;
     volRed: number;
@@ -75,15 +75,15 @@ export interface VolumeUpdateEvent {
 
 // 🆕 NOUVEAU : Match resolution event pour refund/payout
 export interface MatchResolutionEvent {
-  type: "match_resolution";
+  type: 'match_resolution';
   data: {
-    type: "refund" | "payout";
+    type: 'refund' | 'payout';
     matchId: string;
     results: Array<{
       betId: string;
       userId: string;
       amount: number;
-      team: "red" | "blue";
+      team: 'red' | 'blue';
       payout: number;
       transactionHash: string;
       referrerRoyalty?: number;
@@ -132,7 +132,7 @@ export interface GlobalStats {
     id: string;
     redFighter: string;
     blueFighter: string;
-    winner: "red" | "blue" | null;
+    winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
   lastUpdated: string;

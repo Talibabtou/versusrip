@@ -1,23 +1,24 @@
-"use client";
+'use client';
 
-import { useReferral } from "@/hooks/useReferral";
-import { useUserData } from "@/hooks/useUserData";
-import { AppDispatch } from "@/redux";
-import { forceRefetch } from "@/redux/slices/userStatsSlice";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from '@solana/wallet-adapter-react';
 import {
   Connection,
   LAMPORTS_PER_SOL,
   PublicKey,
   SystemProgram,
   Transaction,
-} from "@solana/web3.js";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
+} from '@solana/web3.js';
+import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+
+import { useReferral } from '@/hooks/useReferral';
+import { useUserData } from '@/hooks/useUserData';
+import { AppDispatch } from '@/redux';
+import { forceRefetch } from '@/redux/slices/userStatsSlice';
 
 const RPC_URL =
-  process.env.NEXT_PUBLIC_RPC_URL || "https://api.mainnet-beta.solana.com";
-const REFERRAL_FEE_ADDRESS = "BNqToVas8sJDyHXY7ehyMQNK9pPpdbFq7yrzAj58BEPc";
+  process.env.NEXT_PUBLIC_RPC_URL || 'https://api.mainnet-beta.solana.com';
+const REFERRAL_FEE_ADDRESS = 'BNqToVas8sJDyHXY7ehyMQNK9pPpdbFq7yrzAj58BEPc';
 const REFERRAL_FEE_AMOUNT = 0.1 * LAMPORTS_PER_SOL; // 0.1 SOL en lamports
 
 export function ReferralSection() {
@@ -39,8 +40,8 @@ export function ReferralSection() {
     createReferralCode: createReferralCodeHook, // 🔗 NOUVEAU : Renommé pour éviter le conflit
   } = useReferral();
 
-  const [enteredReferrerCode, setEnteredReferrerCode] = useState("");
-  const [customReferralCode, setCustomReferralCode] = useState("");
+  const [enteredReferrerCode, setEnteredReferrerCode] = useState('');
+  const [customReferralCode, setCustomReferralCode] = useState('');
   const [isCreatingCode, setIsCreatingCode] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -55,9 +56,9 @@ export function ReferralSection() {
 
   // 🔗 NOUVEAU : Fonction pour détecter le code référent depuis l'URL
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       const searchParams = new URLSearchParams(window.location.search);
-      const refCode = searchParams.get("ref");
+      const refCode = searchParams.get('ref');
       if (refCode && refCode.trim()) {
         setEnteredReferrerCode(refCode.trim());
       }
@@ -93,7 +94,7 @@ export function ReferralSection() {
       if (checkResult) {
         // Le code existe déjà !
         setCreateError(
-          "This referral code is already taken. Please choose another one."
+          'This referral code is already taken. Please choose another one.',
         );
         return;
       }
@@ -102,17 +103,17 @@ export function ReferralSection() {
       let transactionSignature: string;
       try {
         transactionSignature = await launchSolanaTransaction();
-        console.log("✅ Solana transaction confirmed:", transactionSignature);
+        console.log('✅ Solana transaction confirmed:', transactionSignature);
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
-        console.error("❌ Solana transaction failed:", errorMessage);
+          error instanceof Error ? error.message : 'Unknown error';
+        console.error('❌ Solana transaction failed:', errorMessage);
         setCreateError(`Solana transaction failed: ${errorMessage}`);
         return;
       }
 
       // 🔗 NOUVEAU : Transaction Solana validée, maintenant on appelle la route backend !
-      console.log("✅ Solana transaction confirmed, calling backend...");
+      console.log('✅ Solana transaction confirmed, calling backend...');
 
       // Sauvegarder le code avant de l'envoyer au backend
       const codeToCreate = customReferralCode;
@@ -126,20 +127,20 @@ export function ReferralSection() {
         setLastSuccessfulRefCode(codeToCreate);
 
         // Reset le form immédiatement
-        setCustomReferralCode("");
+        setCustomReferralCode('');
 
         // 1. Premier refetch immédiat (FORCÉ pour bypass le cache !)
         dispatch(forceRefetch());
       } else {
-        console.log("❌ Backend referral code creation failed");
+        console.log('❌ Backend referral code creation failed');
         setCreateError(
-          "Failed to create referral code on backend. Please try again."
+          'Failed to create referral code on backend. Please try again.',
         );
       }
     } catch (error) {
-      console.error("❌ Error in referral code creation:", error);
+      console.error('❌ Error in referral code creation:', error);
       setCreateError(
-        "An error occurred while creating the referral code. Please try again."
+        'An error occurred while creating the referral code. Please try again.',
       );
     } finally {
       setIsCreatingCode(false);
@@ -159,7 +160,7 @@ export function ReferralSection() {
       //console.log("✅ Referrer set successfully, updating UI...");
 
       // Reset le form immédiatement
-      setEnteredReferrerCode("");
+      setEnteredReferrerCode('');
 
       // Marquer le succès local pour l'UI immédiate
       setLocalReferrerSuccess(true);
@@ -171,7 +172,7 @@ export function ReferralSection() {
       // Clear les erreurs après succès
       clearErrors();
     } else {
-      console.log("❌ Failed to set referrer");
+      console.log('❌ Failed to set referrer');
     }
   };
 
@@ -186,19 +187,19 @@ export function ReferralSection() {
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
-      console.error("Failed to copy: ", err);
+      console.error('Failed to copy: ', err);
     }
   };
 
   // 🔗 NOUVEAU : Fonction pour lancer la vraie transaction Solana (COPIÉ EXACTEMENT)
   const launchSolanaTransaction = async (): Promise<string> => {
     if (!publicKey || !signTransaction) {
-      throw new Error("Wallet not connected or cannot sign transactions");
+      throw new Error('Wallet not connected or cannot sign transactions');
     }
 
     try {
       // 1. Créer la connexion Solana
-      const connection = new Connection(RPC_URL, "confirmed");
+      const connection = new Connection(RPC_URL, 'confirmed');
 
       // 2. Vérifier le solde de l'utilisateur
       const balance = await connection.getBalance(publicKey);
@@ -207,7 +208,7 @@ export function ReferralSection() {
         throw new Error(
           `Insufficient balance. You need at least 0.1 SOL, but you have ${(
             balance / LAMPORTS_PER_SOL
-          ).toFixed(4)} SOL`
+          ).toFixed(4)} SOL`,
         );
       }
 
@@ -220,7 +221,7 @@ export function ReferralSection() {
           fromPubkey: publicKey,
           toPubkey: new PublicKey(REFERRAL_FEE_ADDRESS),
           lamports: REFERRAL_FEE_AMOUNT,
-        })
+        }),
       );
 
       // 4. Obtenir le dernier blockhash
@@ -233,22 +234,22 @@ export function ReferralSection() {
 
       // 6. Envoyer la transaction
       const signature = await connection.sendRawTransaction(
-        signedTransaction.serialize()
+        signedTransaction.serialize(),
       );
 
       // 7. Attendre la confirmation
       const confirmation = await connection.confirmTransaction(
         signature,
-        "confirmed"
+        'confirmed',
       );
 
       if (confirmation.value.err) {
-        throw new Error("Transaction failed to confirm");
+        throw new Error('Transaction failed to confirm');
       }
 
       return signature;
     } catch (error) {
-      console.error("❌ Solana transaction failed:", error);
+      console.error('❌ Solana transaction failed:', error);
       throw error;
     }
   };
@@ -312,15 +313,15 @@ export function ReferralSection() {
                         // 🔗 HARMONISÉ : Permettre lettres + chiffres uniquement
                         const alphanumericOnly = value.replace(
                           /[^A-Za-z0-9]/g,
-                          ""
+                          '',
                         );
                         setCustomReferralCode(alphanumericOnly);
                       }}
                       placeholder="YOUR-CODE"
                       className={`flex-1 bg-gray-700/50 border rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none font-mono transition-all duration-200 ${
                         customReferralCode && !isValidCustomCode()
-                          ? "border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400"
-                          : "border-gray-600 focus:border-purple-400 focus:ring-1 focus:ring-purple-400"
+                          ? 'border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400'
+                          : 'border-gray-600 focus:border-purple-400 focus:ring-1 focus:ring-purple-400'
                       }`}
                       maxLength={20} // 🔗 HARMONISÉ : 20 caractères max
                     />
@@ -329,7 +330,7 @@ export function ReferralSection() {
                       disabled={!isValidCustomCode() || isCreatingCode}
                       className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 whitespace-nowrap"
                     >
-                      {isCreatingCode ? "Creating..." : "Create"}
+                      {isCreatingCode ? 'Creating...' : 'Create'}
                     </button>
                   </div>
 
@@ -350,25 +351,25 @@ export function ReferralSection() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-1">
                       <p className="text-green-300 text-sm font-medium">
-                        Your Code:{" "}
+                        Your Code:{' '}
                         <span className="font-mono">
                           {userStats?.refCode || lastSuccessfulRefCode}
                         </span>
                       </p>
                       <p className="text-green-400 text-xs mt-1">
-                        Earnings:{" "}
-                        {userStats?.referralGain?.toFixed(4) || "0.0000"} SOL
+                        Earnings:{' '}
+                        {userStats?.referralGain?.toFixed(4) || '0.0000'} SOL
                       </p>
                     </div>
                     <button
                       onClick={copyReferralLink}
                       className={`px-3 py-1 rounded text-xs font-medium transition-all duration-200 ${
                         copySuccess
-                          ? "bg-green-600 text-white"
-                          : "bg-gray-700 hover:bg-gray-600 text-gray-300"
+                          ? 'bg-green-600 text-white'
+                          : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
                       }`}
                     >
-                      {copySuccess ? "Copied!" : "Copy Link"}
+                      {copySuccess ? 'Copied!' : 'Copy Link'}
                     </button>
                   </div>
                 </div>
@@ -406,7 +407,7 @@ export function ReferralSection() {
                       // 🔗 HARMONISÉ : Permettre lettres + chiffres uniquement
                       const alphanumericOnly = value.replace(
                         /[^A-Za-z0-9]/g,
-                        ""
+                        '',
                       );
                       setEnteredReferrerCode(alphanumericOnly);
                     }}
@@ -414,8 +415,8 @@ export function ReferralSection() {
                     className={`flex-1 bg-gray-700/50 border rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none font-mono transition-all duration-200 ${
                       enteredReferrerCode &&
                       !isValidReferralCode(enteredReferrerCode)
-                        ? "border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400"
-                        : "border-gray-600 focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                        ? 'border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400'
+                        : 'border-gray-600 focus:border-blue-400 focus:ring-1 focus:ring-blue-400'
                     }`}
                     maxLength={20} // 🔗 HARMONISÉ : 20 caractères max
                   />
@@ -428,7 +429,7 @@ export function ReferralSection() {
                     }
                     className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 whitespace-nowrap"
                   >
-                    {isSettingReferrer ? "Joining..." : "Join"}
+                    {isSettingReferrer ? 'Joining...' : 'Join'}
                   </button>
                 </div>
 

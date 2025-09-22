@@ -7,12 +7,12 @@ import {
   // BetProtectionResult, // DISABLED: No more protection logic
   PayoutValidation,
   UnresolvedBet,
-} from "@/types";
+} from '@/types';
 
 export class OracleState {
   private _bets: ComputedBet[] | null = null;
   private _invalid = false;
-  private _currentPhase: "open" | "locked" | "wins" | null = null;
+  private _currentPhase: 'open' | 'locked' | 'wins' | null = null;
 
   private _currentMatch: {
     id?: string;
@@ -110,19 +110,19 @@ export class OracleState {
   get totalUnresolvedVolume(): number {
     return this._unresolvedBets.reduce(
       (sum, ub) => sum + ub.bet.initial_amount_bet,
-      0
+      0,
     );
   }
 
   getUnresolvedBetsForPhase(
-    phase: "open" | "locked" | "wins"
+    phase: 'open' | 'locked' | 'wins',
   ): UnresolvedBet[] {
     return this._unresolvedBets.filter((ub) => ub.phase === phase);
   }
 
   getUnresolvedBetsForUser(userAddress: string): UnresolvedBet[] {
     return this._unresolvedBets.filter(
-      (ub) => ub.bet.user_address === userAddress
+      (ub) => ub.bet.user_address === userAddress,
     );
   }
 
@@ -136,7 +136,7 @@ export class OracleState {
     this._invalid = invalid;
   }
 
-  setCurrentPhase(phase: "open" | "locked" | "wins" | null) {
+  setCurrentPhase(phase: 'open' | 'locked' | 'wins' | null) {
     this._currentPhase = phase;
     this.updateMatchTiming(phase);
   }
@@ -165,9 +165,9 @@ export class OracleState {
   setTransactionHash(
     type: keyof typeof this._transactionHashes,
     hash: string,
-    userAddress?: string
+    userAddress?: string,
   ) {
-    if (type === "payouts" || type === "refunds") {
+    if (type === 'payouts' || type === 'refunds') {
       if (!this._transactionHashes[type]) {
         this._transactionHashes[type] = {};
       }
@@ -195,13 +195,13 @@ export class OracleState {
 
   addUnresolvedBet(
     bet: ComputedBet,
-    phase: "open" | "locked" | "wins",
-    error?: string
+    phase: 'open' | 'locked' | 'wins',
+    error?: string,
   ) {
     const existingIndex = this._unresolvedBets.findIndex(
       (ub) =>
         ub.bet.user_address === bet.user_address &&
-        ub.bet.initial_amount_bet === bet.initial_amount_bet
+        ub.bet.initial_amount_bet === bet.initial_amount_bet,
     );
 
     if (existingIndex >= 0) {
@@ -219,9 +219,9 @@ export class OracleState {
     }
   }
 
-  markBetResolved(betId: string, resolution: Omit<BetResolution, "timestamp">) {
+  markBetResolved(betId: string, resolution: Omit<BetResolution, 'timestamp'>) {
     this._unresolvedBets = this._unresolvedBets.filter(
-      (ub) => ub.bet.user_address !== resolution.userAddress
+      (ub) => ub.bet.user_address !== resolution.userAddress,
     );
 
     this._betResolutions.push({
@@ -238,7 +238,7 @@ export class OracleState {
 
     this._bets = null;
     this._invalid = false;
-    this._currentPhase = "open";
+    this._currentPhase = 'open';
     this._blockSlots = [null, null];
     this._currentMatch = {};
     this._matchTiming = null;
@@ -260,15 +260,15 @@ export class OracleState {
 
   // ===== COMPUTED PROPERTIES =====
   get isBettingOpen(): boolean {
-    return this._currentPhase === "open";
+    return this._currentPhase === 'open';
   }
 
   get isBettingLocked(): boolean {
-    return this._currentPhase === "locked";
+    return this._currentPhase === 'locked';
   }
 
   get isMatchComplete(): boolean {
-    return this._currentPhase === "wins";
+    return this._currentPhase === 'wins';
   }
 
   get totalBetVolume(): number {
@@ -293,7 +293,7 @@ export class OracleState {
     return Math.floor(
       (this._matchTiming.endTime.getTime() -
         this._matchTiming.startTime.getTime()) /
-        1000
+        1000,
     );
   }
 
@@ -318,7 +318,7 @@ export class OracleState {
       const amount = bet.initial_amount_bet;
       stats.totalVolume += amount;
 
-      if (bet.team === "red") {
+      if (bet.team === 'red') {
         stats.redTeamVolume += amount;
         stats.redTeamBets++;
       } else {
@@ -335,7 +335,7 @@ export class OracleState {
     this._matchStats = stats;
   }
 
-  private updateMatchTiming(phase?: "open" | "locked" | "wins" | null) {
+  private updateMatchTiming(phase?: 'open' | 'locked' | 'wins' | null) {
     const now = new Date();
 
     if (!this._matchTiming) {
@@ -346,10 +346,10 @@ export class OracleState {
       };
     }
 
-    if (phase === "wins") {
+    if (phase === 'wins') {
       this._matchTiming.endTime = now;
       this._matchTiming.duration = Math.floor(
-        (now.getTime() - this._matchTiming.startTime.getTime()) / 1000
+        (now.getTime() - this._matchTiming.startTime.getTime()) / 1000,
       );
     }
   }
@@ -382,23 +382,23 @@ export class OracleState {
   validateState(): string[] {
     const errors: string[] = [];
 
-    if (this._currentPhase === "locked" && !this._blockSlots[1]) {
-      errors.push("Betting locked but no close slot recorded");
+    if (this._currentPhase === 'locked' && !this._blockSlots[1]) {
+      errors.push('Betting locked but no close slot recorded');
     }
 
-    if (this._currentPhase === "wins" && !this._matchResult?.winner) {
-      errors.push("Match complete but no winner recorded");
+    if (this._currentPhase === 'wins' && !this._matchResult?.winner) {
+      errors.push('Match complete but no winner recorded');
     }
 
     if (this._bets && this._bets.length > 0 && !this._matchStats) {
-      errors.push("Bets exist but no stats calculated");
+      errors.push('Bets exist but no stats calculated');
     }
 
     if (this._unresolvedBets.length > 0) {
       const stuckBets = this._unresolvedBets.filter(
         (ub) =>
           ub.retryCount > 3 &&
-          Date.now() - ub.lastRetry!.getTime() > 5 * 60 * 1000 // 5 minutes
+          Date.now() - ub.lastRetry!.getTime() > 5 * 60 * 1000, // 5 minutes
       );
 
       if (stuckBets.length > 0) {
@@ -422,12 +422,12 @@ export class OracleState {
 
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     this._betResolutions = this._betResolutions.filter(
-      (r) => r.timestamp > weekAgo
+      (r) => r.timestamp > weekAgo,
     );
 
     const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     this._unresolvedBets = this._unresolvedBets.filter(
-      (ub) => ub.timestamp > dayAgo
+      (ub) => ub.timestamp > dayAgo,
     );
 
     this._lastCleanup = now;

@@ -1,9 +1,10 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import * as schema from "../db/schema";
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+
+import * as schema from '../db/schema';
 
 // Configuration de la base de données
-const isDevelopment = process.env.NODE_ENV === "development";
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 /* Debug: afficher les variables d'environnement
 console.log("🔍 [DEBUG] NODE_ENV:", process.env.NODE_ENV);
@@ -30,7 +31,7 @@ const connectionString = isDevelopment
 
 if (!connectionString) {
   throw new Error(
-    "DATABASE_URL or DATABASE_PUBLIC_URL environment variable is required"
+    'DATABASE_URL or DATABASE_PUBLIC_URL environment variable is required',
   );
 }
 
@@ -39,7 +40,7 @@ const client = postgres(connectionString, {
   max: 10, // Pool de 10 connexions max
   idle_timeout: 20, // Timeout de 20s pour connexions idle
   connect_timeout: 10, // Timeout de 10s pour connexion
-  ssl: "require", // SSL requis pour Railway (même en dev)
+  ssl: 'require', // SSL requis pour Railway (même en dev)
 });
 
 // Instance Drizzle ORM
@@ -51,10 +52,10 @@ export const db = drizzle(client, {
 export async function checkDatabaseConnection() {
   try {
     await client`SELECT 1`;
-    console.log("✅ Database connection successful");
+    console.log('✅ Database connection successful');
     return true;
   } catch (error) {
-    console.error("❌ Database connection failed:", error);
+    console.error('❌ Database connection failed:', error);
     return false;
   }
 }
@@ -63,8 +64,8 @@ export async function checkDatabaseConnection() {
 export async function closeDatabaseConnection() {
   try {
     await client.end();
-    console.log("✅ Database connection closed");
+    console.log('✅ Database connection closed');
   } catch (error) {
-    console.error("❌ Error closing database connection:", error);
+    console.error('❌ Error closing database connection:', error);
   }
 }

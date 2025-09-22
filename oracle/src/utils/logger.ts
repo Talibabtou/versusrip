@@ -16,9 +16,9 @@ export function createConsoleLogger() {
         console.log(`   ${index + 1}. User: ${bet.user_address}`);
         console.log(`      Team: ${bet.team}`);
         console.log(
-          `      Amount: ${bet.amount_bet || bet.initial_amount_bet} SOL`
+          `      Amount: ${bet.amount_bet || bet.initial_amount_bet} SOL`,
         );
-        console.log(`      Referrer: ${bet.referrer_address || "none"}`);
+        console.log(`      Referrer: ${bet.referrer_address || 'none'}`);
         if (bet.payout !== undefined) {
           console.log(`      Payout: ${bet.payout} SOL`);
         }
@@ -28,20 +28,20 @@ export function createConsoleLogger() {
         if (bet.house_fee) {
           console.log(`      House fee: ${bet.house_fee} SOL`);
         }
-        console.log("");
+        console.log('');
       });
     },
 
     payoutValidation: async (validation: any) => {
-      console.log("📊 [COMPUTE] Final payout calculations with validation:");
+      console.log('📊 [COMPUTE] Final payout calculations with validation:');
       console.log(`   Match validation: ${validation.match.isValid}`);
       console.log(
-        `   Referral analysis: ${validation.referrals.referralCount} users with referrers`
+        `   Referral analysis: ${validation.referrals.referralCount} users with referrers`,
       );
       console.log(
         `   Rate distribution: ${validation.rates.minRate.toFixed(
-          6
-        )} - ${validation.rates.maxRate.toFixed(6)}`
+          6,
+        )} - ${validation.rates.maxRate.toFixed(6)}`,
       );
       console.log(`   Total pool: ${validation.match.totalPool} SOL`);
       console.log(`   Expected winners: ${validation.match.expectedPayouts}`);
@@ -55,22 +55,22 @@ export function createConsoleLogger() {
     },
 
     validationInsights: async (validation: any, betCount: number) => {
-      console.log("🔍 [STORAGE] Storing validation insights:");
+      console.log('🔍 [STORAGE] Storing validation insights:');
       console.log(`   Match validity: ${validation.match.isValid}`);
       console.log(
-        `   Referral usage: ${validation.referrals.referralCount}/${betCount} users`
+        `   Referral usage: ${validation.referrals.referralCount}/${betCount} users`,
       );
       console.log(`   Rate validation: ${validation.rates.isValid}`);
       console.log(`   Total pool size: ${validation.match.totalPool} SOL`);
     },
 
     config: async (config: any) => {
-      console.log("🔧 Oracle Configuration:");
+      console.log('🔧 Oracle Configuration:');
       console.log(`   RPC URL: ${config.rpcUrl}`);
       console.log(`   Program ID: ${config.depositGateProgramId}`);
       console.log(`   House Wallet: ${config.houseWallet}`);
-      console.log(`   Priority Fee: ${config.priorityFeeLamports || "auto"}`);
-      console.log("");
+      console.log(`   Priority Fee: ${config.priorityFeeLamports || 'auto'}`);
+      console.log('');
     },
 
     errorWithContext: async (context: string, error: any) => {
@@ -80,41 +80,41 @@ export function createConsoleLogger() {
 
     stateTable: async (
       state: any,
-      stage: "begin" | "fetch" | "compute" | "match_end" | "backend"
+      stage: 'begin' | 'fetch' | 'compute' | 'match_end' | 'backend',
     ) => {
       console.log(`\n📊 [${stage.toUpperCase()}] State:`);
 
       // Match info
       if (state.currentMatch?.redFighter || state.currentMatch?.blueFighter) {
         console.log(
-          `   Match: ${state.currentMatch.redFighter || "TBD"} vs ${
-            state.currentMatch.blueFighter || "TBD"
-          }`
+          `   Match: ${state.currentMatch.redFighter || 'TBD'} vs ${
+            state.currentMatch.blueFighter || 'TBD'
+          }`,
         );
       }
 
       // Phase
-      console.log(`   Phase: ${state.currentPhase || "none"}`);
+      console.log(`   Phase: ${state.currentPhase || 'none'}`);
 
       // Betting stats
       if (state.bets && state.bets.length > 0) {
-        const redBets = state.bets.filter((b: any) => b.team === "red");
-        const blueBets = state.bets.filter((b: any) => b.team === "blue");
+        const redBets = state.bets.filter((b: any) => b.team === 'red');
+        const blueBets = state.bets.filter((b: any) => b.team === 'blue');
         const redVolume = redBets.reduce(
           (sum: number, b: any) => sum + b.initial_amount_bet,
-          0
+          0,
         );
         const blueVolume = blueBets.reduce(
           (sum: number, b: any) => sum + b.initial_amount_bet,
-          0
+          0,
         );
 
         console.log(`   Bets: ${state.bets.length} total`);
         console.log(
-          `   🔴 Red: ${redBets.length} bets, ${redVolume.toFixed(4)} SOL`
+          `   🔴 Red: ${redBets.length} bets, ${redVolume.toFixed(4)} SOL`,
         );
         console.log(
-          `   🔵 Blue: ${blueBets.length} bets, ${blueVolume.toFixed(4)} SOL`
+          `   🔵 Blue: ${blueBets.length} bets, ${blueVolume.toFixed(4)} SOL`,
         );
         console.log(`   💰 Total: ${(redVolume + blueVolume).toFixed(4)} SOL`);
 
@@ -123,7 +123,7 @@ export function createConsoleLogger() {
         }
 
         if (state.invalid !== undefined) {
-          console.log(`   Invalid: ${state.invalid ? "YES" : "NO"}`);
+          console.log(`   Invalid: ${state.invalid ? 'YES' : 'NO'}`);
         }
 
         // Show individual bets (detailed view)
@@ -133,7 +133,7 @@ export function createConsoleLogger() {
             console.log(
               `      ${bet.user_address.slice(0, 8)}... → ${
                 bet.team
-              }: ${bet.initial_amount_bet.toFixed(4)} SOL`
+              }: ${bet.initial_amount_bet.toFixed(4)} SOL`,
             );
           }
         }
@@ -148,12 +148,12 @@ export function createConsoleLogger() {
         }
         if (state.matchResult.totalPayouts) {
           console.log(
-            `   Payouts: ${state.matchResult.totalPayouts.toFixed(4)} SOL`
+            `   Payouts: ${state.matchResult.totalPayouts.toFixed(4)} SOL`,
           );
         }
         if (state.matchResult.totalHouseFees) {
           console.log(
-            `   House Fees: ${state.matchResult.totalHouseFees.toFixed(4)} SOL`
+            `   House Fees: ${state.matchResult.totalHouseFees.toFixed(4)} SOL`,
           );
         }
       }
@@ -162,12 +162,12 @@ export function createConsoleLogger() {
       if (state.unresolvedBetsCount > 0) {
         console.log(
           `   ⚠️  Unresolved: ${state.unresolvedBetsCount} bets (${
-            state.totalUnresolvedVolume?.toFixed(4) || "0"
-          } SOL)`
+            state.totalUnresolvedVolume?.toFixed(4) || '0'
+          } SOL)`,
         );
       }
 
-      console.log("");
+      console.log('');
     },
   };
 }

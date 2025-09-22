@@ -1,11 +1,11 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 // Interface pour un résultat de résolution de match
 export interface MatchResolutionResult {
   betId: string;
   userId: string;
   amount: number;
-  team: "red" | "blue";
+  team: 'red' | 'blue';
   payout: number;
   transactionHash: string;
   referrerRoyalty?: number;
@@ -13,7 +13,7 @@ export interface MatchResolutionResult {
 
 // Interface pour l'état de résolution de match
 export interface MatchResolutionState {
-  type: "refund" | "payout" | null; // ← Type de résolution (refund ou payout)
+  type: 'refund' | 'payout' | null; // ← Type de résolution (refund ou payout)
   userResults: MatchResolutionResult[]; // ← Résultats filtrés pour l'utilisateur connecté
   isProcessing: boolean; // ← Indique si une résolution est en cours
 }
@@ -27,16 +27,16 @@ const initialState: MatchResolutionState = {
 
 // Slice Redux pour la résolution de match
 export const matchResolutionSlice = createSlice({
-  name: "matchResolution",
+  name: 'matchResolution',
   initialState,
   reducers: {
     // Définir la résolution de match pour l'utilisateur connecté
     setUserMatchResolution: (
       state,
       action: PayloadAction<{
-        type: "refund" | "payout";
+        type: 'refund' | 'payout';
         results: MatchResolutionResult[];
-      }>
+      }>,
     ) => {
       state.type = action.payload.type; // ← Type de résolution (refund ou payout)
       state.userResults = action.payload.results; // ← Résultats de l'utilisateur

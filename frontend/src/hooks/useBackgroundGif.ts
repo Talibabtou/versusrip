@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { GamePhase } from "../redux/types";
+import { useEffect, useState } from 'react';
+
+import { GamePhase } from '../redux/types';
 
 interface GifCollection {
   hype: string[];
@@ -11,82 +12,82 @@ interface GifCollection {
 // GIFs paths from public directory
 const GIF_COLLECTIONS: GifCollection = {
   hype: [
-    "/gifs/hype/giga-run.gif",
-    "/gifs/hype/marcelomunareto6.gif",
-    "/gifs/hype/peepo-police.gif",
-    "/gifs/hype/peepo-wicked-steer-steer.gif",
-    "/gifs/hype/pepe-box2.gif",
-    "/gifs/hype/pepe-dance-hallo.gif",
-    "/gifs/hype/pepe-dance.gif",
-    "/gifs/hype/pepe-dancing-full.gif",
-    "/gifs/hype/pepe-dancing.gif",
-    "/gifs/hype/pepe-gaming.gif",
-    "/gifs/hype/pepe-guitard.gif",
-    "/gifs/hype/pepe-gun.gif",
-    "/gifs/hype/pepe-jam.gif",
-    "/gifs/hype/pepe-maracas.gif",
-    "/gifs/hype/pepe-nom.gif",
-    "/gifs/hype/pepe-noodles.gif",
-    "/gifs/hype/pepe-party.gif",
-    "/gifs/hype/pepe-peepo.gif",
-    "/gifs/hype/pepe-saber.gif",
-    "/gifs/hype/pepe-shake.gif",
-    "/gifs/hype/pepe-the-frog-pepe.gif",
-    "/gifs/hype/pepeeee.gif",
-    "/gifs/hype/pepepeepo.gif",
-    "/gifs/hype/pepepepe.gif",
-    "/gifs/hype/rickasley.gif",
-    "/gifs/hype/ryu.gif",
-    "/gifs/hype/so-cute-7tv.gif",
+    '/gifs/hype/giga-run.gif',
+    '/gifs/hype/marcelomunareto6.gif',
+    '/gifs/hype/peepo-police.gif',
+    '/gifs/hype/peepo-wicked-steer-steer.gif',
+    '/gifs/hype/pepe-box2.gif',
+    '/gifs/hype/pepe-dance-hallo.gif',
+    '/gifs/hype/pepe-dance.gif',
+    '/gifs/hype/pepe-dancing-full.gif',
+    '/gifs/hype/pepe-dancing.gif',
+    '/gifs/hype/pepe-gaming.gif',
+    '/gifs/hype/pepe-guitard.gif',
+    '/gifs/hype/pepe-gun.gif',
+    '/gifs/hype/pepe-jam.gif',
+    '/gifs/hype/pepe-maracas.gif',
+    '/gifs/hype/pepe-nom.gif',
+    '/gifs/hype/pepe-noodles.gif',
+    '/gifs/hype/pepe-party.gif',
+    '/gifs/hype/pepe-peepo.gif',
+    '/gifs/hype/pepe-saber.gif',
+    '/gifs/hype/pepe-shake.gif',
+    '/gifs/hype/pepe-the-frog-pepe.gif',
+    '/gifs/hype/pepeeee.gif',
+    '/gifs/hype/pepepeepo.gif',
+    '/gifs/hype/pepepepe.gif',
+    '/gifs/hype/rickasley.gif',
+    '/gifs/hype/ryu.gif',
+    '/gifs/hype/so-cute-7tv.gif',
   ],
   tension: [
-    "/gifs/tension/akuma.gif",
-    "/gifs/tension/blanka.gif",
-    "/gifs/tension/chunli.gif",
-    "/gifs/tension/creepy-smile.gif",
-    "/gifs/tension/dhalsim.gif",
-    "/gifs/tension/haggar.gif",
-    "/gifs/tension/honda.gif",
-    "/gifs/tension/pepe-box.gif",
-    "/gifs/tension/pepe-pepe-the-frog (1).gif",
-    "/gifs/tension/pepe-robber.gif",
-    "/gifs/tension/pepemuehehehe-pepeevil.gif",
-    "/gifs/tension/steer-monka.gif",
+    '/gifs/tension/akuma.gif',
+    '/gifs/tension/blanka.gif',
+    '/gifs/tension/chunli.gif',
+    '/gifs/tension/creepy-smile.gif',
+    '/gifs/tension/dhalsim.gif',
+    '/gifs/tension/haggar.gif',
+    '/gifs/tension/honda.gif',
+    '/gifs/tension/pepe-box.gif',
+    '/gifs/tension/pepe-pepe-the-frog (1).gif',
+    '/gifs/tension/pepe-robber.gif',
+    '/gifs/tension/pepemuehehehe-pepeevil.gif',
+    '/gifs/tension/steer-monka.gif',
   ],
   celebration: [
-    "/gifs/celebration/peepoparty.gif",
-    "/gifs/celebration/pepe-chunky.gif",
-    "/gifs/celebration/pepe-costume.gif",
-    "/gifs/celebration/pepe-hack-hack.gif",
-    "/gifs/celebration/pepe-hat.gif",
-    "/gifs/celebration/pepe-kiss.gif",
-    "/gifs/celebration/pepe-money.gif",
-    "/gifs/celebration/pepe-wizard.gif",
-    "/gifs/celebration/pepe.gif",
-    "/gifs/celebration/pepeagain.gif",
-    "/gifs/celebration/terry.gif",
+    '/gifs/celebration/peepoparty.gif',
+    '/gifs/celebration/pepe-chunky.gif',
+    '/gifs/celebration/pepe-costume.gif',
+    '/gifs/celebration/pepe-hack-hack.gif',
+    '/gifs/celebration/pepe-hat.gif',
+    '/gifs/celebration/pepe-kiss.gif',
+    '/gifs/celebration/pepe-money.gif',
+    '/gifs/celebration/pepe-wizard.gif',
+    '/gifs/celebration/pepe.gif',
+    '/gifs/celebration/pepeagain.gif',
+    '/gifs/celebration/terry.gif',
   ],
   mockery: [
-    "/gifs/mockery/flexo4.gif",
-    "/gifs/mockery/mad-pepe.gif",
-    "/gifs/mockery/peepo-high.gif",
-    "/gifs/mockery/peepohat.gif",
-    "/gifs/mockery/peeposadsip.gif",
-    "/gifs/mockery/pepe-peepo.gif",
-    "/gifs/mockery/pepe-pepe-the-frog.gif",
-    "/gifs/mockery/pepe-point-ppoint.gif",
-    "/gifs/mockery/pepe-scam.gif",
-    "/gifs/mockery/pepe-skill.gif",
-    "/gifs/mockery/pepe-the-frog-helicopter.gif",
-    "/gifs/mockery/pepe-torche.gif",
-    "/gifs/mockery/rain-alone.gif",
+    '/gifs/mockery/flexo4.gif',
+    '/gifs/mockery/mad-pepe.gif',
+    '/gifs/mockery/peepo-high.gif',
+    '/gifs/mockery/peepohat.gif',
+    '/gifs/mockery/peeposadsip.gif',
+    '/gifs/mockery/pepe-peepo.gif',
+    '/gifs/mockery/pepe-pepe-the-frog.gif',
+    '/gifs/mockery/pepe-point-ppoint.gif',
+    '/gifs/mockery/pepe-scam.gif',
+    '/gifs/mockery/pepe-skill.gif',
+    '/gifs/mockery/pepe-the-frog-helicopter.gif',
+    '/gifs/mockery/pepe-torche.gif',
+    '/gifs/mockery/rain-alone.gif',
   ],
 };
 
 export const useBackgroundGif = (
   currentPhase: GamePhase | null,
-  winnerSide?: "red" | "blue" | null,
-  hasUserWon?: boolean // Pour détecter si l'user a gagné son pari
+  winnerSide?: 'red' | 'blue' | null,
+  hasUserWon?: boolean, // Pour détecter si l'user a gagné son pari
 ) => {
   const [selectedGif, setSelectedGif] = useState<string | null>(null);
   const [lastPhase, setLastPhase] = useState<GamePhase | null>(null);
@@ -105,18 +106,18 @@ export const useBackgroundGif = (
     let newGif: string | null = null;
 
     switch (currentPhase) {
-      case "bet":
+      case 'bet':
         // Phase BET: Hype pour encourager les paris
         newGif = getRandomGif(GIF_COLLECTIONS.hype);
         break;
 
-      case "match":
+      case 'match':
         // Phase MATCH: Mix de hype (début) et tension (pendant le combat)
         const matchGifs = [...GIF_COLLECTIONS.hype, ...GIF_COLLECTIONS.tension];
         newGif = getRandomGif(matchGifs);
         break;
 
-      case "reward":
+      case 'reward':
         // Phase REWARD: Célébration si user a gagné, mockery si perdu
         if (hasUserWon === true) {
           newGif = getRandomGif(GIF_COLLECTIONS.celebration);

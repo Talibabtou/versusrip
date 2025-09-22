@@ -1,4 +1,4 @@
-import { BackendConfig } from "@/types";
+import { BackendConfig } from '@/types';
 
 export class OracleClient {
   private config: BackendConfig;
@@ -16,15 +16,15 @@ export class OracleClient {
   async sendEvent(
     type: string,
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<any> {
     try {
       const response = await fetch(
         `${this.config.baseUrl}/internal/oracle/events`,
         {
-          method: "POST",
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
+            'Content-Type': 'application/json',
             Authorization: `Bearer ${this.config.internalToken}`,
           },
           body: JSON.stringify({
@@ -33,7 +33,7 @@ export class OracleClient {
             data,
             timestamp: Date.now(),
           }),
-        }
+        },
       );
 
       if (response.ok) {
@@ -50,7 +50,7 @@ export class OracleClient {
       return {
         success: false,
         error: `Connection error: ${error}`,
-        type: "connection_error",
+        type: 'connection_error',
       };
     }
   }
@@ -62,14 +62,14 @@ export class OracleClient {
    * @param bets - Array of bets with their results
    */
   async sendMatchResults(
-    type: "refund" | "payout",
+    type: 'refund' | 'payout',
     invalidMatch: boolean,
     bets: Array<{
       betId: string;
       payout: number;
       txOut: string | null;
       referrerRoyalty: number;
-    }>
+    }>,
   ): Promise<any> {
     const data = {
       type,
@@ -92,7 +92,7 @@ export class OracleClient {
           headers: {
             Authorization: `Bearer ${this.config.internalToken}`,
           },
-        }
+        },
       );
       if (response.ok) {
         const result = await response.json();
@@ -108,7 +108,7 @@ export class OracleClient {
       return {
         success: false,
         error: `Connection error: ${error}`,
-        type: "connection_error",
+        type: 'connection_error',
       };
     }
   }

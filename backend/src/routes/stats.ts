@@ -1,7 +1,8 @@
-import { desc, eq, sql } from "drizzle-orm";
-import { FastifyInstance } from "fastify";
-import { db } from "../config/database";
-import { fighters, matches, users } from "../db/schema";
+import { desc, eq, sql } from 'drizzle-orm';
+import { FastifyInstance } from 'fastify';
+
+import { db } from '../config/database';
+import { fighters, matches, users } from '../db/schema';
 
 // ============================================
 // 🏆 STATS SERVICE AVEC CACHE
@@ -26,7 +27,7 @@ interface CachedStats {
     id: string;
     redFighter: string;
     blueFighter: string;
-    winner: "red" | "blue" | null;
+    winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
   lastUpdated: Date;
@@ -118,32 +119,32 @@ class StatsCache {
 
         return {
           id: match.id,
-          redFighter: redFighter[0]?.name || "Unknown",
-          blueFighter: blueFighter[0]?.name || "Unknown",
+          redFighter: redFighter[0]?.name || 'Unknown',
+          blueFighter: blueFighter[0]?.name || 'Unknown',
           winner: match.winnerId
             ? match.winnerId === match.redFighterId
-              ? ("red" as const)
-              : ("blue" as const)
+              ? ('red' as const)
+              : ('blue' as const)
             : null,
           createdAt: match.createdAt?.toISOString() || new Date().toISOString(),
         };
-      })
+      }),
     );
 
     const stats: CachedStats = {
       leaderboard: {
         volume: volumeTop10.map((user, index) => ({
           wallet: user.wallet,
-          volume: parseFloat(user.volume?.toString() || "0"),
+          volume: parseFloat(user.volume?.toString() || '0'),
           rank: index + 1,
         })),
         pnl: pnlTop10.map((user, index) => ({
           wallet: user.wallet,
-          volume: parseFloat(user.volume?.toString() || "0"),
-          gain: parseFloat(user.gain?.toString() || "0"),
+          volume: parseFloat(user.volume?.toString() || '0'),
+          gain: parseFloat(user.gain?.toString() || '0'),
           pnl:
-            parseFloat(user.gain?.toString() || "0") -
-            parseFloat(user.volume?.toString() || "0"),
+            parseFloat(user.gain?.toString() || '0') -
+            parseFloat(user.volume?.toString() || '0'),
           rank: index + 1,
         })),
       },
@@ -177,17 +178,17 @@ const statsCache = new StatsCache();
 
 export async function statsRoutes(fastify: FastifyInstance) {
   // GET /stats - Toutes les stats en une fois (prefix /api ajouté dans index.ts)
-  fastify.get("/stats", async (request, reply) => {
+  fastify.get('/stats', async (request, reply) => {
     try {
       const stats = await statsCache.getStats();
       const isCached = statsCache.isUpToDate();
 
       // 🚀 CACHE HEADERS: Indiquer au navigateur de mettre en cache
       if (isCached) {
-        reply.header("Cache-Control", "public, max-age=300"); // 5 minutes
-        reply.header("ETag", `"stats-${stats.lastUpdated.getTime()}"`);
+        reply.header('Cache-Control', 'public, max-age=300'); // 5 minutes
+        reply.header('ETag', `"stats-${stats.lastUpdated.getTime()}"`);
       } else {
-        reply.header("Cache-Control", "public, max-age=60"); // 1 minute pour les données fraîches
+        reply.header('Cache-Control', 'public, max-age=60'); // 1 minute pour les données fraîches
       }
 
       return {
@@ -197,10 +198,10 @@ export async function statsRoutes(fastify: FastifyInstance) {
         timestamp: new Date().toISOString(),
       };
     } catch (error) {
-      console.error("❌ Error fetching stats:", error);
+      console.error('❌ Error fetching stats:', error);
       return reply.status(500).send({
         success: false,
-        error: "Failed to fetch stats",
+        error: 'Failed to fetch stats',
       });
     }
   });

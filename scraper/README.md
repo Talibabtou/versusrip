@@ -60,6 +60,7 @@ npm start
 Currently deployed on **Railway** and running in production.
 
 The service automatically:
+
 - Reconnects to Twitch on connection loss
 - Handles API failures gracefully
 - Maintains connection with periodic pings

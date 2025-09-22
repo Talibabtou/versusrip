@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "../redux";
-import { updateGlobalStats } from "../redux/slices/globalStatsSlice";
-import { useAutoFetchRateLimit } from "./useRateLimit";
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { AppDispatch, RootState } from '../redux';
+import { updateGlobalStats } from '../redux/slices/globalStatsSlice';
+import { useAutoFetchRateLimit } from './useRateLimit';
 
 // Types basés sur l'API backend
 interface LeaderboardEntry {
@@ -20,7 +21,7 @@ interface RecentMatch {
   id: string;
   redFighter: string;
   blueFighter: string;
-  winner: "red" | "blue" | null;
+  winner: 'red' | 'blue' | null;
   createdAt: string;
 }
 
@@ -54,13 +55,13 @@ export function useStats() {
   // 🔥 OPTIMISÉ : Écouter SEULEMENT la phase et les stats globales
   const globalStats = useSelector((state: RootState) => state.globalStats);
   const currentPhase = useSelector(
-    (state: RootState) => state.match.currentPhase
+    (state: RootState) => state.match.currentPhase,
   );
 
   const fetchStats = async () => {
     // 🔒 Vérifier le rate limiting avant de faire la requête
     if (!isAutoFetchAllowed()) {
-      console.log("🔒 Rate limit reached for stats fetch, skipping...");
+      console.log('🔒 Rate limit reached for stats fetch, skipping...');
       return;
     }
 
@@ -70,8 +71,8 @@ export function useStats() {
 
       const response = await fetch(
         `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-        }/api/stats`
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+        }/api/stats`,
       );
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -87,20 +88,23 @@ export function useStats() {
         setRetryCount(0); // ✅ Reset du retry count en cas de succès
         setError(null); // ✅ Clear l'erreur en cas de succès
       } else {
-        throw new Error("Failed to fetch stats");
+        throw new Error('Failed to fetch stats');
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       setError(errorMessage);
-      console.error("❌ Error fetching stats:", err);
+      console.error('❌ Error fetching stats:', err);
 
       // ✅ IMPROVEMENT: Simple retry for network errors
-      if (retryCount < 2 && errorMessage.includes("fetch")) {
+      if (retryCount < 2 && errorMessage.includes('fetch')) {
         console.log(`🔄 Retry attempt ${retryCount + 1}/2...`);
         setRetryCount((prev) => prev + 1);
-        setTimeout(() => {
-          fetchStats();
-        }, 2000 * (retryCount + 1)); // 2s, 4s
+        setTimeout(
+          () => {
+            fetchStats();
+          },
+          2000 * (retryCount + 1),
+        ); // 2s, 4s
       }
     } finally {
       setIsLoading(false); // ✅ IMPORTANT: Always unblock loading state
@@ -127,23 +131,26 @@ export function useStats() {
     };
 
     window.addEventListener(
-      "stats-refresh-needed",
-      handleStatsRefresh as EventListener
+      'stats-refresh-needed',
+      handleStatsRefresh as EventListener,
     );
 
     return () => {
       window.removeEventListener(
-        "stats-refresh-needed",
-        handleStatsRefresh as EventListener
+        'stats-refresh-needed',
+        handleStatsRefresh as EventListener,
       );
     };
   }, []);
 
   // Auto refresh every 10 minutes (fallback) - moins agressif
   useEffect(() => {
-    const interval = setInterval(() => {
-      fetchStats();
-    }, 10 * 60 * 1000); // 10 minutes
+    const interval = setInterval(
+      () => {
+        fetchStats();
+      },
+      10 * 60 * 1000,
+    ); // 10 minutes
 
     return () => clearInterval(interval);
   }, []);

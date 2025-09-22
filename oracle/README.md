@@ -98,23 +98,26 @@ Currently deployed and working in production with:
 ## Three Operation Scenarios
 
 1. **Normal Match** - Process payouts for winners
-2. **Invalid Match** - Full refunds to all bettors  
+2. **Invalid Match** - Full refunds to all bettors
 3. **Security Protection** - Partial refunds for imbalanced betting
 
 ## Workflow
 
 ### Bets Open Phase
+
 - Process any unresolved bets from previous match
 - Reset state for new match
 - Open betting gate on Solana
 
-### Bets Locked Phase  
+### Bets Locked Phase
+
 - Close betting gate
 - Fetch transactions from blockchain
 - Validate and compute bet results
 - Handle invalid matches with refunds
 
 ### Match End Phase
+
 - Determine winner from Twitch message
 - Calculate payouts with fees and referrals
 - Execute bulk SOL transfers
@@ -131,7 +134,7 @@ Currently deployed and working in production with:
 ## Monitoring
 
 - Real-time transaction tracking
-- Connection health monitoring  
+- Connection health monitoring
 - Comprehensive error logging
 - State validation and debugging
 - Performance metrics collection

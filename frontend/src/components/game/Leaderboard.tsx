@@ -1,11 +1,12 @@
-"use client";
+'use client';
 
-import { useAchievements } from "@/hooks/useAchievements";
-import { useStats } from "@/hooks/useStats";
-import { RootState } from "@/redux";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { memo, useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useWallet } from '@solana/wallet-adapter-react';
+import { memo, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+
+import { useAchievements } from '@/hooks/useAchievements';
+import { useStats } from '@/hooks/useStats';
+import { RootState } from '@/redux';
 
 interface LeaderboardProps {
   isExpanded: boolean;
@@ -38,7 +39,7 @@ interface UserStats {
 
 interface BetData {
   b_id: string;
-  team: "red" | "blue";
+  team: 'red' | 'blue';
   volume: number;
   won: boolean;
   payout: number | null;
@@ -48,7 +49,7 @@ interface MatchHistoryData {
   match_id: string;
   red_fighter: string;
   blue_fighter: string;
-  winner: "red" | "blue" | null;
+  winner: 'red' | 'blue' | null;
   invalid_match: boolean;
   date: string;
   bets: BetData[];
@@ -75,83 +76,83 @@ const formatFighterName = (name: string) =>
 const getAchievementDescription = (key: string): string => {
   switch (key) {
     // First time achievements
-    case "first_bet":
-      return "Place your first bet on Versus";
-    case "first_win":
-      return "Win your first bet";
-    case "first_loss":
+    case 'first_bet':
+      return 'Place your first bet on Versus';
+    case 'first_win':
+      return 'Win your first bet';
+    case 'first_loss':
       return "Lose your first bet (don't worry!)";
 
     // Bet count achievements
-    case "bets_10":
-      return "Place 10 bets";
-    case "bets_10_win":
-      return "Win 10 bets";
-    case "bets_10_loss":
-      return "Lose 10 bets";
-    case "bets_100":
-      return "Place 100 bets";
-    case "bets_100_win":
-      return "Win 100 bets";
-    case "bets_100_loss":
-      return "Lose 100 bets";
-    case "bets_1000":
-      return "Place 1000 bets";
-    case "bets_1000_win":
-      return "Win 1000 bets";
-    case "bets_1000_loss":
-      return "Lose 1000 bets";
+    case 'bets_10':
+      return 'Place 10 bets';
+    case 'bets_10_win':
+      return 'Win 10 bets';
+    case 'bets_10_loss':
+      return 'Lose 10 bets';
+    case 'bets_100':
+      return 'Place 100 bets';
+    case 'bets_100_win':
+      return 'Win 100 bets';
+    case 'bets_100_loss':
+      return 'Lose 100 bets';
+    case 'bets_1000':
+      return 'Place 1000 bets';
+    case 'bets_1000_win':
+      return 'Win 1000 bets';
+    case 'bets_1000_loss':
+      return 'Lose 1000 bets';
 
     // Volume achievements
-    case "volume_1_sol":
-      return "Bet a total of 1 SOL";
-    case "volume_10_sol":
-      return "Bet a total of 10 SOL";
-    case "volume_100_sol":
-      return "Bet a total of 100 SOL";
-    case "volume_1000_sol":
-      return "Bet a total of 1000 SOL";
+    case 'volume_1_sol':
+      return 'Bet a total of 1 SOL';
+    case 'volume_10_sol':
+      return 'Bet a total of 10 SOL';
+    case 'volume_100_sol':
+      return 'Bet a total of 100 SOL';
+    case 'volume_1000_sol':
+      return 'Bet a total of 1000 SOL';
 
     // Referral achievements
-    case "has_referrer":
-      return "Add a referrer to your account";
-    case "ref_code_created":
-      return "Create your referral code";
-    case "referrals_5":
-      return "Share your ref code with 5 friends";
-    case "referrals_10":
-      return "Share your ref code with 10 friends";
-    case "referrals_100":
-      return "Share your ref code with 100 friends";
-    case "referrals_1000":
-      return "Share your ref code with 1000 friends";
+    case 'has_referrer':
+      return 'Add a referrer to your account';
+    case 'ref_code_created':
+      return 'Create your referral code';
+    case 'referrals_5':
+      return 'Share your ref code with 5 friends';
+    case 'referrals_10':
+      return 'Share your ref code with 10 friends';
+    case 'referrals_100':
+      return 'Share your ref code with 100 friends';
+    case 'referrals_1000':
+      return 'Share your ref code with 1000 friends';
 
     // Referral gain achievements
-    case "referral_gain_0_1":
-      return "Earn 0.1 SOL from referrals";
-    case "referral_gain_1":
-      return "Earn 1 SOL from referrals";
-    case "referral_gain_10":
-      return "Earn 10 SOL from referrals";
-    case "referral_gain_100":
-      return "Earn 100 SOL from referrals";
+    case 'referral_gain_0_1':
+      return 'Earn 0.1 SOL from referrals';
+    case 'referral_gain_1':
+      return 'Earn 1 SOL from referrals';
+    case 'referral_gain_10':
+      return 'Earn 10 SOL from referrals';
+    case 'referral_gain_100':
+      return 'Earn 100 SOL from referrals';
 
     // Win streak achievements
-    case "win_streak_3":
-      return "Win 3 bets in a row (different matches)";
-    case "win_streak_5":
-      return "Win 5 bets in a row (different matches)";
-    case "win_streak_10":
-      return "Win 10 bets in a row (different matches)";
+    case 'win_streak_3':
+      return 'Win 3 bets in a row (different matches)';
+    case 'win_streak_5':
+      return 'Win 5 bets in a row (different matches)';
+    case 'win_streak_10':
+      return 'Win 10 bets in a row (different matches)';
 
     // Special achievements
-    case "og_user":
-      return "OG";
-    case "once_in_lifetime":
-      return "Bet on a match with odds > 15:1";
+    case 'og_user':
+      return 'OG';
+    case 'once_in_lifetime':
+      return 'Bet on a match with odds > 15:1';
 
     default:
-      return `Complete: ${key.replace(/_/g, " ")}`;
+      return `Complete: ${key.replace(/_/g, ' ')}`;
   }
 };
 
@@ -183,10 +184,10 @@ const aggregateBetsByColor = (matches: any[]) => {
     const aggregated = aggregatedMatches.get(key);
 
     // Ajouter les bets par couleur
-    if (match.betTeam === "red") {
+    if (match.betTeam === 'red') {
       aggregated.redBets += match.betAmount;
       aggregated.redPayout += match.payout || 0;
-    } else if (match.betTeam === "blue") {
+    } else if (match.betTeam === 'blue') {
       aggregated.blueBets += match.betAmount;
       aggregated.bluePayout += match.payout || 0;
     }
@@ -210,17 +211,17 @@ export const Leaderboard = memo(function Leaderboard({
 
   // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
   const userStatsLoading = useSelector(
-    (state: RootState) => state.userStats.isLoading
+    (state: RootState) => state.userStats.isLoading,
   );
   const { achievements, loading: achievementsLoading } = useAchievements(
-    publicKey?.toString() || null
+    publicKey?.toString() || null,
   );
   const [activeTab, setActiveTab] = useState<
-    "volume" | "pnl" | "user" | "history" | "achievements"
-  >("volume");
+    'volume' | 'pnl' | 'user' | 'history' | 'achievements'
+  >('volume');
   const [showContent, setShowContent] = useState(false);
 
   // Handle close with smooth retracting
@@ -321,7 +322,7 @@ export const Leaderboard = memo(function Leaderboard({
             </span>
             <span
               className={`text-right font-mono ${
-                item.pnl >= 0 ? "text-green-400" : "text-red-400"
+                item.pnl >= 0 ? 'text-green-400' : 'text-red-400'
               }`}
             >
               {item.pnl.toFixed(2)}
@@ -381,7 +382,7 @@ export const Leaderboard = memo(function Leaderboard({
           <span className="text-gray-400">PnL:</span>
           <span
             className={`text-right font-mono ${
-              profit >= 0 ? "text-green-400" : "text-red-400"
+              profit >= 0 ? 'text-green-400' : 'text-red-400'
             }`}
           >
             {profit.toFixed(2)} SOL
@@ -450,10 +451,10 @@ export const Leaderboard = memo(function Leaderboard({
 
     // Séparer les achievements par statut
     const unlockedAchievements = achievements.filter(
-      (a) => a.status === "unlocked"
+      (a) => a.status === 'unlocked',
     );
     const lockedAchievements = achievements.filter(
-      (a) => a.status === "locked"
+      (a) => a.status === 'locked',
     );
 
     return (
@@ -500,12 +501,12 @@ export const Leaderboard = memo(function Leaderboard({
                         {getAchievementDescription(achievement.key)}
                       </div>
                       <div className="text-xs text-green-400/60">
-                        Unlocked on{" "}
+                        Unlocked on{' '}
                         {achievement.unlockedAt
                           ? new Date(
-                              achievement.unlockedAt
+                              achievement.unlockedAt,
                             ).toLocaleDateString()
-                          : "Unknown date"}
+                          : 'Unknown date'}
                       </div>
                     </div>
                   </div>
@@ -581,7 +582,7 @@ export const Leaderboard = memo(function Leaderboard({
 
           // Détecter si c'est un refund en utilisant le champ invalidMatch du backend
           const isRefund = match.bets.some(
-            (bet: any) => bet.invalidMatch === true
+            (bet: any) => bet.invalidMatch === true,
           );
 
           // Si c'est un refund, afficher une version simplifiée
@@ -667,8 +668,8 @@ export const Leaderboard = memo(function Leaderboard({
                 <div
                   className={`text-xs px-3 py-1 rounded font-semibold ${
                     netResult > 0
-                      ? "bg-green-900/30 text-green-400"
-                      : "bg-red-900/30 text-red-400"
+                      ? 'bg-green-900/30 text-green-400'
+                      : 'bg-red-900/30 text-red-400'
                   }`}
                 >
                   {netResult > 0
@@ -681,7 +682,7 @@ export const Leaderboard = memo(function Leaderboard({
               <div className="flex items-center justify-center gap-3 mb-4">
                 <span
                   className={`text-sm font-semibold ${
-                    match.winner === "red" ? "text-red-400" : "text-red-400/70"
+                    match.winner === 'red' ? 'text-red-400' : 'text-red-400/70'
                   }`}
                 >
                   {formatFighterName(match.redFighter)}
@@ -689,9 +690,9 @@ export const Leaderboard = memo(function Leaderboard({
                 <span className="text-gray-400 text-xs font-medium">VS</span>
                 <span
                   className={`text-sm font-semibold ${
-                    match.winner === "blue"
-                      ? "text-blue-400"
-                      : "text-blue-400/70"
+                    match.winner === 'blue'
+                      ? 'text-blue-400'
+                      : 'text-blue-400/70'
                   }`}
                 >
                   {formatFighterName(match.blueFighter)}
@@ -721,8 +722,8 @@ export const Leaderboard = memo(function Leaderboard({
                       <span
                         className={
                           match.redPayout > 0
-                            ? "text-green-400"
-                            : "text-red-400"
+                            ? 'text-green-400'
+                            : 'text-red-400'
                         }
                       >
                         {match.redPayout > 0
@@ -739,7 +740,7 @@ export const Leaderboard = memo(function Leaderboard({
                       <div className="space-y-2">
                         {/* Récupérer tous les bets RED */}
                         {match.bets
-                          .filter((bet: any) => bet.betTeam === "red")
+                          .filter((bet: any) => bet.betTeam === 'red')
                           .map((bet: any, betIndex: number) => (
                             <div
                               key={betIndex}
@@ -794,8 +795,8 @@ export const Leaderboard = memo(function Leaderboard({
                       <span
                         className={
                           match.bluePayout > 0
-                            ? "text-green-400"
-                            : "text-red-400"
+                            ? 'text-green-400'
+                            : 'text-red-400'
                         }
                       >
                         {match.bluePayout > 0
@@ -812,7 +813,7 @@ export const Leaderboard = memo(function Leaderboard({
                       <div className="space-y-2">
                         {/* Récupérer tous les bets BLUE */}
                         {match.bets
-                          .filter((bet: any) => bet.betTeam === "blue")
+                          .filter((bet: any) => bet.betTeam === 'blue')
                           .map((bet: any, betIndex: number) => (
                             <div
                               key={betIndex}
@@ -885,21 +886,21 @@ export const Leaderboard = memo(function Leaderboard({
           <h2 className="text-lg font-semibold mb-3">📊 Stats</h2>
           <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
             <button
-              onClick={() => setActiveTab("volume")}
+              onClick={() => setActiveTab('volume')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                activeTab === "volume"
-                  ? "bg-white text-gray-900 shadow-md"
-                  : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                activeTab === 'volume'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
               }`}
             >
               Volume
             </button>
             <button
-              onClick={() => setActiveTab("pnl")}
+              onClick={() => setActiveTab('pnl')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                activeTab === "pnl"
-                  ? "bg-white text-gray-900 shadow-md"
-                  : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                activeTab === 'pnl'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
               }`}
             >
               PnL
@@ -908,31 +909,31 @@ export const Leaderboard = memo(function Leaderboard({
               <>
                 <div className="w-0.5 h-6 bg-gray-500 mx-2 self-center rounded-full"></div>
                 <button
-                  onClick={() => setActiveTab("user")}
+                  onClick={() => setActiveTab('user')}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "user"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'user'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   My Stats
                 </button>
                 <button
-                  onClick={() => setActiveTab("history")}
+                  onClick={() => setActiveTab('history')}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "history"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'history'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   History
                 </button>
                 <button
-                  onClick={() => setActiveTab("achievements")}
+                  onClick={() => setActiveTab('achievements')}
                   className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "achievements"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'achievements'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   🏆
@@ -944,11 +945,11 @@ export const Leaderboard = memo(function Leaderboard({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 scrollbar-hide relative">
-          {activeTab === "volume" && renderVolumeTab()}
-          {activeTab === "pnl" && renderPnLTab()}
-          {activeTab === "user" && connected && renderUserStats()}
-          {activeTab === "history" && connected && renderHistory()}
-          {activeTab === "achievements" && connected && renderAchievements()}
+          {activeTab === 'volume' && renderVolumeTab()}
+          {activeTab === 'pnl' && renderPnLTab()}
+          {activeTab === 'user' && connected && renderUserStats()}
+          {activeTab === 'history' && connected && renderHistory()}
+          {activeTab === 'achievements' && connected && renderAchievements()}
         </div>
       </div>
     );
@@ -958,14 +959,14 @@ export const Leaderboard = memo(function Leaderboard({
   return (
     <div
       className={`h-full flex flex-col ${
-        isExpanded ? "bg-gray-900/80 rounded-lg" : ""
+        isExpanded ? 'bg-gray-900/80 rounded-lg' : ''
       }`}
     >
       {/* Header with tabs - only show when content should be visible */}
       {isExpanded && (
         <div
           className={`p-4 border-b border-gray-800 transition-opacity duration-300 ${
-            showContent ? "opacity-100" : "opacity-0"
+            showContent ? 'opacity-100' : 'opacity-0'
           }`}
         >
           <div className="flex items-center justify-between mb-3">
@@ -979,21 +980,21 @@ export const Leaderboard = memo(function Leaderboard({
           </div>
           <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
             <button
-              onClick={() => setActiveTab("volume")}
+              onClick={() => setActiveTab('volume')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                activeTab === "volume"
-                  ? "bg-white text-gray-900 shadow-md"
-                  : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                activeTab === 'volume'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
               }`}
             >
               Volume
             </button>
             <button
-              onClick={() => setActiveTab("pnl")}
+              onClick={() => setActiveTab('pnl')}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                activeTab === "pnl"
-                  ? "bg-white text-gray-900 shadow-md"
-                  : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                activeTab === 'pnl'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
               }`}
             >
               PnL
@@ -1002,31 +1003,31 @@ export const Leaderboard = memo(function Leaderboard({
               <>
                 <div className="w-0.5 h-6 bg-gray-500 mx-2 self-center rounded-full"></div>
                 <button
-                  onClick={() => setActiveTab("user")}
+                  onClick={() => setActiveTab('user')}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "user"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'user'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   My Stats
                 </button>
                 <button
-                  onClick={() => setActiveTab("history")}
+                  onClick={() => setActiveTab('history')}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "history"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'history'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   History
                 </button>
                 <button
-                  onClick={() => setActiveTab("achievements")}
+                  onClick={() => setActiveTab('achievements')}
                   className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === "achievements"
-                      ? "bg-white text-gray-900 shadow-md"
-                      : "text-gray-400 hover:text-gray-300 hover:bg-gray-700/50"
+                    activeTab === 'achievements'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
                   }`}
                 >
                   🏆
@@ -1041,14 +1042,14 @@ export const Leaderboard = memo(function Leaderboard({
       {isExpanded && (
         <div
           className={`flex-1 overflow-y-auto overflow-x-hidden p-4 scrollbar-hide relative transition-opacity duration-300 ${
-            showContent ? "opacity-100" : "opacity-0"
+            showContent ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          {activeTab === "volume" && renderVolumeTab()}
-          {activeTab === "pnl" && renderPnLTab()}
-          {activeTab === "user" && connected && renderUserStats()}
-          {activeTab === "history" && connected && renderHistory()}
-          {activeTab === "achievements" && connected && renderAchievements()}
+          {activeTab === 'volume' && renderVolumeTab()}
+          {activeTab === 'pnl' && renderPnLTab()}
+          {activeTab === 'user' && connected && renderUserStats()}
+          {activeTab === 'history' && connected && renderHistory()}
+          {activeTab === 'achievements' && connected && renderAchievements()}
         </div>
       )}
 

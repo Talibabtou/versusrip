@@ -1,5 +1,6 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { GamePhase, Match } from "../types";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+import type { GamePhase, Match } from '../types';
 
 // Match state interface
 export interface MatchState {
@@ -24,7 +25,7 @@ const initialState: MatchState = {
 
 // Match slice - Gère les données de match et phases
 export const matchSlice = createSlice({
-  name: "match",
+  name: 'match',
   initialState,
   reducers: {
     // Set current game phase
@@ -33,7 +34,7 @@ export const matchSlice = createSlice({
       state.lastUpdate = new Date().toISOString();
 
       // Reset winner when starting a new betting phase
-      if (action.payload === "bet" && state.currentMatch) {
+      if (action.payload === 'bet' && state.currentMatch) {
         state.currentMatch.winnerName = undefined;
       }
     },
@@ -59,7 +60,7 @@ export const matchSlice = createSlice({
         volRed: number;
         volBlue: number;
         nbBet: number;
-      }>
+      }>,
     ) => {
       state.currentMatchVolumes = action.payload;
       state.lastUpdate = new Date().toISOString();

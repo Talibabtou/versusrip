@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import { GameLayout } from "@/components/layout/GameLayout";
-import { Header } from "@/components/layout/Header";
-import { useMatchResolution } from "@/hooks/useMatchResolution"; // 🆕 AJOUT : Écouter les résolutions de match + notifications
-import { useUserBets } from "@/hooks/useUserBets";
-import { useUserStatsFetch } from "@/hooks/useUserStatsFetch"; // ✅ NOUVEAU : Hook dédié au fetch
-import { useSSE } from "@/redux/hooks";
+import { GameLayout } from '@/components/layout/GameLayout';
+import { Header } from '@/components/layout/Header';
+import { useMatchResolution } from '@/hooks/useMatchResolution'; // 🆕 AJOUT : Écouter les résolutions de match + notifications
+import { useUserBets } from '@/hooks/useUserBets';
+import { useUserStatsFetch } from '@/hooks/useUserStatsFetch'; // ✅ NOUVEAU : Hook dédié au fetch
+import { useSSE } from '@/redux/hooks';
 
 export default function Home() {
   useSSE(); // Gère la connexion SSE

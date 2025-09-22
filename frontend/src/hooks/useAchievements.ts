@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { useAutoFetchRateLimit } from "./useRateLimit";
+import { useEffect, useState } from 'react';
+
+import { useAutoFetchRateLimit } from './useRateLimit';
 
 interface Achievement {
   id: string;
   key: string;
   name: string;
-  status: "unlocked" | "in_progress" | "locked";
+  status: 'unlocked' | 'in_progress' | 'locked';
   progress: number;
   unlockedAt?: string;
   checkType?: string;
@@ -27,7 +28,7 @@ export const useAchievements = (wallet: string | null) => {
 
     // 🔒 Vérifier le rate limiting avant de faire la requête
     if (!isAutoFetchAllowed()) {
-      console.log("🔒 Rate limit reached for achievements fetch, skipping...");
+      console.log('🔒 Rate limit reached for achievements fetch, skipping...');
       return;
     }
 
@@ -37,18 +38,18 @@ export const useAchievements = (wallet: string | null) => {
     try {
       const response = await fetch(
         `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-        }/api/users/${wallet}/achievements`
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+        }/api/users/${wallet}/achievements`,
       );
       if (!response.ok) {
-        throw new Error("Failed to fetch achievements");
+        throw new Error('Failed to fetch achievements');
       }
 
       const data = await response.json();
       setAchievements(data.achievements);
     } catch (error) {
-      console.error("Failed to fetch achievements:", error);
-      setError(error instanceof Error ? error.message : "Unknown error");
+      console.error('Failed to fetch achievements:', error);
+      setError(error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setLoading(false);
     }

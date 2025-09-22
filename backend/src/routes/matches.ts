@@ -1,13 +1,14 @@
-import { eq } from "drizzle-orm";
-import { FastifyInstance } from "fastify";
-import { db } from "../config/database";
-import { matches } from "../db/schema";
-import { scraperAuth } from "../middleware/serviceAuth";
+import { eq } from 'drizzle-orm';
+import { FastifyInstance } from 'fastify';
+
+import { db } from '../config/database';
+import { matches } from '../db/schema';
+import { scraperAuth } from '../middleware/serviceAuth';
 
 export async function matchesRoutes(fastify: FastifyInstance) {
   // Créer un match (pour phase "Bets are OPEN") - SÉCURISÉ
   fastify.post(
-    "/matches",
+    '/matches',
     {
       preHandler: scraperAuth,
     },
@@ -29,15 +30,15 @@ export async function matchesRoutes(fastify: FastifyInstance) {
 
         return reply.send(match);
       } catch (error) {
-        console.error("❌ Error creating match:", error);
-        return reply.status(500).send({ error: "Failed to create match" });
+        console.error('❌ Error creating match:', error);
+        return reply.status(500).send({ error: 'Failed to create match' });
       }
-    }
+    },
   );
 
   // Mettre à jour le winner (pour phase "Winner") - SÉCURISÉ
   fastify.put(
-    "/matches/:id",
+    '/matches/:id',
     {
       preHandler: scraperAuth,
     },
@@ -55,9 +56,9 @@ export async function matchesRoutes(fastify: FastifyInstance) {
         console.log(`✅ Match updated: ${match.id} - Winner: ${winnerId}`);
         return reply.send(match);
       } catch (error) {
-        console.error("❌ Error updating match:", error);
-        return reply.status(500).send({ error: "Failed to update match" });
+        console.error('❌ Error updating match:', error);
+        return reply.status(500).send({ error: 'Failed to update match' });
       }
-    }
+    },
   );
 }

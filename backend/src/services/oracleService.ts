@@ -1,4 +1,4 @@
-import { achievementService } from "./achievementService";
+import { achievementService } from './achievementService';
 
 interface OracleEvent {
   type: string;
@@ -15,7 +15,7 @@ class OracleService {
   async receiveOracleEvent(
     type: string,
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     const event: OracleEvent = {
       type,
@@ -38,15 +38,15 @@ class OracleService {
   private async handleEventType(
     type: string,
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     try {
       switch (type) {
-        case "refund":
+        case 'refund':
           await this.handleRefundPhase(invalidMatch, data);
           break;
 
-        case "payout":
+        case 'payout':
           await this.handlePayoutPhase(invalidMatch, data);
           break;
 
@@ -56,7 +56,7 @@ class OracleService {
     } catch (error) {
       console.error(
         `❌ [OracleHTTP] Erreur traitement événement ${type}:`,
-        error
+        error,
       );
     }
   }
@@ -64,7 +64,7 @@ class OracleService {
   // Gérer la phase de refund
   private async handleRefundPhase(
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     // 🆕 NOUVEAU : Traitement des refunds
     await this.processRefundData(invalidMatch, data);
@@ -75,7 +75,7 @@ class OracleService {
    */
   private async processRefundData(
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     try {
       const { bets } = data;
@@ -85,14 +85,14 @@ class OracleService {
       await this.processRefundsBatch(invalidMatch, bets, isSecurityRefund);
 
       // 🆕 NOUVEAU : Envoyer événement SSE pour le frontend
-      const eventType = "match_resolution"; // ← UNIFIER : toujours match_resolution
+      const eventType = 'match_resolution'; // ← UNIFIER : toujours match_resolution
       const refundResults = await this.formatRefundResults(
         bets,
-        invalidMatch === false
+        invalidMatch === false,
       );
 
       await this.sendSSEEvent(eventType, {
-        matchId: "current_match", // ← À récupérer depuis le contexte
+        matchId: 'current_match', // ← À récupérer depuis le contexte
         refunds: refundResults, // ← FORMAT CORRECT : refunds au lieu de results
         timestamp: new Date().toISOString(),
       });
@@ -100,7 +100,7 @@ class OracleService {
       // 💰 Log general oracle event (not per user)
       console.log(`💰 [ORACLE] REFUND - ${data.length} users affected`);
     } catch (error) {
-      console.error("❌ [OracleHTTP] Erreur traitement refund:", error);
+      console.error('❌ [OracleHTTP] Erreur traitement refund:', error);
     }
   }
 
@@ -110,12 +110,12 @@ class OracleService {
   private async processRefundsBatch(
     invalidMatch: boolean,
     bets: any[],
-    isSecurityRefund: boolean = false
+    isSecurityRefund: boolean = false,
   ): Promise<void> {
     try {
-      const { db } = await import("../config/database");
-      const { users, bets: betsTable } = await import("../db/schema");
-      const { eq, sql, inArray } = await import("drizzle-orm");
+      const { db } = await import('../config/database');
+      const { users, bets: betsTable } = await import('../db/schema');
+      const { eq, sql, inArray } = await import('drizzle-orm');
 
       // 🚀 ONE TRANSACTION for all bets
       await db.transaction(async (tx) => {
@@ -177,7 +177,7 @@ class OracleService {
                   })
                   .where(eq(betsTable.id, update.id));
               }
-            })
+            }),
           );
         }
 
@@ -212,7 +212,7 @@ class OracleService {
             // For refunds: subtract volume and bet count, don't add payout/gain
             const totalRefundVolume = userBets.bets.reduce(
               (sum, bet) => sum + bet.payout,
-              0
+              0,
             );
             const betCount = userBets.bets.length;
 
@@ -247,7 +247,7 @@ class OracleService {
         }
       });
     } catch (error) {
-      console.error("❌ [OracleHTTP] Error in DB transaction:", error);
+      console.error('❌ [OracleHTTP] Error in DB transaction:', error);
       throw error;
     }
   }
@@ -259,7 +259,7 @@ class OracleService {
    */
   private async sendSSEEvent(eventType: string, data: any): Promise<void> {
     try {
-      const { sseService } = await import("./sseService");
+      const { sseService } = await import('./sseService');
 
       // Envoyer l'événement via le service SSE existant
       sseService.broadcast({
@@ -278,12 +278,12 @@ class OracleService {
    */
   private async formatRefundResults(
     bets: any[],
-    isSecurityRefund: boolean = false
+    isSecurityRefund: boolean = false,
   ): Promise<any[]> {
     try {
-      const { db } = await import("../config/database");
-      const { bets: betsTable, users } = await import("../db/schema");
-      const { eq } = await import("drizzle-orm");
+      const { db } = await import('../config/database');
+      const { bets: betsTable, users } = await import('../db/schema');
+      const { eq } = await import('drizzle-orm');
 
       const formattedResults = [];
 
@@ -324,7 +324,7 @@ class OracleService {
 
       return formattedResults;
     } catch (error) {
-      console.error("❌ [OracleHTTP] Error formatting refund results:", error);
+      console.error('❌ [OracleHTTP] Error formatting refund results:', error);
       return [];
     }
   }
@@ -340,7 +340,7 @@ class OracleService {
   // Gérer la phase de payout
   private async handlePayoutPhase(
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     // 🆕 NOUVEAU : Traitement des payouts
     await this.processPayoutData(invalidMatch, data);
@@ -353,7 +353,7 @@ class OracleService {
    */
   private async processPayoutData(
     invalidMatch: boolean,
-    data: any
+    data: any,
   ): Promise<void> {
     try {
       const { bets } = data;
@@ -364,13 +364,13 @@ class OracleService {
       // 🆕 NOUVEAU : Envoyer événement SSE pour le frontend
       const payoutResults = await this.formatPayoutResults(bets);
 
-      await this.sendSSEEvent("match_resolution", {
-        matchId: "current_match", // ← À récupérer depuis le contexte
+      await this.sendSSEEvent('match_resolution', {
+        matchId: 'current_match', // ← À récupérer depuis le contexte
         payouts: payoutResults, // ← FORMAT CORRECT : payouts au lieu de results
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
-      console.error("❌ [OracleHTTP] Erreur traitement payout:", error);
+      console.error('❌ [OracleHTTP] Erreur traitement payout:', error);
     }
   }
 
@@ -379,12 +379,12 @@ class OracleService {
    */
   private async processPayoutsBatch(
     invalidMatch: boolean,
-    bets: any[]
+    bets: any[],
   ): Promise<void> {
     try {
-      const { db } = await import("../config/database");
-      const { users, bets: betsTable } = await import("../db/schema");
-      const { eq, sql, inArray } = await import("drizzle-orm");
+      const { db } = await import('../config/database');
+      const { users, bets: betsTable } = await import('../db/schema');
+      const { eq, sql, inArray } = await import('drizzle-orm');
 
       // 🚀 ONE TRANSACTION for all payouts
       await db.transaction(async (tx) => {
@@ -431,8 +431,8 @@ class OracleService {
                   payout: update.payout,
                   txOut: update.txOut,
                 })
-                .where(eq(betsTable.id, update.id))
-            )
+                .where(eq(betsTable.id, update.id)),
+            ),
           );
         }
 
@@ -501,8 +501,8 @@ class OracleService {
           if (unlockedAchievements.length > 0) {
             console.log(
               `🏆 [ACHIEVEMENTS] User ${userId} unlocked: ${unlockedAchievements.join(
-                ", "
-              )}`
+                ', ',
+              )}`,
             );
           }
         }
@@ -515,7 +515,7 @@ class OracleService {
         console.log(`💰 [ORACLE] PAYOUT - ${userIds.length} users affected`);
       });
     } catch (error) {
-      console.error("❌ [OracleHTTP] Error in payout transaction:", error);
+      console.error('❌ [OracleHTTP] Error in payout transaction:', error);
       throw error;
     }
   }
@@ -536,7 +536,7 @@ class OracleService {
   getStats() {
     return {
       totalEvents: this.eventHistory.length,
-      lastEventType: this.getLastEvent()?.type || "none",
+      lastEventType: this.getLastEvent()?.type || 'none',
       lastEventTime: this.getLastEvent()?.timestamp || null,
     };
   }

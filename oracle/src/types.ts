@@ -1,5 +1,5 @@
-export type Team = "red" | "blue";
-export type MatchPhase = "open" | "locked" | "wins";
+export type Team = 'red' | 'blue';
+export type MatchPhase = 'open' | 'locked' | 'wins';
 
 // Core betting types
 export interface RawBet {
@@ -24,7 +24,8 @@ export interface BaseInstruction {
   numSOL: number;
 }
 
-export interface PayoutInstruction extends BaseInstruction {}
+// Change from interface to type alias
+export type PayoutInstruction = BaseInstruction;
 
 // DISABLED: No more protection logic
 /*
@@ -168,7 +169,7 @@ export interface UnresolvedBet {
 export interface BetResolution {
   betId: string;
   userAddress: string;
-  resolutionType: "payout" | "refund" | "invalid";
+  resolutionType: 'payout' | 'refund' | 'invalid';
   amount: number;
   transactionHash?: string;
   timestamp: Date;

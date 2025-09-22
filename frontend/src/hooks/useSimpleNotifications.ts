@@ -1,11 +1,12 @@
-import { AppDispatch } from "@/redux";
+import { useCallback } from 'react';
+import { useDispatch } from 'react-redux';
+
+import { AppDispatch } from '@/redux';
 import {
   addNotification as addNotificationAction,
-  removeNotification as removeNotificationAction,
   type NotificationType,
-} from "@/redux/slices/notificationSlice";
-import { useCallback } from "react";
-import { useDispatch } from "react-redux";
+  removeNotification as removeNotificationAction,
+} from '@/redux/slices/notificationSlice';
 
 /**
  * Hook simple pour les notifications
@@ -20,9 +21,9 @@ export function useSimpleNotifications() {
       options: {
         txHash?: string;
         amount?: number;
-        team?: "red" | "blue";
+        team?: 'red' | 'blue';
         customMessage?: string;
-      } = {}
+      } = {},
     ) => {
       // Créer la notification (le timeout sera géré par NotificationSystem)
       dispatch(addNotificationAction({ type, options }));
@@ -34,7 +35,7 @@ export function useSimpleNotifications() {
       );*/
       return notificationId;
     },
-    [dispatch]
+    [dispatch],
   );
 
   const removeNotification = useCallback(
@@ -42,33 +43,33 @@ export function useSimpleNotifications() {
       //console.log(`🗑️ [useSimpleNotifications] Suppression manuelle de ${id}`);
       dispatch(removeNotificationAction(id));
     },
-    [dispatch]
+    [dispatch],
   );
 
   const clearAllNotifications = useCallback(() => {
     /*console.log(
       `🧹 [useSimpleNotifications] Nettoyage de toutes les notifications`
     );*/
-    dispatch({ type: "notifications/clearAllNotifications" });
+    dispatch({ type: 'notifications/clearAllNotifications' });
   }, [dispatch]);
 
   // Helper functions
   const notifyWalletConnected = useCallback(() => {
-    return addNotification("wallet_connected");
+    return addNotification('wallet_connected');
   }, [addNotification]);
 
   const notifyPayoutReceived = useCallback(
     (amount: number, txHash?: string) => {
-      return addNotification("payout_received", { amount, txHash });
+      return addNotification('payout_received', { amount, txHash });
     },
-    [addNotification]
+    [addNotification],
   );
 
   const notifyRefundReceived = useCallback(
     (amount: number, txHash?: string) => {
-      return addNotification("refund_received", { amount, txHash });
+      return addNotification('refund_received', { amount, txHash });
     },
-    [addNotification]
+    [addNotification],
   );
 
   return {

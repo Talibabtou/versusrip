@@ -1,6 +1,7 @@
-import { useCallback } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "../index";
+import { useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { AppDispatch, RootState } from '../index';
 import {
   selectBetsByTeam,
   selectConfirmedBets,
@@ -11,13 +12,13 @@ import {
   selectUserBets,
   selectUserBetsError,
   selectUserBetsLoading,
-} from "../slices/userBetsSlice";
+} from '../slices/userBetsSlice';
 import {
   fetchUserStats,
   selectUserStats,
   selectUserStatsError,
   selectUserStatsLoading,
-} from "../slices/userStatsSlice";
+} from '../slices/userStatsSlice';
 
 // Hook pour les infos utilisateur
 export const useCurrentUser = () => useSelector(selectCurrentUser);
@@ -41,11 +42,11 @@ export const usePendingBets = () => useSelector(selectPendingBets);
 export const useTotalBetAmount = () => useSelector(selectTotalBetAmount);
 
 // Hook pour les bets par équipe
-export const useBetsByTeam = (team: "red" | "blue") =>
+export const useBetsByTeam = (team: 'red' | 'blue') =>
   useSelector((state: RootState) => selectBetsByTeam(state, team));
 
 // Hook pour le total des bets par équipe
-export const useTotalBetsByTeam = (team: "red" | "blue") =>
+export const useTotalBetsByTeam = (team: 'red' | 'blue') =>
   useSelector((state: RootState) => selectTotalBetsByTeam(state, team));
 
 // Hook combiné pour toutes les infos userBets
@@ -94,7 +95,7 @@ export const useGlobalStats = () => {
 // Hook for referral state - now reads from userStatsSlice
 export const useReferral = () => {
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
 
   return {
@@ -167,7 +168,7 @@ export const useUserStats = () => {
       // ✅ Retourne une Promise pour pouvoir utiliser .finally()
       return dispatch(fetchUserStats(wallet)).unwrap();
     },
-    [dispatch]
+    [dispatch],
   );
 
   return { userStats, isLoading, error, fetchStats };

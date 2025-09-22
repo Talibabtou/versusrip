@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
 /**
  * Hook pour extraire le referral code de l'URL
@@ -24,7 +24,7 @@ export function useUrlReferral() {
           setReferralCode(extractedCode); // "USER1REFCODE"
         } else {
           console.warn(
-            `🔗 [URL Referral] Invalid referral code format detected: ${extractedCode}`
+            `🔗 [URL Referral] Invalid referral code format detected: ${extractedCode}`,
           );
           setReferralCode(null); // Rejeter les codes invalides
         }
@@ -38,10 +38,10 @@ export function useUrlReferral() {
 
     // Écouter les changements d'URL (pour la navigation SPA)
     const handlePopState = () => extractReferralCode();
-    window.addEventListener("popstate", handlePopState);
+    window.addEventListener('popstate', handlePopState);
 
     return () => {
-      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 

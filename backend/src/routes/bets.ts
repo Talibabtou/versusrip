@@ -1,13 +1,14 @@
-import { and, eq, sql } from "drizzle-orm";
-import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { db } from "../config/database";
-import { bets, matches, users } from "../db/schema";
+import { and, eq, sql } from 'drizzle-orm';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+import { db } from '../config/database';
+import { bets, matches, users } from '../db/schema';
 
 // Types pour les bets
 interface PlaceBetRequest {
   userId: string;
   matchId: string;
-  team: "red" | "blue";
+  team: 'red' | 'blue';
   volume: number;
 }
 
@@ -23,7 +24,7 @@ interface PlaceBetResponse {
     betId: string;
     userId: string;
     matchId: string;
-    team: "red" | "blue";
+    team: 'red' | 'blue';
     volume: number;
     createdAt: string;
     referrerWallet: string | null; // ← Nouveau champ pour la wallet du referrer
@@ -54,18 +55,18 @@ interface CancelBetResponse {
 // Route pour placer un bet
 async function placeBet(
   request: FastifyRequest<{ Body: PlaceBetRequest }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ): Promise<PlaceBetResponse> {
   try {
     const { userId, matchId, team, volume } = request.body;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const wallet = request.headers["x-user-wallet"] as string;
+    const wallet = request.headers['x-user-wallet'] as string;
     if (!wallet) {
       return {
         success: false,
         data: null,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       };
     }
 
@@ -74,7 +75,7 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Missing required fields: userId, matchId, team, volume",
+        error: 'Missing required fields: userId, matchId, team, volume',
       };
     }
 
@@ -82,11 +83,11 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Bet amount must be between 0.01 and 100 SOL",
+        error: 'Bet amount must be between 0.01 and 100 SOL',
       };
     }
 
-    if (team !== "red" && team !== "blue") {
+    if (team !== 'red' && team !== 'blue') {
       return {
         success: false,
         data: null,
@@ -109,7 +110,7 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "User not found",
+        error: 'User not found',
       };
     }
 
@@ -118,7 +119,7 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Wallet mismatch. You can only bet with your own wallet.",
+        error: 'Wallet mismatch. You can only bet with your own wallet.',
       };
     }
 
@@ -157,7 +158,7 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Match not found",
+        error: 'Match not found',
       };
     }
 
@@ -165,7 +166,7 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Match already finished, betting closed",
+        error: 'Match already finished, betting closed',
       };
     }
 
@@ -183,12 +184,12 @@ async function placeBet(
       return {
         success: false,
         data: null,
-        error: "Match fighters not found",
+        error: 'Match fighters not found',
       };
     }
 
     const fighterId =
-      team === "red" ? match[0].redFighterId : match[0].blueFighterId;
+      team === 'red' ? match[0].redFighterId : match[0].blueFighterId;
 
     // Créer le bet en base
     const [newBet] = await db
@@ -199,8 +200,8 @@ async function placeBet(
         fighterId: fighterId,
         team: team,
         volume: volume.toString(), // Convertir en string pour numeric
-        payout: "0", // Pas encore de payout
-        txIn: "", // Pas encore de transaction
+        payout: '0', // Pas encore de payout
+        txIn: '', // Pas encore de transaction
         txOut: null,
         invalidMatch: false,
       })
@@ -232,7 +233,7 @@ async function placeBet(
         betId: newBet.id,
         userId: newBet.userId,
         matchId: newBet.matchId,
-        team: newBet.team as "red" | "blue",
+        team: newBet.team as 'red' | 'blue',
         volume: parseFloat(newBet.volume.toString()),
         createdAt: newBet.createdAt?.toISOString() || new Date().toISOString(),
         referrerWallet: referrerWallet, // ← Ajout de la wallet du referrer
@@ -243,7 +244,7 @@ async function placeBet(
     return {
       success: false,
       data: null,
-      error: "Internal server error",
+      error: 'Internal server error',
     };
   }
 }
@@ -251,18 +252,18 @@ async function placeBet(
 // Route pour confirmer un bet (après confirmation de la transaction)
 async function confirmBet(
   request: FastifyRequest<{ Body: ConfirmBetRequest }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ): Promise<ConfirmBetResponse> {
   try {
     const { betId, txIn, volume } = request.body;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const wallet = request.headers["x-user-wallet"] as string;
+    const wallet = request.headers['x-user-wallet'] as string;
     if (!wallet) {
       return {
         success: false,
         data: null,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       };
     }
 
@@ -271,7 +272,7 @@ async function confirmBet(
       return {
         success: false,
         data: null,
-        error: "Missing required fields: betId, txIn, volume",
+        error: 'Missing required fields: betId, txIn, volume',
       };
     }
 
@@ -289,7 +290,7 @@ async function confirmBet(
       return {
         success: false,
         data: null,
-        error: "Bet not found",
+        error: 'Bet not found',
       };
     }
 
@@ -304,7 +305,7 @@ async function confirmBet(
       return {
         success: false,
         data: null,
-        error: "Unauthorized. You can only confirm your own bets.",
+        error: 'Unauthorized. You can only confirm your own bets.',
       };
     }
 
@@ -323,7 +324,7 @@ async function confirmBet(
       return {
         success: false,
         data: null,
-        error: "Bet not found",
+        error: 'Bet not found',
       };
     }
 
@@ -345,7 +346,7 @@ async function confirmBet(
       });
 
     // Maintenant ajouter les stats du match (après confirmation Solana)
-    if (bet.team === "red") {
+    if (bet.team === 'red') {
       await db
         .update(matches)
         .set({
@@ -358,7 +359,7 @@ async function confirmBet(
         .update(matches)
         .set({
           volBlue: sql`${matches.volBlue} + ${parseFloat(
-            bet.volume.toString()
+            bet.volume.toString(),
           )}`,
           nbBet: sql`${matches.nbBet} + 1`,
         })
@@ -380,7 +381,7 @@ async function confirmBet(
     return {
       success: false,
       data: null,
-      error: "Internal server error",
+      error: 'Internal server error',
     };
   }
 }
@@ -388,18 +389,18 @@ async function confirmBet(
 // Route pour annuler un bet (en cas d'échec de la transaction)
 async function cancelBet(
   request: FastifyRequest<{ Params: { betId: string } }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ): Promise<CancelBetResponse> {
   try {
     const { betId } = request.params;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const wallet = request.headers["x-user-wallet"] as string;
+    const wallet = request.headers['x-user-wallet'] as string;
     if (!wallet) {
       return {
         success: false,
         data: null,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       };
     }
 
@@ -420,7 +421,7 @@ async function cancelBet(
       return {
         success: false,
         data: null,
-        error: "Bet not found",
+        error: 'Bet not found',
       };
     }
 
@@ -435,7 +436,7 @@ async function cancelBet(
       return {
         success: false,
         data: null,
-        error: "Unauthorized. You can only cancel your own bets.",
+        error: 'Unauthorized. You can only cancel your own bets.',
       };
     }
 
@@ -459,7 +460,7 @@ async function cancelBet(
       success: true,
       data: {
         betId: betId,
-        message: "Bet cancelled successfully",
+        message: 'Bet cancelled successfully',
       },
     };
   } catch (error) {
@@ -467,7 +468,7 @@ async function cancelBet(
     return {
       success: false,
       data: null,
-      error: "Internal server error",
+      error: 'Internal server error',
     };
   }
 }
@@ -478,19 +479,19 @@ async function getUserBets(
     Params: { userId: string };
     Querystring: { matchId?: string };
   }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ) {
   try {
     const { userId } = request.params;
     const { matchId } = request.query;
 
     // 🔐 SÉCURITÉ : Vérifier le wallet header
-    const wallet = request.headers["x-user-wallet"] as string;
+    const wallet = request.headers['x-user-wallet'] as string;
     if (!wallet) {
       return {
         success: false,
         data: null,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       };
     }
 
@@ -499,7 +500,7 @@ async function getUserBets(
       return {
         success: false,
         data: null,
-        error: "Missing required field: userId",
+        error: 'Missing required field: userId',
       };
     }
 
@@ -514,7 +515,7 @@ async function getUserBets(
       return {
         success: false,
         data: null,
-        error: "User not found",
+        error: 'User not found',
       };
     }
 
@@ -523,7 +524,7 @@ async function getUserBets(
       return {
         success: false,
         data: null,
-        error: "Unauthorized. You can only view your own bets.",
+        error: 'Unauthorized. You can only view your own bets.',
       };
     }
 
@@ -565,7 +566,7 @@ async function getUserBets(
       .orderBy(bets.createdAt);
 
     const betCount = userBetsWithMatches.length;
-    const matchInfo = matchId ? `for match ${matchId}` : "for all matches";
+    const matchInfo = matchId ? `for match ${matchId}` : 'for all matches';
 
     return {
       success: true,
@@ -577,7 +578,7 @@ async function getUserBets(
     return {
       success: false,
       data: null,
-      error: "Internal server error",
+      error: 'Internal server error',
     };
   }
 }
@@ -586,34 +587,34 @@ async function getUserBets(
 export async function betsRoutes(fastify: FastifyInstance) {
   // 🛡️ RATE LIMITING SPÉCIFIQUE : Routes de paris (plus restrictif)
   await fastify.register(async function (fastify) {
-    await fastify.register(require("@fastify/rate-limit"), {
+    await fastify.register(require('@fastify/rate-limit'), {
       max: 10, // 10 requêtes par fenêtre
-      timeWindow: "1 minute", // Fenêtre de 1 minute
+      timeWindow: '1 minute', // Fenêtre de 1 minute
       errorResponseBuilder: (request: any, context: any) => ({
         statusCode: 429,
-        error: "Too Many Requests",
+        error: 'Too Many Requests',
         message: `Betting rate limit exceeded, retry in ${Math.round(
-          context.after / 1000
+          context.after / 1000,
         )} seconds`,
         retryAfter: Math.round(context.after / 1000),
       }),
       keyGenerator: (request: any) => {
         // Utiliser l'IP + wallet pour identifier l'utilisateur
-        const wallet = request.headers["x-user-wallet"] as string;
-        return `${request.ip}-${wallet || "anonymous"}`;
+        const wallet = request.headers['x-user-wallet'] as string;
+        return `${request.ip}-${wallet || 'anonymous'}`;
       },
     });
 
     // Placer un bet
-    fastify.post("/bets/place_bet", placeBet);
+    fastify.post('/bets/place_bet', placeBet);
 
     // Confirmer un bet (après confirmation de la transaction)
-    fastify.put("/bets/confirm_bet", confirmBet);
+    fastify.put('/bets/confirm_bet', confirmBet);
 
     // Annuler un bet (en cas d'échec)
-    fastify.delete("/bets/cancel_bet/:betId", cancelBet);
+    fastify.delete('/bets/cancel_bet/:betId', cancelBet);
 
     // 🔄 NOUVEAU : Récupérer tous les bets d'un utilisateur
-    fastify.get("/user-bets/:userId", getUserBets);
+    fastify.get('/user-bets/:userId', getUserBets);
   });
 }

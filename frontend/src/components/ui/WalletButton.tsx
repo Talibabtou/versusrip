@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { useEffect, useState } from "react";
+import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
+import { useEffect, useState } from 'react';
 
 export function WalletButton() {
   const [isMounted, setIsMounted] = useState(false);

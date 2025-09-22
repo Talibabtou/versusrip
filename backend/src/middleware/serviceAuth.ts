@@ -1,4 +1,4 @@
-import { FastifyReply, FastifyRequest } from "fastify";
+import { FastifyReply, FastifyRequest } from 'fastify';
 
 /**
  * 🔐 MIDDLEWARE DE SÉCURITÉ POUR SERVICES INTERNES
@@ -9,8 +9,8 @@ import { FastifyReply, FastifyRequest } from "fastify";
 
 // Configuration des tokens par service
 const SERVICE_TOKENS = {
-  ORACLE: process.env.ORACLE_API_KEY || "oracle_dev_default_token",
-  SCRAPER: process.env.SCRAPER_API_KEY || "scraper_dev_default_token",
+  ORACLE: process.env.ORACLE_API_KEY || 'oracle_dev_default_token',
+  SCRAPER: process.env.SCRAPER_API_KEY || 'scraper_dev_default_token',
 } as const;
 
 type ServiceType = keyof typeof SERVICE_TOKENS;
@@ -26,17 +26,17 @@ export function createServiceAuth(serviceName: ServiceType) {
 
       if (!authHeader) {
         console.warn(
-          `🚨 [Security] ${serviceName}: Missing authorization header`
+          `🚨 [Security] ${serviceName}: Missing authorization header`,
         );
         return reply.status(401).send({
           success: false,
-          error: "Missing authorization header",
+          error: 'Missing authorization header',
           service: serviceName,
         });
       }
 
       // 2. Vérifier le format Bearer Token
-      if (!authHeader.startsWith("Bearer ")) {
+      if (!authHeader.startsWith('Bearer ')) {
         console.warn(`🚨 [Security] ${serviceName}: Invalid auth format`);
         return reply.status(401).send({
           success: false,
@@ -54,7 +54,7 @@ export function createServiceAuth(serviceName: ServiceType) {
         console.warn(`🚨 [Security] ${serviceName}: Invalid token `);
         return reply.status(401).send({
           success: false,
-          error: "Invalid token for this service",
+          error: 'Invalid token for this service',
           service: serviceName,
         });
       }
@@ -72,7 +72,7 @@ export function createServiceAuth(serviceName: ServiceType) {
       //console.error(`❌ [Security] ${serviceName}: Auth error:`, error);
       return reply.status(500).send({
         success: false,
-        error: "Authentication error",
+        error: 'Authentication error',
         service: serviceName,
       });
     }
@@ -82,18 +82,18 @@ export function createServiceAuth(serviceName: ServiceType) {
 /**
  * Middleware pré-configuré pour l'Oracle
  */
-export const oracleAuth = createServiceAuth("ORACLE");
+export const oracleAuth = createServiceAuth('ORACLE');
 
 /**
  * Middleware pré-configuré pour le Scraper
  */
-export const scraperAuth = createServiceAuth("SCRAPER");
+export const scraperAuth = createServiceAuth('SCRAPER');
 
 /**
  * Fonction utilitaire pour vérifier qu'un service est authentifié
  */
 export function getAuthenticatedService(
-  request: FastifyRequest
+  request: FastifyRequest,
 ): ServiceType | null {
   return (request as any).authenticatedService?.name || null;
 }

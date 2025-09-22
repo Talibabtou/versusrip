@@ -20,14 +20,14 @@ export interface Match {
 }
 
 export type GamePhase =
-  | "waiting"
-  | "betting"
-  | "locked"
-  | "fighting"
-  | "finished";
+  | 'waiting'
+  | 'betting'
+  | 'locked'
+  | 'fighting'
+  | 'finished';
 
 export interface PhaseMessage {
-  type: "phase" | "info";
+  type: 'phase' | 'info';
   text: string;
   redFighter?: string;
   blueFighter?: string;

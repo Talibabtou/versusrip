@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   // Suppress non-critical console logs in development
@@ -30,38 +30,39 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/_next/static/css/(.*)",
+        source: '/_next/static/css/(.*)',
         headers: [
           {
-            key: "Content-Type",
-            value: "text/css; charset=utf-8",
+            key: 'Content-Type',
+            value: 'text/css; charset=utf-8',
           },
         ],
       },
       {
-        source: "/(.*)",
+        source: '/(.*)',
         headers: [
           {
-            key: "X-Frame-Options",
-            value: "DENY",
+            key: 'X-Frame-Options',
+            value: 'DENY',
           },
           {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
           },
           {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
           },
           {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
           {
-            key: "Content-Security-Policy",
-            value: process.env.NODE_ENV === "development" 
-              ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' http://localhost:3001 https://versus-production-9f56.up.railway.app https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com; frame-src https://player.twitch.tv;"
-              : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://versus-production-9f56.up.railway.app https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com; frame-src https://player.twitch.tv;",
+            key: 'Content-Security-Policy',
+            value:
+              process.env.NODE_ENV === 'development'
+                ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' http://localhost:3001 https://versus-production-9f56.up.railway.app https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com; frame-src https://player.twitch.tv;"
+                : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://player.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://versus-production-9f56.up.railway.app https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com; frame-src https://player.twitch.tv;",
           },
         ],
       },
@@ -72,15 +73,15 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: "/api/:path*",
+        source: '/api/:path*',
         destination: `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
         }/api/:path*`,
       },
       // 🆕 AJOUT : Pour les referral codes
       {
-        source: "/:refCode",
-        destination: "/", // Redirige vers la page principale
+        source: '/:refCode',
+        destination: '/', // Redirige vers la page principale
       },
     ];
   },

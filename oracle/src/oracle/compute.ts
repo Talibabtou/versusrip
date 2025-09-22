@@ -4,7 +4,7 @@ import {
   MatchValidationResult,
   RateValidationResult,
   ReferralValidationResult,
-} from "@/types";
+} from '@/types';
 
 const HOUSE_FEE_RATE = 0.04;
 const HOUSE_FEE_RATE_REFERRER = 0.02;
@@ -13,11 +13,14 @@ const REFERRAL_FEE_RATE = 0.01;
 
 export function bothTeamsBet(bets: ComputedBet[] | null): boolean {
   if (!bets || bets.length === 0) return false;
-  const totals = bets.reduce((acc, b) => {
-    acc[b.team] = (acc[b.team] || 0) + (b.initial_amount_bet || 0);
-    return acc;
-  }, {} as Record<string, number>);
-  return Boolean((totals["red"] || 0) > 0 && (totals["blue"] || 0) > 0);
+  const totals = bets.reduce(
+    (acc, b) => {
+      acc[b.team] = (acc[b.team] || 0) + (b.initial_amount_bet || 0);
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+  return Boolean((totals['red'] || 0) > 0 && (totals['blue'] || 0) > 0);
 }
 
 function calculateHouseFee(row: ComputedBet): number {
@@ -43,13 +46,13 @@ function validateMatch(bets: ComputedBet[]): MatchValidationResult {
   if (!bets || bets.length === 0) {
     return {
       isValid: false,
-      reason: "No bets found",
+      reason: 'No bets found',
       expectedPayouts: 0,
       totalPool: 0,
     };
   }
 
-  const teamTotals: Record<"red" | "blue", number> = { red: 0, blue: 0 };
+  const teamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) teamTotals[b.team] += b.initial_amount_bet;
 
   const totalPool = teamTotals.red + teamTotals.blue;
@@ -58,7 +61,7 @@ function validateMatch(bets: ComputedBet[]): MatchValidationResult {
   if (!hasBothTeams) {
     return {
       isValid: false,
-      reason: "Only one team has bets",
+      reason: 'Only one team has bets',
       expectedPayouts: bets.length,
       totalPool,
     };
@@ -75,7 +78,7 @@ function validateReferrals(bets: ComputedBet[]): ReferralValidationResult {
   const referrals = bets.filter((b) => b.referrer_address);
   const totalReferralFees = referrals.reduce(
     (sum, b) => sum + b.initial_amount_bet * REFERRAL_FEE_RATE,
-    0
+    0,
   );
 
   return {
@@ -86,7 +89,7 @@ function validateReferrals(bets: ComputedBet[]): ReferralValidationResult {
 }
 
 function validateRates(bets: ComputedBet[]): RateValidationResult {
-  const teamTotals: Record<"red" | "blue", number> = { red: 0, blue: 0 };
+  const teamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) teamTotals[b.team] += b.initial_amount_bet;
 
   const rates = bets.map((b) => b.initial_amount_bet / teamTotals[b.team]);
@@ -178,11 +181,11 @@ function applyUserProtection(bets: ComputedBet[]): BetProtectionResult {
 export function computeBets(
   raw: {
     initial_amount_bet: number;
-    team: "red" | "blue";
+    team: 'red' | 'blue';
     referrer_address: string | null;
     user_address: string;
     bet_id: string | null;
-  }[]
+  }[],
 ): [ComputedBet[], boolean] {
   if (!raw || raw.length === 0) {
     return [[], false];
@@ -202,7 +205,7 @@ export function computeBets(
   // const protectionResult = applyUserProtection(bets)
   // bets = protectionResult.bets
 
-  const totals: Record<"red" | "blue", number> = { red: 0, blue: 0 };
+  const totals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) totals[b.team] += b.initial_amount_bet;
 
   bets = bets.map((b) => ({
@@ -217,12 +220,12 @@ export function computeBets(
 
 function computePayouts(
   bets: ComputedBet[],
-  winningTeam: "red" | "blue" | null,
-  isInvalid: boolean
+  winningTeam: 'red' | 'blue' | null,
+  isInvalid: boolean,
 ): ComputedBet[] {
   if (!bets || bets.length === 0) return bets;
 
-  const teamTotals: Record<"red" | "blue", number> = { red: 0, blue: 0 };
+  const teamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) teamTotals[b.team] += b.amount_bet;
 
   const total = teamTotals.red + teamTotals.blue;
@@ -252,8 +255,8 @@ function computePayouts(
 
 export function computePayoutsWithValidation(
   bets: ComputedBet[],
-  winningTeam: "red" | "blue" | null,
-  isInvalid: boolean
+  winningTeam: 'red' | 'blue' | null,
+  isInvalid: boolean,
 ): {
   bets: ComputedBet[];
   validation: {

@@ -1,6 +1,7 @@
-import { FastifyReply } from "fastify";
-import { GamePhase, SSEEvent } from "../types/game";
-import { userStatsCache } from "./cacheService";
+import { FastifyReply } from 'fastify';
+
+import { GamePhase, SSEEvent } from '../types/game';
+import { userStatsCache } from './cacheService';
 
 // SSE client connection manager
 export class SSEService {
@@ -23,11 +24,11 @@ export class SSEService {
   async addClient(reply: FastifyReply): Promise<void> {
     // Set SSE headers
     reply.raw.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Cache-Control",
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'Cache-Control',
     });
 
     this.clients.add(reply);
@@ -37,9 +38,9 @@ export class SSEService {
       //console.log("🔄 No global stats available, fetching from DB...");
       try {
         // Accès direct à la base de données au lieu d'un appel HTTP
-        const { db } = await import("../config/database");
-        const { matches, users, fighters } = await import("../db/schema");
-        const { sql, count, sum, desc, eq } = await import("drizzle-orm");
+        const { db } = await import('../config/database');
+        const { matches, users, fighters } = await import('../db/schema');
+        const { sql, count, sum, desc, eq } = await import('drizzle-orm');
 
         // 1. TOP 10 Volume (comme dans stats.ts)
         const volumeTop10 = await db
@@ -102,17 +103,17 @@ export class SSEService {
 
             return {
               id: match.id,
-              redFighter: redFighter[0]?.name || "Unknown",
-              blueFighter: blueFighter[0]?.name || "Unknown",
+              redFighter: redFighter[0]?.name || 'Unknown',
+              blueFighter: blueFighter[0]?.name || 'Unknown',
               winner: match.winnerId
                 ? match.winnerId === match.redFighterId
-                  ? ("red" as const)
-                  : ("blue" as const)
+                  ? ('red' as const)
+                  : ('blue' as const)
                 : null,
               createdAt:
                 match.createdAt?.toISOString() || new Date().toISOString(),
             };
-          })
+          }),
         );
 
         // Construire l'objet complet comme dans stats.ts
@@ -120,16 +121,16 @@ export class SSEService {
           leaderboard: {
             volume: volumeTop10.map((user, index) => ({
               wallet: user.wallet,
-              volume: parseFloat(user.volume?.toString() || "0"),
+              volume: parseFloat(user.volume?.toString() || '0'),
               rank: index + 1,
             })),
             pnl: pnlTop10.map((user, index) => ({
               wallet: user.wallet,
-              volume: parseFloat(user.volume?.toString() || "0"),
-              gain: parseFloat(user.gain?.toString() || "0"),
+              volume: parseFloat(user.volume?.toString() || '0'),
+              gain: parseFloat(user.gain?.toString() || '0'),
               pnl:
-                parseFloat(user.gain?.toString() || "0") -
-                parseFloat(user.volume?.toString() || "0"),
+                parseFloat(user.gain?.toString() || '0') -
+                parseFloat(user.volume?.toString() || '0'),
               rank: index + 1,
             })),
           },
@@ -137,7 +138,7 @@ export class SSEService {
           lastUpdated: new Date().toISOString(),
         };
       } catch (error) {
-        console.error("❌ Error fetching global stats on connection:", error);
+        console.error('❌ Error fetching global stats on connection:', error);
         // Fallback en cas d'erreur
         this.currentGlobalStats = {
           leaderboard: {
@@ -152,9 +153,9 @@ export class SSEService {
 
     // Send initial connection message with user count, current phase, AND global stats
     this.sendToClient(reply, {
-      type: "connection_established",
+      type: 'connection_established',
       data: {
-        message: "SSE connection established",
+        message: 'SSE connection established',
         connectedUsers: this.clients.size,
         timestamp: new Date().toISOString(),
         // 🔄 NOUVEAU : Inclure la phase actuelle dès la connexion
@@ -175,13 +176,13 @@ export class SSEService {
     this.broadcastUserCount();
 
     // Handle client disconnect
-    reply.raw.on("close", () => {
+    reply.raw.on('close', () => {
       this.clients.delete(reply);
 
       this.broadcastUserCount(); // Update count when user disconnects
     });
 
-    reply.raw.on("error", () => {
+    reply.raw.on('error', () => {
       this.clients.delete(reply);
 
       this.broadcastUserCount(); // Update count when user disconnects
@@ -191,7 +192,7 @@ export class SSEService {
   // Broadcast event to all connected clients
   broadcast(event: SSEEvent): void {
     // Update internal state
-    if (event.type === "phase_update") {
+    if (event.type === 'phase_update') {
       this.currentPhase = event.data.phase;
 
       // Always preserve existing match data and only update provided fields
@@ -217,7 +218,7 @@ export class SSEService {
         };
 
         // Reset winner when starting a new betting phase
-        if (event.data.phase === "bet") {
+        if (event.data.phase === 'bet') {
           this.currentMatch.winnerName = undefined;
           // 🔄 NOUVEAU : Arrêter les volumes précédents si nouveau match
           this.stopVolumeUpdates();
@@ -229,7 +230,7 @@ export class SSEService {
         }
 
         // 🏁 MATCH TERMINÉ : Invalider aussi pour avoir les résultats finaux
-        if (event.data.phase === "reward") {
+        if (event.data.phase === 'reward') {
           userStatsCache.invalidateAll();
           //console.log("🗑️ User stats cache cleared for final results");
         }
@@ -244,13 +245,13 @@ export class SSEService {
       }
 
       // 🔄 NOUVEAU : Gérer les volumes selon la phase
-      if (event.data.phase === "bet") {
+      if (event.data.phase === 'bet') {
         // Phase bet : volumes toutes les 1s
         this.startVolumeUpdates();
-      } else if (event.data.phase === "match") {
+      } else if (event.data.phase === 'match') {
         // Phase match : volumes toutes les 1s pendant 10s, puis arrêt
         this.startVolumeUpdatesWithTimeout();
-      } else if (event.data.phase === "reward") {
+      } else if (event.data.phase === 'reward') {
         // Phase reward : arrêt des volumes
         this.stopVolumeUpdates();
       }
@@ -264,7 +265,7 @@ export class SSEService {
   // Broadcast user count update to all clients
   private broadcastUserCount(): void {
     const userCountEvent = {
-      type: "user_count_update",
+      type: 'user_count_update',
       data: {
         connectedUsers: this.clients.size,
         timestamp: new Date().toISOString(),
@@ -282,7 +283,7 @@ export class SSEService {
       const data = `data: ${JSON.stringify(event)}\n\n`;
       reply.raw.write(data);
     } catch (error) {
-      console.error("Error sending SSE event:", error);
+      console.error('Error sending SSE event:', error);
       // Remove broken client
       this.clients.delete(reply);
 
@@ -298,7 +299,7 @@ export class SSEService {
 
       this.clients.forEach((client) => {
         try {
-          client.raw.write(": heartbeat\n\n");
+          client.raw.write(': heartbeat\n\n');
         } catch (error) {
           // Mark for removal
           deadClients.push(client);
@@ -366,7 +367,7 @@ export class SSEService {
   // 🔄 NOUVEAU : Arrêter les mises à jour de volumes
   private stopVolumeUpdates(): void {
     if (this.volumeUpdateInterval) {
-      console.log("🛑 Stopping volume updates");
+      console.log('🛑 Stopping volume updates');
       clearInterval(this.volumeUpdateInterval);
       this.volumeUpdateInterval = null;
     }
@@ -385,9 +386,9 @@ export class SSEService {
       }
 
       // Récupérer les volumes depuis la DB
-      const { db } = await import("../config/database");
-      const { matches } = await import("../db/schema");
-      const { eq } = await import("drizzle-orm");
+      const { db } = await import('../config/database');
+      const { matches } = await import('../db/schema');
+      const { eq } = await import('drizzle-orm');
 
       const matchVolumes = await db
         .select({
@@ -404,11 +405,11 @@ export class SSEService {
 
         // Envoyer les volumes à tous les clients
         const volumeEvent = {
-          type: "volume_update" as const,
+          type: 'volume_update' as const,
           data: {
             matchId: this.currentMatch.id,
-            volRed: parseFloat(volumes.volRed?.toString() || "0"),
-            volBlue: parseFloat(volumes.volBlue?.toString() || "0"),
+            volRed: parseFloat(volumes.volRed?.toString() || '0'),
+            volBlue: parseFloat(volumes.volBlue?.toString() || '0'),
             nbBet: volumes.nbBet || 0,
             timestamp: new Date().toISOString(),
           },
@@ -417,7 +418,7 @@ export class SSEService {
         this.broadcast(volumeEvent);
       }
     } catch (error) {
-      console.error("❌ Error sending volume update:", error);
+      console.error('❌ Error sending volume update:', error);
     }
   }
 

@@ -1,17 +1,19 @@
-import { AppDispatch, RootState } from "@/redux";
-import { useUserStats } from "@/redux/hooks/specialized";
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { AppDispatch, RootState } from '@/redux';
+import { useUserStats } from '@/redux/hooks/specialized';
 import {
   clearResolution,
   MatchResolutionResult,
   setUserMatchResolution,
-} from "@/redux/slices/matchResolutionSlice";
-import { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useSimpleNotifications } from "./useSimpleNotifications";
+} from '@/redux/slices/matchResolutionSlice';
+
+import { useSimpleNotifications } from './useSimpleNotifications';
 
 // Interface pour les événements de résolution de match
 interface MatchResolutionEvent {
-  type: "match_resolution";
+  type: 'match_resolution';
   data: {
     matchId: string;
     refunds?: Array<{
@@ -19,7 +21,7 @@ interface MatchResolutionEvent {
       userId: string;
       userWallet: string; // 🆕 AJOUT : userWallet depuis le backend
       amount: number;
-      team: "red" | "blue";
+      team: 'red' | 'blue';
       payout: number;
       transactionHash: string;
     }>;
@@ -28,7 +30,7 @@ interface MatchResolutionEvent {
       userId: string;
       userWallet: string; // 🆕 AJOUT : userWallet depuis le backend
       amount: number;
-      team: "red" | "blue";
+      team: 'red' | 'blue';
       payout: number;
       transactionHash: string;
       referrerRoyalty?: number;
@@ -48,7 +50,7 @@ export const useMatchResolution = () => {
   // Récupération des données nécessaires depuis Redux
   const userStats = useUserStats();
   const matchResolution = useSelector(
-    (state: RootState) => state.matchResolution
+    (state: RootState) => state.matchResolution,
   );
 
   // 🆕 AJOUT : Notifications pour les résolutions
@@ -66,7 +68,7 @@ export const useMatchResolution = () => {
         const data: MatchResolutionEvent = JSON.parse(event.data);
 
         // Vérification que c'est bien un événement de résolution de match
-        if (data.type !== "match_resolution") {
+        if (data.type !== 'match_resolution') {
           return;
         }
 
@@ -80,24 +82,24 @@ export const useMatchResolution = () => {
         // Filtrage des résultats pour l'utilisateur connecté
         const userResults = filterUserResults(
           data.data,
-          userStats.userStats!.wallet
+          userStats.userStats!.wallet,
         );
 
         if (userResults.length > 0) {
           // Séparer les refunds et payouts
           const refunds = userResults.filter(
-            (result) => result.payout === result.amount
+            (result) => result.payout === result.amount,
           ); // Refund: payout = amount
           const payouts = userResults.filter(
-            (result) => result.payout > result.amount
+            (result) => result.payout > result.amount,
           ); // Payout: payout > amount
 
           if (refunds.length > 0) {
             dispatch(
               setUserMatchResolution({
-                type: "refund",
+                type: 'refund',
                 results: refunds,
-              })
+              }),
             );
 
             // Déclencher les notifications pour les refunds
@@ -109,9 +111,9 @@ export const useMatchResolution = () => {
           if (payouts.length > 0) {
             dispatch(
               setUserMatchResolution({
-                type: "payout",
+                type: 'payout',
                 results: payouts,
-              })
+              }),
             );
 
             // Déclencher les notifications pour les payouts
@@ -122,8 +124,8 @@ export const useMatchResolution = () => {
         }
       } catch (error) {
         console.error(
-          "❌ [useMatchResolution] Error parsing SSE event:",
-          error
+          '❌ [useMatchResolution] Error parsing SSE event:',
+          error,
         );
         // ✅ IMPROVEMENT: Don't let error block the script
         // Error is logged but script continues
@@ -132,7 +134,7 @@ export const useMatchResolution = () => {
 
     // Error handling
     eventSource.onerror = (error) => {
-      console.error("❌ SSE Error:", error);
+      console.error('❌ SSE Error:', error);
 
       // 1. Close current connection to avoid memory leaks
       if (eventSourceRef.current) {
@@ -142,12 +144,12 @@ export const useMatchResolution = () => {
 
       // 2. Schedule automatic reconnection
       setTimeout(() => {
-        console.log("🔄 Attempting SSE reconnection...");
+        console.log('🔄 Attempting SSE reconnection...');
         // Restart SSE connection by recreating EventSource
         const newEventSource = new EventSource(
           `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-          }/api/events`
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+          }/api/events`,
         );
         eventSourceRef.current = newEventSource;
         setupEventHandlers(newEventSource);
@@ -164,8 +166,8 @@ export const useMatchResolution = () => {
     // Create SSE connection
     const eventSource = new EventSource(
       `${
-        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-      }/api/events`
+        process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+      }/api/events`,
     );
     eventSourceRef.current = eventSource;
 
@@ -212,8 +214,8 @@ export const useMatchResolution = () => {
  * Filter match resolution results for the connected user
  */
 function filterUserResults(
-  event: MatchResolutionEvent["data"],
-  userWallet: string
+  event: MatchResolutionEvent['data'],
+  userWallet: string,
 ): MatchResolutionResult[] {
   const userResults: MatchResolutionResult[] = [];
 
@@ -227,7 +229,7 @@ function filterUserResults(
         userId: string;
         userWallet: string;
         amount: number;
-        team: "red" | "blue";
+        team: 'red' | 'blue';
         payout: number;
         transactionHash: string;
       }) => {
@@ -246,7 +248,7 @@ function filterUserResults(
         } else {
           console.log(`       ❌ skip`);
         }
-      }
+      },
     );
   }
 
@@ -260,7 +262,7 @@ function filterUserResults(
         userId: string;
         userWallet: string;
         amount: number;
-        team: "red" | "blue";
+        team: 'red' | 'blue';
         payout: number;
         transactionHash: string;
         referrerRoyalty?: number;
@@ -284,7 +286,7 @@ function filterUserResults(
         } else {
           console.log(`       ❌ No match - skip`);
         }
-      }
+      },
     );
   }
 

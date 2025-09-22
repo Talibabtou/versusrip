@@ -1,21 +1,3 @@
-export * from "./models";
-export * from "./types";
-
-export type {
-  AchievementCheckType,
-  AchievementOperator,
-  BetTeam,
-  Numeric,
-  Percentage,
-  ReferralCode,
-  SolAmount,
-  Timestamp,
-  TransactionHash,
-  UUID,
-  ValidationResult,
-  WalletAddress
-} from "./types";
-
 export type {
   Achievement,
   Bet,
@@ -34,5 +16,21 @@ export type {
   UpdateUser,
   UpdateUserAchievement,
   User,
-  UserAchievement
-} from "./models";
+  UserAchievement,
+} from './models';
+export * from './models';
+export type {
+  AchievementCheckType,
+  AchievementOperator,
+  BetTeam,
+  Numeric,
+  Percentage,
+  ReferralCode,
+  SolAmount,
+  Timestamp,
+  TransactionHash,
+  UUID,
+  ValidationResult,
+  WalletAddress,
+} from './types';
+export * from './types';

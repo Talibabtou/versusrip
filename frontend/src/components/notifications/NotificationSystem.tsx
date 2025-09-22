@@ -1,14 +1,15 @@
-"use client";
+'use client';
 
-import { AppDispatch } from "@/redux";
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { AppDispatch } from '@/redux';
 import {
   clearAllNotifications,
   NOTIFICATION_TYPES,
   removeNotification as removeNotificationAction,
   selectNotifications,
-} from "@/redux/slices/notificationSlice";
-import { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+} from '@/redux/slices/notificationSlice';
 
 export function NotificationSystem() {
   const dispatch = useDispatch<AppDispatch>();
@@ -22,10 +23,10 @@ export function NotificationSystem() {
     };
 
     // Listen for route changes
-    window.addEventListener("beforeunload", handleRouteChange);
+    window.addEventListener('beforeunload', handleRouteChange);
 
     return () => {
-      window.removeEventListener("beforeunload", handleRouteChange);
+      window.removeEventListener('beforeunload', handleRouteChange);
     };
   }, [dispatch]);
 
@@ -41,10 +42,10 @@ export function NotificationSystem() {
 
       const timeout = setTimeout(() => {
         const element = document.querySelector(
-          `[data-notification-id="${notification.id}"]`
+          `[data-notification-id="${notification.id}"]`,
         );
         if (element) {
-          element.classList.add("exiting");
+          element.classList.add('exiting');
           setTimeout(() => {
             dispatch(removeNotificationAction(notification.id));
             timeoutsRef.current.delete(notification.id);
@@ -85,8 +86,8 @@ export function NotificationSystem() {
 
           // 🎮 STYLE ARCADE pour refund et payout
           const isArcadeStyle =
-            notification.type === "refund_received" ||
-            notification.type === "payout_received";
+            notification.type === 'refund_received' ||
+            notification.type === 'payout_received';
 
           return (
             <div
@@ -96,7 +97,7 @@ export function NotificationSystem() {
               className={`
                 ${
                   isArcadeStyle
-                    ? ""
+                    ? ''
                     : `${config.bgColor} ${config.borderColor} ${config.textColor}`
                 }
                 border-2 rounded-lg shadow-lg backdrop-blur-sm
@@ -104,39 +105,39 @@ export function NotificationSystem() {
                 notification-item
                 ${
                   isArcadeStyle
-                    ? "p-6 min-w-96 max-w-md"
-                    : "p-3 min-w-80 max-w-96"
+                    ? 'p-6 min-w-96 max-w-md'
+                    : 'p-3 min-w-80 max-w-96'
                 }
               `}
               style={{
                 animationDelay: `${index * 20}ms`,
                 ...(isArcadeStyle && {
-                  background: "linear-gradient(45deg, #000000, #1a1a1a)",
+                  background: 'linear-gradient(45deg, #000000, #1a1a1a)',
                   color:
-                    notification.type === "payout_received"
-                      ? "#3BD825"
-                      : "#2596be",
+                    notification.type === 'payout_received'
+                      ? '#3BD825'
+                      : '#2596be',
                   border: `2px solid ${
-                    notification.type === "payout_received"
-                      ? "#3BD825"
-                      : "#2596be"
+                    notification.type === 'payout_received'
+                      ? '#3BD825'
+                      : '#2596be'
                   }`,
                   boxShadow: `0 0 10px ${
-                    notification.type === "payout_received"
-                      ? "#3BD825"
-                      : "#2596be"
+                    notification.type === 'payout_received'
+                      ? '#3BD825'
+                      : '#2596be'
                   }`,
                   fontFamily: "'Orbitron', sans-serif",
-                  height: "150px",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  position: "relative",
-                  "--glow-color":
-                    notification.type === "payout_received"
-                      ? "#3BD825"
-                      : "#2596be",
+                  height: '150px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  position: 'relative',
+                  '--glow-color':
+                    notification.type === 'payout_received'
+                      ? '#3BD825'
+                      : '#2596be',
                 }),
               }}
             >
@@ -145,37 +146,37 @@ export function NotificationSystem() {
                 <>
                   <h3
                     style={{
-                      margin: "0 0 15px 0",
-                      fontSize: "16px",
-                      textTransform: "uppercase",
-                      fontWeight: "bold",
+                      margin: '0 0 15px 0',
+                      fontSize: '16px',
+                      textTransform: 'uppercase',
+                      fontWeight: 'bold',
                     }}
                   >
-                    {notification.type === "payout_received"
-                      ? "Payout Received"
-                      : "Refund Received"}
+                    {notification.type === 'payout_received'
+                      ? 'Payout Received'
+                      : 'Refund Received'}
                   </h3>
                   <div
                     style={{
-                      fontSize: "28px",
-                      fontWeight: "bold",
-                      marginBottom: "15px",
-                      textAlign: "center",
+                      fontSize: '28px',
+                      fontWeight: 'bold',
+                      marginBottom: '15px',
+                      textAlign: 'center',
                     }}
                   >
                     {notification.message.replace(
                       /^(Payout received - |Refund received - )/,
-                      ""
+                      '',
                     )}
                   </div>
                   {notification.txHash && (
                     <div
                       style={{
-                        fontSize: "12px",
-                        textAlign: "center",
-                        wordBreak: "break-all",
-                        fontFamily: "Arial, sans-serif",
-                        marginTop: "5px",
+                        fontSize: '12px',
+                        textAlign: 'center',
+                        wordBreak: 'break-all',
+                        fontFamily: 'Arial, sans-serif',
+                        marginTop: '5px',
                       }}
                     >
                       <a
@@ -184,11 +185,11 @@ export function NotificationSystem() {
                         rel="noopener noreferrer"
                         style={{
                           color:
-                            notification.type === "payout_received"
-                              ? "#3BD825"
-                              : "#2596be",
-                          textDecoration: "underline",
-                          fontFamily: "monospace",
+                            notification.type === 'payout_received'
+                              ? '#3BD825'
+                              : '#2596be',
+                          textDecoration: 'underline',
+                          fontFamily: 'monospace',
                         }}
                       >
                         {notification.txHash.slice(0, 8)}...
@@ -199,28 +200,28 @@ export function NotificationSystem() {
                   <button
                     onClick={() => removeNotification(notification.id)}
                     style={{
-                      position: "absolute",
-                      top: "10px",
-                      right: "10px",
-                      background: "none",
-                      border: "none",
+                      position: 'absolute',
+                      top: '10px',
+                      right: '10px',
+                      background: 'none',
+                      border: 'none',
                       color:
-                        notification.type === "payout_received"
-                          ? "#3BD825"
-                          : "#2596be",
-                      fontSize: "20px",
-                      cursor: "pointer",
-                      transition: "text-shadow 0.3s ease",
+                        notification.type === 'payout_received'
+                          ? '#3BD825'
+                          : '#2596be',
+                      fontSize: '20px',
+                      cursor: 'pointer',
+                      transition: 'text-shadow 0.3s ease',
                     }}
                     onMouseEnter={(e) =>
                       (e.currentTarget.style.textShadow = `0 0 5px ${
-                        notification.type === "payout_received"
-                          ? "#3BD825"
-                          : "#2596be"
+                        notification.type === 'payout_received'
+                          ? '#3BD825'
+                          : '#2596be'
                       }`)
                     }
                     onMouseLeave={(e) =>
-                      (e.currentTarget.style.textShadow = "none")
+                      (e.currentTarget.style.textShadow = 'none')
                     }
                   >
                     ✕
@@ -243,7 +244,7 @@ export function NotificationSystem() {
                     </div>
                     {notification.txHash && (
                       <div className="text-xs opacity-70 mt-1 font-mono">
-                        TX:{" "}
+                        TX:{' '}
                         <a
                           href={`https://solscan.io/tx/${notification.txHash}`}
                           target="_blank"
@@ -282,9 +283,11 @@ export function NotificationSystem() {
         }
 
         /* 🎮 ANIMATION GLOW pour refund/payout */
-        .notification-item[data-notification-type="refund_received"],
-        .notification-item[data-notification-type="payout_received"] {
-          animation: fadeInUp 0.2s ease-out forwards, glow 2s infinite;
+        .notification-item[data-notification-type='refund_received'],
+        .notification-item[data-notification-type='payout_received'] {
+          animation:
+            fadeInUp 0.2s ease-out forwards,
+            glow 2s infinite;
         }
 
         @keyframes fadeInUp {
@@ -303,16 +306,25 @@ export function NotificationSystem() {
 
         @keyframes glow {
           0% {
-            box-shadow: 0 0 5px var(--glow-color), 0 0 10px var(--glow-color),
-              0 0 15px var(--glow-color), 0 0 20px var(--glow-color);
+            box-shadow:
+              0 0 5px var(--glow-color),
+              0 0 10px var(--glow-color),
+              0 0 15px var(--glow-color),
+              0 0 20px var(--glow-color);
           }
           50% {
-            box-shadow: 0 0 10px var(--glow-color), 0 0 20px var(--glow-color),
-              0 0 30px var(--glow-color), 0 0 40px var(--glow-color);
+            box-shadow:
+              0 0 10px var(--glow-color),
+              0 0 20px var(--glow-color),
+              0 0 30px var(--glow-color),
+              0 0 40px var(--glow-color);
           }
           100% {
-            box-shadow: 0 0 5px var(--glow-color), 0 0 10px var(--glow-color),
-              0 0 15px var(--glow-color), 0 0 20px var(--glow-color);
+            box-shadow:
+              0 0 5px var(--glow-color),
+              0 0 10px var(--glow-color),
+              0 0 15px var(--glow-color),
+              0 0 20px var(--glow-color);
           }
         }
       `}</style>

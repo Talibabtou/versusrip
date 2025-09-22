@@ -1,19 +1,20 @@
-"use client";
+'use client';
 
-import { useReferral } from "@/hooks/useReferral";
-import { useUserData } from "@/hooks/useUserData";
-import { AppDispatch } from "@/redux";
-import { forceRefetch } from "@/redux/slices/userStatsSlice";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from '@solana/wallet-adapter-react';
 import {
   Connection,
   LAMPORTS_PER_SOL,
   PublicKey,
   SystemProgram,
   Transaction,
-} from "@solana/web3.js";
-import { useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
+} from '@solana/web3.js';
+import { useEffect, useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
+
+import { useReferral } from '@/hooks/useReferral';
+import { useUserData } from '@/hooks/useUserData';
+import { AppDispatch } from '@/redux';
+import { forceRefetch } from '@/redux/slices/userStatsSlice';
 
 export function ReferralDropdown() {
   const { connected, publicKey, signTransaction } = useWallet();
@@ -35,8 +36,8 @@ export function ReferralDropdown() {
   } = useReferral();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [enteredReferrerCode, setEnteredReferrerCode] = useState("");
-  const [customReferralCode, setCustomReferralCode] = useState("");
+  const [enteredReferrerCode, setEnteredReferrerCode] = useState('');
+  const [customReferralCode, setCustomReferralCode] = useState('');
   const [isCreatingCode, setIsCreatingCode] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -52,8 +53,8 @@ export function ReferralDropdown() {
 
   // 🔗 NOUVEAU : Configuration Solana
   const SOLANA_RPC_URL =
-    process.env.NEXT_PUBLIC_RPC_URL || "https://api.mainnet-beta.solana.com"; // Utiliser la variable d'environnement
-  const REFERRAL_FEE_ADDRESS = "BNqToVas8sJDyHXY7ehyMQNK9pPpdbFq7yrzAj58BEPc";
+    process.env.NEXT_PUBLIC_RPC_URL || 'https://api.mainnet-beta.solana.com'; // Utiliser la variable d'environnement
+  const REFERRAL_FEE_ADDRESS = 'BNqToVas8sJDyHXY7ehyMQNK9pPpdbFq7yrzAj58BEPc';
   const REFERRAL_FEE_AMOUNT = 0.1 * LAMPORTS_PER_SOL; // 0.1 SOL en lamports
 
   // Close dropdown when clicking outside
@@ -67,9 +68,9 @@ export function ReferralDropdown() {
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -79,7 +80,7 @@ export function ReferralDropdown() {
       //console.log("🎉 Referrer success detected, updating UI...");
 
       // Reset le form
-      setEnteredReferrerCode("");
+      setEnteredReferrerCode('');
       clearErrors();
 
       // Forcer le refetch des stats utilisateur de manière asynchrone
@@ -109,12 +110,12 @@ export function ReferralDropdown() {
   // 🔗 NOUVEAU : Fonction pour lancer la vraie transaction Solana
   const launchSolanaTransaction = async (): Promise<string> => {
     if (!publicKey || !signTransaction) {
-      throw new Error("Wallet not connected or cannot sign transactions");
+      throw new Error('Wallet not connected or cannot sign transactions');
     }
 
     try {
       // 1. Créer la connexion Solana
-      const connection = new Connection(SOLANA_RPC_URL, "confirmed");
+      const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
 
       // 2. Vérifier le solde de l'utilisateur
       const balance = await connection.getBalance(publicKey);
@@ -123,7 +124,7 @@ export function ReferralDropdown() {
         throw new Error(
           `Insufficient balance. You need at least 0.1 SOL, but you have ${(
             balance / LAMPORTS_PER_SOL
-          ).toFixed(4)} SOL`
+          ).toFixed(4)} SOL`,
         );
       }
 
@@ -136,7 +137,7 @@ export function ReferralDropdown() {
           fromPubkey: publicKey,
           toPubkey: new PublicKey(REFERRAL_FEE_ADDRESS),
           lamports: REFERRAL_FEE_AMOUNT,
-        })
+        }),
       );
 
       // 4. Obtenir le dernier blockhash
@@ -149,22 +150,22 @@ export function ReferralDropdown() {
 
       // 6. Envoyer la transaction
       const signature = await connection.sendRawTransaction(
-        signedTransaction.serialize()
+        signedTransaction.serialize(),
       );
 
       // 7. Attendre la confirmation
       const confirmation = await connection.confirmTransaction(
         signature,
-        "confirmed"
+        'confirmed',
       );
 
       if (confirmation.value.err) {
-        throw new Error("Transaction failed to confirm");
+        throw new Error('Transaction failed to confirm');
       }
 
       return signature;
     } catch (error) {
-      console.error("❌ Solana transaction failed:", error);
+      console.error('❌ Solana transaction failed:', error);
       throw error;
     }
   };
@@ -185,7 +186,7 @@ export function ReferralDropdown() {
       if (checkResult) {
         // Le code existe déjà !
         setCreateError(
-          "This referral code is already taken. Please choose another one."
+          'This referral code is already taken. Please choose another one.',
         );
         return;
       }
@@ -193,11 +194,11 @@ export function ReferralDropdown() {
       let transactionSignature: string;
       try {
         transactionSignature = await launchSolanaTransaction();
-        console.log("✅ Solana transaction confirmed:", transactionSignature);
+        console.log('✅ Solana transaction confirmed:', transactionSignature);
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
-        console.error("❌ Solana transaction failed:", errorMessage);
+          error instanceof Error ? error.message : 'Unknown error';
+        console.error('❌ Solana transaction failed:', errorMessage);
         setCreateError(`Solana transaction failed: ${errorMessage}`);
         return;
       }
@@ -217,22 +218,22 @@ export function ReferralDropdown() {
         setLastSuccessfulRefCode(codeToCreate);
 
         // Reset le form immédiatement
-        setCustomReferralCode("");
+        setCustomReferralCode('');
 
         // 1. Premier refetch immédiat (FORCÉ pour bypass le cache !)
         dispatch(forceRefetch());
       } else {
-        console.log("❌ Backend referral code creation failed");
+        console.log('❌ Backend referral code creation failed');
         setCreateError(
-          "Failed to create referral code on backend. Please try again."
+          'Failed to create referral code on backend. Please try again.',
         );
         // Note: On ne met pas à jour l'UI car le backend a échoué
         // Même si la transaction Solana a réussi, on ne peut pas créer le code
       }
     } catch (error) {
-      console.error("❌ Error in referral code creation:", error);
+      console.error('❌ Error in referral code creation:', error);
       setCreateError(
-        "An error occurred while creating the referral code. Please try again."
+        'An error occurred while creating the referral code. Please try again.',
       );
     } finally {
       setIsCreatingCode(false);
@@ -255,7 +256,7 @@ export function ReferralDropdown() {
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
-      console.error("Failed to copy: ", err);
+      console.error('Failed to copy: ', err);
     }
   };
 
@@ -272,7 +273,7 @@ export function ReferralDropdown() {
       //console.log("✅ Referrer set successfully, updating UI...");
 
       // Reset le form immédiatement
-      setEnteredReferrerCode("");
+      setEnteredReferrerCode('');
 
       // Marquer le succès local pour l'UI immédiate
       setLocalReferrerSuccess(true);
@@ -284,7 +285,7 @@ export function ReferralDropdown() {
       // Clear les erreurs après succès
       clearErrors();
     } else {
-      console.log("❌ Failed to set referrer");
+      console.log('❌ Failed to set referrer');
     }
   };
 
@@ -310,7 +311,7 @@ export function ReferralDropdown() {
         <span>Referral</span>
         <svg
           className={`w-4 h-4 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
+            isOpen ? 'rotate-180' : ''
           }`}
           fill="none"
           stroke="currentColor"
@@ -329,7 +330,7 @@ export function ReferralDropdown() {
       {isOpen && (
         <div
           className={`absolute top-full mt-2 w-96 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 p-4 ${
-            !connected ? "left-[-100%]" : "left-0"
+            !connected ? 'left-[-100%]' : 'left-0'
           }`}
         >
           {!connected ? (
@@ -367,15 +368,15 @@ export function ReferralDropdown() {
                             // 🔗 HARMONISÉ : Permettre lettres + chiffres uniquement
                             const alphanumericOnly = value.replace(
                               /[^A-Za-z0-9]/g,
-                              ""
+                              '',
                             );
                             setCustomReferralCode(alphanumericOnly);
                           }}
                           placeholder="YOUR-CODE"
                           className={`flex-1 bg-gray-700/50 border rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none font-mono transition-all duration-200 ${
                             customReferralCode && !isValidCustomCode()
-                              ? "border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400"
-                              : "border-gray-600 focus:border-purple-400 focus:ring-1 focus:ring-purple-400"
+                              ? 'border-red-500 focus:border-red-400 focus:ring-1 focus:ring-red-400'
+                              : 'border-gray-600 focus:border-purple-400 focus:ring-1 focus:ring-purple-400'
                           }`}
                           maxLength={20} // 🔗 HARMONISÉ : 20 caractères max
                         />
@@ -449,7 +450,7 @@ export function ReferralDropdown() {
                           onClick={copyReferralLink}
                           className="text-xs text-purple-400 hover:text-purple-300 transition-colors duration-200 cursor-pointer"
                         >
-                          {copySuccess ? "✅ Copied!" : "📋 Copy"}
+                          {copySuccess ? '✅ Copied!' : '📋 Copy'}
                         </button>
                       </div>
                       <div className="text-xs text-gray-500 mt-1 break-all">
@@ -482,7 +483,7 @@ export function ReferralDropdown() {
                       <span className="text-green-400 font-mono font-bold">
                         {userStats?.referrerCode ||
                           lastSuccessfulReferrerCode ||
-                          "Unknown Code"}
+                          'Unknown Code'}
                       </span>
                     </div>
                     <div className="text-xs text-green-400 italic">
@@ -523,7 +524,7 @@ export function ReferralDropdown() {
                           // 🔗 HARMONISÉ : Permettre lettres + chiffres uniquement
                           const alphanumericOnly = value.replace(
                             /[^A-Za-z0-9]/g,
-                            ""
+                            '',
                           );
                           setEnteredReferrerCode(alphanumericOnly);
                         }}

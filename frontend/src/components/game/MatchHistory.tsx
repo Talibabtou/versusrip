@@ -1,4 +1,4 @@
-import { useGlobalStats } from "@/redux/hooks/specialized";
+import { useGlobalStats } from '@/redux/hooks/specialized';
 
 export function MatchHistory() {
   const { recentMatches, isLoading, error } = useGlobalStats();
@@ -59,20 +59,20 @@ export function MatchHistory() {
           // Show actual history from API
           displayMatches.map((match, index) => {
             // Enhanced styling for winner dots
-            const isRed = match.winner === "red";
-            const isBlue = match.winner === "blue";
+            const isRed = match.winner === 'red';
+            const isBlue = match.winner === 'blue';
             const isCurrentMatch = !match.winner; // Match en cours = pas de winner
             const isLeftmostCurrentMatch = isCurrentMatch && index === 0; // Seule la première clignote
 
             let dotStyles =
-              "bg-gradient-to-br from-gray-400 to-gray-600 border-gray-300/50 shadow-gray-400/30";
+              'bg-gradient-to-br from-gray-400 to-gray-600 border-gray-300/50 shadow-gray-400/30';
 
             if (isRed) {
               dotStyles =
-                "bg-gradient-to-br from-red-400 to-red-600 border-red-300/50 shadow-red-400/30";
+                'bg-gradient-to-br from-red-400 to-red-600 border-red-300/50 shadow-red-400/30';
             } else if (isBlue) {
               dotStyles =
-                "bg-gradient-to-br from-blue-400 to-blue-600 border-blue-300/50 shadow-blue-400/30";
+                'bg-gradient-to-br from-blue-400 to-blue-600 border-blue-300/50 shadow-blue-400/30';
             }
 
             return (
@@ -84,15 +84,15 @@ export function MatchHistory() {
                   cursor-pointer
                   ${
                     isLeftmostCurrentMatch
-                      ? "border-green-400 shadow-green-400/50 animate-pulse"
-                      : ""
+                      ? 'border-green-400 shadow-green-400/50 animate-pulse'
+                      : ''
                   }
-                  ${!match.winner ? "opacity-100" : ""}
+                  ${!match.winner ? 'opacity-100' : ''}
                 `}
                 title={`${match.redFighter} vs ${match.blueFighter}${
                   match.winner
                     ? ` - ${match.winner.toUpperCase()} wins`
-                    : " - Current match"
+                    : ' - Current match'
                 }`}
               />
             );

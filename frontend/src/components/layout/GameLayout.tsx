@@ -1,13 +1,14 @@
-import { BettingInterface } from "@/components/game/BettingInterface";
-import { Leaderboard } from "@/components/game/Leaderboard";
-import { MatchInfo } from "@/components/game/MatchInfo";
-import { OddsDisplay } from "@/components/game/OddsDisplay";
-import { StreamPlayer } from "@/components/game/StreamPlayer";
-import { ReferralSection } from "@/components/referral/ReferralSection";
-import { BackgroundGif } from "@/components/ui/BackgroundGif";
-import { HowToPlaySection } from "@/components/ui/HowToPlaySection";
-import { useGameState } from "@/redux/hooks";
-import { useCallback, useState } from "react";
+import { useCallback, useState } from 'react';
+
+import { BettingInterface } from '@/components/game/BettingInterface';
+import { Leaderboard } from '@/components/game/Leaderboard';
+import { MatchInfo } from '@/components/game/MatchInfo';
+import { OddsDisplay } from '@/components/game/OddsDisplay';
+import { StreamPlayer } from '@/components/game/StreamPlayer';
+import { ReferralSection } from '@/components/referral/ReferralSection';
+import { BackgroundGif } from '@/components/ui/BackgroundGif';
+import { HowToPlaySection } from '@/components/ui/HowToPlaySection';
+import { useGameState } from '@/redux/hooks';
 
 export function GameLayout() {
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
@@ -26,7 +27,7 @@ export function GameLayout() {
       <div className="hidden lg:landscape:block absolute left-0 top-0 bottom-0 z-20">
         <div
           className={`h-full transition-all duration-300 ${
-            isLeaderboardExpanded ? "w-96" : "w-2"
+            isLeaderboardExpanded ? 'w-96' : 'w-2'
           }`}
         >
           <div className="h-full">
@@ -63,7 +64,7 @@ export function GameLayout() {
         <div className="h-full p-4 space-y-4 overflow-y-auto">
           <MatchInfo />
           {/* Only show BettingInterface during bet phase */}
-          {currentPhase === "bet" && <BettingInterface />}
+          {currentPhase === 'bet' && <BettingInterface />}
           <OddsDisplay />
         </div>
       </div>
@@ -78,7 +79,7 @@ export function GameLayout() {
             <div className="flex-1">
               <OddsDisplay />
             </div>
-            {currentPhase === "bet" && (
+            {currentPhase === 'bet' && (
               <div className="flex-1">
                 <BettingInterface />
               </div>

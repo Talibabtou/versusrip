@@ -1,7 +1,7 @@
-import { Connection } from "@solana/web3.js";
+import { Connection } from '@solana/web3.js';
 
 export async function getCurrentSlot(
-  connection: Connection
+  connection: Connection,
 ): Promise<number | null> {
   const maxRetries = 5;
   const baseDelay = 100;

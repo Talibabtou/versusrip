@@ -1,7 +1,8 @@
-"use client";
+'use client';
 
-import { Provider } from "react-redux";
-import { store } from "./index";
+import { Provider } from 'react-redux';
+
+import { store } from './index';
 
 interface ReduxProviderProps {
   children: React.ReactNode;

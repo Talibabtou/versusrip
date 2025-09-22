@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from 'react';
 
-const TOKEN_ADDRESS = "FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB";
+const TOKEN_ADDRESS = 'FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB';
 const SOLSCAN_URL = `https://solscan.io/token/${TOKEN_ADDRESS}`;
 const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB`;
 
@@ -18,7 +18,7 @@ export function TokenDropdown() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy: ", err);
+      console.error('Failed to copy: ', err);
     }
   };
 
@@ -33,9 +33,9 @@ export function TokenDropdown() {
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -49,7 +49,7 @@ export function TokenDropdown() {
         <span className="text-sm">$FFA</span>
         <svg
           className={`w-4 h-4 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
+            isOpen ? 'rotate-180' : ''
           }`}
           fill="none"
           stroke="currentColor"
@@ -84,10 +84,10 @@ export function TokenDropdown() {
                   onClick={copyAddress}
                   className={`w-full text-left p-4 rounded-lg transition-all duration-200 ${
                     copied
-                      ? "bg-green-600 text-white"
-                      : "bg-gray-800 hover:bg-gray-700 text-green-400"
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-800 hover:bg-gray-700 text-green-400'
                   }`}
-                  title={copied ? "Copied!" : "Click to copy address"}
+                  title={copied ? 'Copied!' : 'Click to copy address'}
                 >
                   <div className="flex items-center justify-between">
                     <code className="text-sm font-mono break-all flex-1 mr-3">

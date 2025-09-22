@@ -1,10 +1,11 @@
-import { RawBet } from "@/types";
 import {
   Connection,
   Keypair,
   PublicKey,
   VersionedTransactionResponse,
-} from "@solana/web3.js";
+} from '@solana/web3.js';
+
+import { RawBet } from '@/types';
 
 const FETCHER_CONFIG = {
   maxRetries: 3,
@@ -21,19 +22,19 @@ async function sleep(ms: number) {
 
 async function withFetcherRetry<T>(
   fn: () => Promise<T>,
-  retries = FETCHER_CONFIG.maxRetries
+  retries = FETCHER_CONFIG.maxRetries,
 ): Promise<T> {
   try {
     return await fn();
   } catch (e) {
-    if (retries > 0 && (e as any)?.message?.includes("429")) {
+    if (retries > 0 && (e as any)?.message?.includes('429')) {
       const delay = Math.min(
         FETCHER_CONFIG.baseDelay *
           Math.pow(
             FETCHER_CONFIG.backoffMultiplier,
-            FETCHER_CONFIG.maxRetries - retries
+            FETCHER_CONFIG.maxRetries - retries,
           ),
-        FETCHER_CONFIG.maxDelay
+        FETCHER_CONFIG.maxDelay,
       );
 
       await sleep(delay);
@@ -45,7 +46,7 @@ async function withFetcherRetry<T>(
 
 async function batchProcessTransactions(
   connection: Connection,
-  signatures: { signature: string; slot: number }[]
+  signatures: { signature: string; slot: number }[],
 ): Promise<(VersionedTransactionResponse | null)[]> {
   const results: (VersionedTransactionResponse | null)[] = [];
   const batchSize = FETCHER_CONFIG.batchSize;
@@ -61,11 +62,11 @@ async function batchProcessTransactions(
               maxSupportedTransactionVersion: 0,
             });
           });
-        })
+        }),
       );
 
       const processedResults = batchResults.map((result, index) => {
-        if (result.status === "fulfilled") {
+        if (result.status === 'fulfilled') {
           return result.value;
         } else {
           return null;
@@ -77,7 +78,7 @@ async function batchProcessTransactions(
       if (i + batchSize < signatures.length) {
         const adaptiveDelay = Math.min(
           FETCHER_CONFIG.batchDelay,
-          batch.length * 5
+          batch.length * 5,
         );
         await sleep(adaptiveDelay);
       }
@@ -92,7 +93,7 @@ export async function fetchTransactionsWithinBlocks(
   oracleKeypair: Keypair,
   startSlot: number,
   endSlot: number,
-  depositGateProgramId: PublicKey
+  depositGateProgramId: PublicKey,
 ): Promise<RawBet[]> {
   const oracleWallet = oracleKeypair.publicKey;
   let signatures: { signature: string; slot: number }[] = [];
@@ -117,7 +118,7 @@ export async function fetchTransactionsWithinBlocks(
     }
 
     signatures = signatures.concat(
-      fetched.map((s) => ({ signature: s.signature, slot: s.slot }))
+      fetched.map((s) => ({ signature: s.signature, slot: s.slot })),
     );
 
     before = fetched[fetched.length - 1].signature;
@@ -130,7 +131,7 @@ export async function fetchTransactionsWithinBlocks(
   }
 
   const relevantSignatures = signatures.filter(
-    (s) => s.slot >= startSlot && s.slot <= endSlot
+    (s) => s.slot >= startSlot && s.slot <= endSlot,
   );
 
   if (relevantSignatures.length === 0) {
@@ -149,23 +150,23 @@ export async function fetchTransactionsWithinBlocks(
     try {
       const message = tx.transaction.message;
       const accountKeys =
-        "getAccountKeys" in message
+        'getAccountKeys' in message
           ? message.getAccountKeys().staticAccountKeys
           : [];
       const meta = tx.meta!;
 
       const hasDepositGateCall = meta.logMessages?.some((log: string) =>
-        log.includes(`Program ${depositGateProgramId.toBase58()} invoke`)
+        log.includes(`Program ${depositGateProgramId.toBase58()} invoke`),
       );
       if (!hasDepositGateCall) continue;
 
       const hasCheckGate = meta.logMessages?.some((log: string) =>
-        log.includes("Instruction: CheckGate")
+        log.includes('Instruction: CheckGate'),
       );
       if (!hasCheckGate) continue;
 
       const oracleIndex = accountKeys.findIndex((k: PublicKey) =>
-        k.equals(oracleWallet)
+        k.equals(oracleWallet),
       );
       if (oracleIndex === -1) continue;
 
@@ -174,7 +175,7 @@ export async function fetchTransactionsWithinBlocks(
       if (!balanceIncreased) continue;
 
       const memoLog = meta.logMessages?.find((l: string) =>
-        l.includes("Memo (len")
+        l.includes('Memo (len'),
       );
 
       if (!memoLog) continue;

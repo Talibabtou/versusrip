@@ -1,6 +1,7 @@
-import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { RootState } from "../types";
-import { setPhase, updateMatch } from "./matchSlice";
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
+
+import { RootState } from '../types';
+import { setPhase, updateMatch } from './matchSlice';
 
 // Types pour les stats utilisateur
 export interface UserStats {
@@ -22,12 +23,12 @@ export interface UserStats {
     date: string;
     redFighter: string;
     blueFighter: string;
-    winner: "red" | "blue" | null;
+    winner: 'red' | 'blue' | null;
     // 🔄 Structure attendue par le composant Leaderboard
     betAmount: number;
-    betTeam: "red" | "blue";
+    betTeam: 'red' | 'blue';
     payout: number;
-    result: "win" | "loss" | "pending";
+    result: 'win' | 'loss' | 'pending';
     txIn: string | null;
     txOut: string | null;
   }>;
@@ -52,7 +53,7 @@ const initialState: UserStatsState = {
 
 // Thunk pour fetch les stats utilisateur avec cache intelligent
 export const fetchUserStats = createAsyncThunk(
-  "userStats/fetchUserStats",
+  'userStats/fetchUserStats',
   async (wallet: string, { rejectWithValue, getState }) => {
     try {
       // Vérifier si on a déjà des données récentes
@@ -68,32 +69,32 @@ export const fetchUserStats = createAsyncThunk(
 
       const response = await fetch(
         `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
         }/api/users/${wallet}/stats`,
         {
           headers: {
-            "x-user-wallet": wallet, // 🔐 Sécurité : Envoyer le wallet pour l'authentification
+            'x-user-wallet': wallet, // 🔐 Sécurité : Envoyer le wallet pour l'authentification
           },
-        }
+        },
       );
 
       const data = await response.json();
 
       if (!data.success) {
-        throw new Error(data.error || "Failed to fetch user stats");
+        throw new Error(data.error || 'Failed to fetch user stats');
       }
 
       return data.data;
     } catch (error) {
       return rejectWithValue(
-        error instanceof Error ? error.message : "Unknown error"
+        error instanceof Error ? error.message : 'Unknown error',
       );
     }
-  }
+  },
 );
 
 export const userStatsSlice = createSlice({
-  name: "userStats",
+  name: 'userStats',
   initialState,
   reducers: {
     setUserStats: (state, action: PayloadAction<UserStats>) => {
@@ -149,7 +150,7 @@ export const userStatsSlice = createSlice({
       })
       // 🆕 NOUVEAU : Listener pour les changements de phase
       .addCase(setPhase, (state, action) => {
-        if (action.payload === "bet") {
+        if (action.payload === 'bet') {
           state.lastFetched = null; // 🔥 Forcer le refetch en invalidant le cache
           state.shouldRefetch = true;
         }

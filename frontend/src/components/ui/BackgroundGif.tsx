@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
-import { useBackgroundGif } from "../../hooks/useBackgroundGif";
-import { RootState } from "../../redux";
-import { useGameState } from "../../redux/hooks";
+import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
+
+import { useBackgroundGif } from '../../hooks/useBackgroundGif';
+import { RootState } from '../../redux';
+import { useGameState } from '../../redux/hooks';
 
 interface BackgroundGifProps {
   opacity?: number;
@@ -11,7 +12,7 @@ interface BackgroundGifProps {
 
 export const BackgroundGif: React.FC<BackgroundGifProps> = ({
   opacity = 0.15,
-  className = "",
+  className = '',
 }) => {
   const { currentPhase, currentMatch } = useGameState();
   const [isHidden, setIsHidden] = useState(false);
@@ -20,14 +21,14 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
   // Determine winner side
   const winnerSide =
     currentMatch?.winnerName === currentMatch?.redFighter
-      ? "red"
+      ? 'red'
       : currentMatch?.winnerName === currentMatch?.blueFighter
-      ? "blue"
-      : null;
+        ? 'blue'
+        : null;
 
   // Get user bets for current match
   const userBets = useSelector((state: RootState) =>
-    state.userBets.userBets.filter((bet) => bet.matchId === currentMatch?.id)
+    state.userBets.userBets.filter((bet) => bet.matchId === currentMatch?.id),
   );
 
   // Determine if user has won their bets
@@ -40,14 +41,14 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
 
     // Check if user has any winning bets
     const winningBets = userBets.filter(
-      (bet) => bet.team === winnerSide && bet.status === "confirmed"
+      (bet) => bet.team === winnerSide && bet.status === 'confirmed',
     );
 
     // Has confirmed winning bets = user won
     if (winningBets.length > 0) return true;
 
     // Has confirmed bets but none won = user lost
-    const confirmedBets = userBets.filter((bet) => bet.status === "confirmed");
+    const confirmedBets = userBets.filter((bet) => bet.status === 'confirmed');
     if (confirmedBets.length > 0) return false;
 
     // Only pending bets = too early to determine
@@ -85,7 +86,7 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
             rounded-lg
           "
           style={{
-            filter: "brightness(1.1)",
+            filter: 'brightness(1.1)',
           }}
         />
 

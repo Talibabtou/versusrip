@@ -1,13 +1,14 @@
-import fetch from "node-fetch";
-import { Fighter, Match, PhaseMessage } from "./types";
+import fetch from 'node-fetch';
+
+import { Fighter, Match, PhaseMessage } from './types';
 
 export class ApiClient {
   private baseUrl: string;
   private token: string;
 
   constructor() {
-    this.baseUrl = process.env.BACKEND_API_URL || "http://localhost:3001/api";
-    this.token = process.env.SCRAPER_API_KEY || "";
+    this.baseUrl = process.env.BACKEND_API_URL || 'http://localhost:3001/api';
+    this.token = process.env.SCRAPER_API_KEY || '';
 
     console.log(`🔗 ApiClient initialized with backend: ${this.baseUrl}`);
   }
@@ -19,15 +20,15 @@ export class ApiClient {
   // Vérifier/créer fighter + retourner fighter complet
   async checkOrCreateFighter(name: string): Promise<Fighter | null> {
     try {
-      const fighter = await this.request("/fighters/check-or-create", {
-        method: "POST",
+      const fighter = await this.request('/fighters/check-or-create', {
+        method: 'POST',
         body: JSON.stringify({ name }),
       });
 
       console.log(`✅ Fighter processed: ${fighter.name} (ID: ${fighter.id})`);
       return fighter;
     } catch (error) {
-      console.error("🔥 Error checking/creating fighter:", error);
+      console.error('🔥 Error checking/creating fighter:', error);
       return null;
     }
   }
@@ -35,23 +36,23 @@ export class ApiClient {
   // Incrémenter win/lose + nb_fight
   async incrementFighterStats(
     fighterId: string,
-    isWinner: boolean
+    isWinner: boolean,
   ): Promise<Fighter | null> {
     try {
       const fighter = await this.request(
         `/fighters/${fighterId}/increment-stats`,
         {
-          method: "PUT",
+          method: 'PUT',
           body: JSON.stringify({ isWinner }),
-        }
+        },
       );
 
       console.log(
-        `✅ Fighter stats updated: ${fighter.name} - win: ${fighter.win}, lose: ${fighter.lose}, nbFight: ${fighter.nbFight}`
+        `✅ Fighter stats updated: ${fighter.name} - win: ${fighter.win}, lose: ${fighter.lose}, nbFight: ${fighter.nbFight}`,
       );
       return fighter;
     } catch (error) {
-      console.error("🔥 Error incrementing fighter stats:", error);
+      console.error('🔥 Error incrementing fighter stats:', error);
       return null;
     }
   }
@@ -63,11 +64,11 @@ export class ApiClient {
   // Créer un nouveau match
   async createMatch(
     redFighterId: string,
-    blueFighterId: string
+    blueFighterId: string,
   ): Promise<Match | null> {
     try {
-      const match = await this.request("/matches", {
-        method: "POST",
+      const match = await this.request('/matches', {
+        method: 'POST',
         body: JSON.stringify({
           redFighterId,
           blueFighterId,
@@ -75,11 +76,11 @@ export class ApiClient {
       });
 
       console.log(
-        `✅ Match created: ${match.id} - Red: ${redFighterId}, Blue: ${blueFighterId}`
+        `✅ Match created: ${match.id} - Red: ${redFighterId}, Blue: ${blueFighterId}`,
       );
       return match;
     } catch (error) {
-      console.error("🔥 Error creating match:", error);
+      console.error('🔥 Error creating match:', error);
       return null;
     }
   }
@@ -87,18 +88,18 @@ export class ApiClient {
   // Mettre à jour le winner
   async updateMatchWinner(
     matchId: string,
-    winnerId: string
+    winnerId: string,
   ): Promise<Match | null> {
     try {
       const match = await this.request(`/matches/${matchId}`, {
-        method: "PUT",
+        method: 'PUT',
         body: JSON.stringify({ winnerId }),
       });
 
       console.log(`✅ Match updated: ${match.id} - Winner: ${winnerId}`);
       return match;
     } catch (error) {
-      console.error("🔥 Error updating match winner:", error);
+      console.error('🔥 Error updating match winner:', error);
       return null;
     }
   }
@@ -110,7 +111,7 @@ export class ApiClient {
   // Gérer la phase "Bets are OPEN" complète
   async handleBetsOpen(
     redName: string,
-    blueName: string
+    blueName: string,
   ): Promise<{
     redFighter: Fighter;
     blueFighter: Fighter;
@@ -122,19 +123,19 @@ export class ApiClient {
       const blueFighter = await this.checkOrCreateFighter(blueName);
 
       if (!redFighter || !blueFighter) {
-        throw new Error("Failed to process fighters");
+        throw new Error('Failed to process fighters');
       }
 
       // 2. Créer le match
       const match = await this.createMatch(redFighter.id, blueFighter.id);
 
       if (!match) {
-        throw new Error("Failed to create match");
+        throw new Error('Failed to create match');
       }
 
       return { redFighter, blueFighter, match };
     } catch (error) {
-      console.error("🔥 Error in handleBetsOpen workflow:", error);
+      console.error('🔥 Error in handleBetsOpen workflow:', error);
       return null;
     }
   }
@@ -144,11 +145,11 @@ export class ApiClient {
     redFighter: Fighter,
     blueFighter: Fighter,
     match: Match,
-    winnerName: string
+    winnerName: string,
   ): Promise<void> {
     try {
       // Déterminer qui est le winner
-      const isRedWinner = redFighter.name.replace(/_/g, " ") === winnerName;
+      const isRedWinner = redFighter.name.replace(/_/g, ' ') === winnerName;
       const winnerFighter = isRedWinner ? redFighter : blueFighter;
       const loserFighter = isRedWinner ? blueFighter : redFighter;
 
@@ -161,7 +162,7 @@ export class ApiClient {
 
       console.log(`✅ Match end processed: ${winnerFighter.name} wins!`);
     } catch (error) {
-      console.error("🔥 Error in handleMatchEnd workflow:", error);
+      console.error('🔥 Error in handleMatchEnd workflow:', error);
     }
   }
 
@@ -171,8 +172,8 @@ export class ApiClient {
 
   async sendPhaseUpdate(message: PhaseMessage): Promise<void> {
     try {
-      const result = await this.request("/internal/events/phase", {
-        method: "POST",
+      const result = await this.request('/internal/events/phase', {
+        method: 'POST',
         body: JSON.stringify({
           phase: message.text,
           redFighter: message.redFighter,
@@ -183,9 +184,9 @@ export class ApiClient {
         }),
       });
 
-      console.log("✅ Phase update sent to backend:", result);
+      console.log('✅ Phase update sent to backend:', result);
     } catch (error) {
-      console.error("🔥 Error sending phase update to backend:", error);
+      console.error('🔥 Error sending phase update to backend:', error);
     }
   }
 
@@ -199,7 +200,7 @@ export class ApiClient {
     const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
         ...options.headers,
       },
       ...options,
@@ -207,7 +208,7 @@ export class ApiClient {
 
     if (!response.ok) {
       throw new Error(
-        `API request failed: ${response.status} ${response.statusText}`
+        `API request failed: ${response.status} ${response.statusText}`,
       );
     }
 

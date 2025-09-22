@@ -1,9 +1,4 @@
 import {
-  estimateComputeUnits,
-  getOptimalPriorityFee,
-} from "@/solana/priorityFee";
-import { ComputedBet, PayoutInstruction } from "@/types";
-import {
   ComputeBudgetProgram,
   Connection,
   Keypair,
@@ -11,7 +6,13 @@ import {
   SystemProgram,
   TransactionMessage,
   VersionedTransaction,
-} from "@solana/web3.js";
+} from '@solana/web3.js';
+
+import {
+  estimateComputeUnits,
+  getOptimalPriorityFee,
+} from '@/solana/priorityFee';
+import { ComputedBet, PayoutInstruction } from '@/types';
 
 // Batch retry configuration
 const BATCH_RETRY_CONFIG = {
@@ -19,7 +20,7 @@ const BATCH_RETRY_CONFIG = {
   baseDelay: 500,
   maxDelay: 5000,
   backoffMultiplier: 2,
-  urgencyLevels: ["medium", "high", "ultra"] as const,
+  urgencyLevels: ['medium', 'high', 'ultra'] as const,
 };
 
 async function sleep(ms: number): Promise<void> {
@@ -29,7 +30,7 @@ async function sleep(ms: number): Promise<void> {
 async function withBatchRetry<T>(
   operation: () => Promise<T>,
   operationName: string,
-  maxRetries = BATCH_RETRY_CONFIG.maxRetries
+  maxRetries = BATCH_RETRY_CONFIG.maxRetries,
 ): Promise<T> {
   let lastError: any;
 
@@ -41,20 +42,20 @@ async function withBatchRetry<T>(
 
       if (attempt === maxRetries - 1) {
         throw new Error(
-          `${operationName} failed after ${maxRetries} attempts: ${error}`
+          `${operationName} failed after ${maxRetries} attempts: ${error}`,
         );
       }
 
       const delay = Math.min(
         BATCH_RETRY_CONFIG.baseDelay *
           Math.pow(BATCH_RETRY_CONFIG.backoffMultiplier, attempt),
-        BATCH_RETRY_CONFIG.maxDelay
+        BATCH_RETRY_CONFIG.maxDelay,
       );
 
       console.log(
         `⚠️ [BATCH] ${operationName} attempt ${
           attempt + 1
-        } failed, retrying in ${delay}ms: ${error}`
+        } failed, retrying in ${delay}ms: ${error}`,
       );
       await sleep(delay);
     }
@@ -67,7 +68,7 @@ export async function processTransfers(
   connection: Connection,
   keypair: Keypair,
   instructions: PayoutInstruction[],
-  type: "refund" | "payout"
+  type: 'refund' | 'payout',
 ): Promise<Record<string, string>> {
   if (instructions.length === 0) {
     return {};
@@ -81,7 +82,7 @@ export async function processTransfers(
     const current = groupedTransfers.get(instruction.walletAddress) || 0;
     groupedTransfers.set(
       instruction.walletAddress,
-      current + instruction.numSOL
+      current + instruction.numSOL,
     );
   }
 
@@ -102,7 +103,7 @@ export async function processTransfers(
     const batchNumber = Math.floor(i / BATCH_SIZE) + 1;
 
     console.log(
-      `📦 Processing batch ${batchNumber}/${totalBatches} (${batch.length} transfers)`
+      `📦 Processing batch ${batchNumber}/${totalBatches} (${batch.length} transfers)`,
     );
 
     try {
@@ -112,17 +113,17 @@ export async function processTransfers(
             connection,
             keypair,
             batch,
-            type === "payout" ? "high" : "medium",
+            type === 'payout' ? 'high' : 'medium',
             batchNumber,
-            totalBatches
+            totalBatches,
           ),
-        `Batch ${batchNumber}`
+        `Batch ${batchNumber}`,
       );
       Object.assign(results, batchResults);
     } catch (error) {
       console.log(`❌ Batch ${batchNumber} failed after retries: ${error}`);
       for (const transfer of batch) {
-        results[transfer.to] = "FAILED";
+        results[transfer.to] = 'FAILED';
       }
     }
 
@@ -133,14 +134,14 @@ export async function processTransfers(
   }
 
   const successCount = Object.values(results).filter(
-    (sig) => sig !== "FAILED"
+    (sig) => sig !== 'FAILED',
   ).length;
   const failCount = Object.values(results).filter(
-    (sig) => sig === "FAILED"
+    (sig) => sig === 'FAILED',
   ).length;
 
   console.log(
-    `✅ Transfer processing complete: ${successCount} successful, ${failCount} failed`
+    `✅ Transfer processing complete: ${successCount} successful, ${failCount} failed`,
   );
 
   return results;
@@ -150,12 +151,12 @@ async function processTransferBatch(
   connection: Connection,
   keypair: Keypair,
   transfers: { to: string; amount: number }[],
-  urgency: "low" | "medium" | "high" | "ultra",
+  urgency: 'low' | 'medium' | 'high' | 'ultra',
   batchNumber: number,
-  totalBatches: number
+  totalBatches: number,
 ): Promise<Record<string, string>> {
   const { blockhash, lastValidBlockHeight } =
-    await connection.getLatestBlockhash("confirmed");
+    await connection.getLatestBlockhash('confirmed');
 
   // Build transfer instructions
   const transferInstructions = transfers.map((transfer) =>
@@ -163,23 +164,23 @@ async function processTransferBatch(
       fromPubkey: keypair.publicKey,
       toPubkey: new PublicKey(transfer.to),
       lamports: Math.floor(transfer.amount * 1e9),
-    })
+    }),
   );
 
   // Get optimal settings with simulation
   const priorityFee = await getOptimalPriorityFee(
     connection,
-    "payout",
-    urgency
+    'payout',
+    urgency,
   );
   const computeUnits = await estimateComputeUnits(
     connection,
     transferInstructions,
-    transfers.length * 2_000 + 15_000
+    transfers.length * 2_000 + 15_000,
   );
 
   console.log(
-    `🔧 [BATCH ${batchNumber}] ${transfers.length} transfers, ${computeUnits} units, ${priorityFee} microLamports`
+    `🔧 [BATCH ${batchNumber}] ${transfers.length} transfers, ${computeUnits} units, ${priorityFee} microLamports`,
   );
 
   // Build transaction
@@ -201,7 +202,7 @@ async function processTransferBatch(
   // Send and confirm
   const signature = await connection.sendTransaction(transaction, {
     maxRetries: 3,
-    preflightCommitment: "processed",
+    preflightCommitment: 'processed',
     skipPreflight: false,
   });
 
@@ -215,7 +216,7 @@ async function processTransferBatch(
 
   if (confirmation.value.err) {
     throw new Error(
-      `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
+      `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
     );
   }
 
@@ -232,13 +233,13 @@ async function processTransferBatch(
 export function parsePayouts(
   bets: ComputedBet[],
   houseWallet: string,
-  priorityFeeLamports = 0
+  priorityFeeLamports = 0,
 ): PayoutInstruction[] {
   const instructions: PayoutInstruction[] = [];
 
   const totalHouseFees = bets.reduce(
     (sum, bet) => sum + (bet.house_fee || 0),
-    0
+    0,
   );
 
   if (totalHouseFees > 0) {

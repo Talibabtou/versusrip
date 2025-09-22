@@ -1,6 +1,6 @@
-import { Keypair } from "@solana/web3.js";
-import fs from "fs";
-import path from "path";
+import { Keypair } from '@solana/web3.js';
+import fs from 'fs';
+import path from 'path';
 
 export function loadKeypairFromEnv(): Keypair {
   // Try to load from environment variable first (Railway)
@@ -19,7 +19,7 @@ export function loadKeypairFromEnv(): Keypair {
   const walletPath = process.env.ORACLE_WALLET_PATH;
   if (!walletPath) {
     throw new Error(
-      "Neither DEPOSIT_GATE_JSON nor ORACLE_WALLET_PATH is set. Provide either the JSON array or the path to your wallet keypair file."
+      'Neither DEPOSIT_GATE_JSON nor ORACLE_WALLET_PATH is set. Provide either the JSON array or the path to your wallet keypair file.',
     );
   }
 
@@ -29,7 +29,7 @@ export function loadKeypairFromEnv(): Keypair {
       throw new Error(`Wallet file not found at: ${fullPath}`);
     }
 
-    const keyData = fs.readFileSync(fullPath, "utf-8");
+    const keyData = fs.readFileSync(fullPath, 'utf-8');
     const keyJson = JSON.parse(keyData);
     const secret = Uint8Array.from(keyJson);
     return Keypair.fromSecretKey(secret);

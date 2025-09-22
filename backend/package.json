@@ -1,5 +1,5 @@
 {
-  "name": "Versus-backend",
+  "name": "versus-backend",
   "version": "1.0.0",
   "description": "Versus Backend API with SSE support",
   "main": "dist/index.js",

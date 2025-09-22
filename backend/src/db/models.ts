@@ -17,24 +17,24 @@ export type Numeric = number; // Pour numeric(12,6)
 // ============================================
 
 export enum BetTeam {
-  RED = "red",
-  BLUE = "blue",
+  RED = 'red',
+  BLUE = 'blue',
 }
 
 export enum AchievementCheckType {
-  USER_FIELD = "user_field",
-  BET_WINS = "bet_wins",
-  BET_LOSSES = "bet_losses",
-  REFERRAL_COUNT = "referral_count",
-  WIN_STREAK = "win_streak",
-  SPECIAL = "special",
+  USER_FIELD = 'user_field',
+  BET_WINS = 'bet_wins',
+  BET_LOSSES = 'bet_losses',
+  REFERRAL_COUNT = 'referral_count',
+  WIN_STREAK = 'win_streak',
+  SPECIAL = 'special',
 }
 
 export enum AchievementOperator {
-  GREATER_EQUAL = ">=",
-  GREATER = ">",
-  EQUAL = "=",
-  IS_NOT_NULL = "IS NOT NULL",
+  GREATER_EQUAL = '>=',
+  GREATER = '>',
+  EQUAL = '=',
+  IS_NOT_NULL = 'IS NOT NULL',
 }
 
 // ============================================
@@ -203,20 +203,20 @@ export interface UserAchievementWithRelations extends UserAchievement {
 // 📝 TYPES POUR CRÉATION/MISE À JOUR
 // ============================================
 
-export type CreateUser = Omit<User, "id" | "createdAt" | "lastLogin">;
-export type UpdateUser = Partial<Omit<User, "id" | "createdAt">>;
+export type CreateUser = Omit<User, 'id' | 'createdAt' | 'lastLogin'>;
+export type UpdateUser = Partial<Omit<User, 'id' | 'createdAt'>>;
 
-export type CreateFighter = Omit<Fighter, "id" | "createdAt">;
-export type UpdateFighter = Partial<Omit<Fighter, "id" | "createdAt">>;
+export type CreateFighter = Omit<Fighter, 'id' | 'createdAt'>;
+export type UpdateFighter = Partial<Omit<Fighter, 'id' | 'createdAt'>>;
 
-export type CreateMatch = Omit<Match, "id" | "createdAt">;
-export type UpdateMatch = Partial<Omit<Match, "id" | "createdAt">>;
+export type CreateMatch = Omit<Match, 'id' | 'createdAt'>;
+export type UpdateMatch = Partial<Omit<Match, 'id' | 'createdAt'>>;
 
-export type CreateBet = Omit<Bet, "id" | "createdAt">;
-export type UpdateBet = Partial<Omit<Bet, "id" | "createdAt">>;
+export type CreateBet = Omit<Bet, 'id' | 'createdAt'>;
+export type UpdateBet = Partial<Omit<Bet, 'id' | 'createdAt'>>;
 
-export type CreateAchievement = Omit<Achievement, "id" | "createdAt">;
-export type UpdateAchievement = Partial<Omit<Achievement, "id" | "createdAt">>;
+export type CreateAchievement = Omit<Achievement, 'id' | 'createdAt'>;
+export type UpdateAchievement = Partial<Omit<Achievement, 'id' | 'createdAt'>>;
 
-export type CreateUserAchievement = Omit<UserAchievement, "createdAt">;
-export type UpdateUserAchievement = Partial<Omit<UserAchievement, "createdAt">>;
+export type CreateUserAchievement = Omit<UserAchievement, 'createdAt'>;
+export type UpdateUserAchievement = Partial<Omit<UserAchievement, 'createdAt'>>;

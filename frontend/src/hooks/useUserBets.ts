@@ -1,16 +1,18 @@
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+// ❌ SUPPRIMÉ : import { useUserData } from './useUserData';
+import { RootState } from '@/redux';
+import { useGameState } from '@/redux/hooks';
 import {
   selectUserBets,
   setError,
   setUserBets,
   setUserBetsLoading,
-} from "@/redux/slices/userBetsSlice";
-import { useCallback, useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-// ❌ SUPPRIMÉ : import { useUserData } from './useUserData';
-import { RootState } from "@/redux";
-import { useGameState } from "@/redux/hooks";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useAutoFetchRateLimit } from "./useRateLimit";
+} from '@/redux/slices/userBetsSlice';
+
+import { useAutoFetchRateLimit } from './useRateLimit';
 
 export function useUserBets() {
   const dispatch = useDispatch();
@@ -21,7 +23,7 @@ export function useUserBets() {
 
   // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
 
   const { currentMatch } = useGameState();
@@ -42,13 +44,13 @@ export function useUserBets() {
 
       // 🔐 Vérifier que le wallet est connecté
       if (!publicKey) {
-        console.log("🔐 Wallet not connected, skipping user bets fetch...");
+        console.log('🔐 Wallet not connected, skipping user bets fetch...');
         return;
       }
 
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
-        console.log("🔒 Rate limit reached for user bets fetch, skipping...");
+        console.log('🔒 Rate limit reached for user bets fetch, skipping...');
         return;
       }
 
@@ -58,7 +60,7 @@ export function useUserBets() {
 
         // 🔄 NOUVEAU : Construire l'URL avec ou sans matchId
         let url = `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
         }/api/user-bets/${userId}`;
         if (currentMatch?.id) {
           url += `?matchId=${currentMatch.id}`;
@@ -67,7 +69,7 @@ export function useUserBets() {
 
         const response = await fetch(url, {
           headers: {
-            "x-user-wallet": publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet connecté
+            'x-user-wallet': publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet connecté
           },
         });
         if (!response.ok) {
@@ -83,7 +85,7 @@ export function useUserBets() {
             matchId: item.bet.matchId,
             amount: parseFloat(item.bet.volume),
             team: item.bet.team,
-            status: item.bet.txIn ? "confirmed" : "pending",
+            status: item.bet.txIn ? 'confirmed' : 'pending',
             txIn: item.bet.txIn || undefined,
             txOut: item.bet.txOut || undefined,
             invalidMatch: item.bet.invalidMatch || false, // 🆕 AJOUT : Récupérer invalidMatch depuis l'API
@@ -96,22 +98,24 @@ export function useUserBets() {
           }); */
           dispatch(setUserBets(transformedBets));
         } else {
-          console.error("❌ Failed to fetch user bets:", result.error);
-          dispatch(setError(result.error || "Failed to fetch user bets"));
+          console.error('❌ Failed to fetch user bets:', result.error);
+          dispatch(setError(result.error || 'Failed to fetch user bets'));
         }
       } catch (error) {
-        console.error("❌ Error fetching user bets:", error);
+        console.error('❌ Error fetching user bets:', error);
         dispatch(
           setError(
-            error instanceof Error ? error.message : "Failed to fetch user bets"
-          )
+            error instanceof Error
+              ? error.message
+              : 'Failed to fetch user bets',
+          ),
         );
       } finally {
         dispatch(setUserBetsLoading(false));
         setIsFetching(false); // 🛡️ Réactiver les fetch après completion
       }
     },
-    [dispatch, currentMatch?.id, isFetching, publicKey, isAutoFetchAllowed]
+    [dispatch, currentMatch?.id, isFetching, publicKey, isAutoFetchAllowed],
   ); // ✅ Dépendances stabilisées
 
   // Effect pour initialiser les bets
@@ -128,13 +132,13 @@ export function useUserBets() {
     if (currentMatch?.id && userBets.length > 0) {
       // Vérifier si on a des bets d'un autre match
       const betsFromOtherMatches = userBets.filter(
-        (bet) => bet.matchId !== currentMatch.id
+        (bet) => bet.matchId !== currentMatch.id,
       );
 
       if (betsFromOtherMatches.length > 0) {
         // Garder seulement les bets du match actuel
         const currentMatchBets = userBets.filter(
-          (bet) => bet.matchId === currentMatch.id
+          (bet) => bet.matchId === currentMatch.id,
         );
         dispatch(setUserBets(currentMatchBets));
       }

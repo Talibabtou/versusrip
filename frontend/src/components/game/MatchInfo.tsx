@@ -1,4 +1,4 @@
-import { useGameState } from "@/redux/hooks";
+import { useGameState } from '@/redux/hooks';
 
 export function MatchInfo() {
   const { currentPhase, currentMatch, isConnected, connectedUsers } =
@@ -16,39 +16,39 @@ export function MatchInfo() {
           <div className="flex items-center justify-center gap-2">
             <div
               className={`w-2 h-2 rounded-full ${
-                currentPhase === "bet"
-                  ? "bg-green-400"
-                  : currentPhase === "match"
-                  ? "bg-yellow-400"
-                  : currentPhase === "reward"
-                  ? "bg-blue-400"
-                  : currentPhase === null
-                  ? "bg-orange-400"
-                  : "bg-gray-400"
+                currentPhase === 'bet'
+                  ? 'bg-green-400'
+                  : currentPhase === 'match'
+                    ? 'bg-yellow-400'
+                    : currentPhase === 'reward'
+                      ? 'bg-blue-400'
+                      : currentPhase === null
+                        ? 'bg-orange-400'
+                        : 'bg-gray-400'
               }`}
             ></div>
             <span
               className={`text-sm font-semibold ${
-                currentPhase === "bet"
-                  ? "text-green-400"
-                  : currentPhase === "match"
-                  ? "text-yellow-400"
-                  : currentPhase === "reward"
-                  ? "text-blue-400"
-                  : currentPhase === null
-                  ? "text-orange-400"
-                  : "text-gray-400"
+                currentPhase === 'bet'
+                  ? 'text-green-400'
+                  : currentPhase === 'match'
+                    ? 'text-yellow-400'
+                    : currentPhase === 'reward'
+                      ? 'text-blue-400'
+                      : currentPhase === null
+                        ? 'text-orange-400'
+                        : 'text-gray-400'
               }`}
             >
-              {currentPhase === "bet"
-                ? "BETTING OPEN"
-                : currentPhase === "match"
-                ? "FIGHTING"
-                : currentPhase === "reward"
-                ? "PAYOUTS"
-                : currentPhase === null
-                ? "🔄 LOADING..."
-                : "⏸️ WAITING"}
+              {currentPhase === 'bet'
+                ? 'BETTING OPEN'
+                : currentPhase === 'match'
+                  ? 'FIGHTING'
+                  : currentPhase === 'reward'
+                    ? 'PAYOUTS'
+                    : currentPhase === null
+                      ? '🔄 LOADING...'
+                      : '⏸️ WAITING'}
             </span>
           </div>
 
@@ -64,7 +64,7 @@ export function MatchInfo() {
 
               {/* Tooltip */}
               <div className="absolute bottom-full right-0 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
-                {connectedUsers} {connectedUsers === 1 ? "user" : "users"}{" "}
+                {connectedUsers} {connectedUsers === 1 ? 'user' : 'users'}{' '}
                 connected
                 {/* Tooltip arrow */}
                 <div className="absolute top-full right-2 w-0 h-0 border-l-2 border-r-2 border-t-2 border-l-transparent border-r-transparent border-t-gray-900"></div>
@@ -84,23 +84,23 @@ export function MatchInfo() {
           <div className="text-center">
             <div
               className={`text-sm font-semibold ${
-                currentMatch?.matchType?.toLowerCase() === "matchmaking"
-                  ? "text-green-400"
-                  : currentMatch?.matchType?.toLowerCase() === "exhibition"
-                  ? "text-purple-400"
-                  : currentMatch?.matchType?.toLowerCase() === "tournament"
-                  ? "text-yellow-400"
-                  : "text-gray-400"
+                currentMatch?.matchType?.toLowerCase() === 'matchmaking'
+                  ? 'text-green-400'
+                  : currentMatch?.matchType?.toLowerCase() === 'exhibition'
+                    ? 'text-purple-400'
+                    : currentMatch?.matchType?.toLowerCase() === 'tournament'
+                      ? 'text-yellow-400'
+                      : 'text-gray-400'
               }`}
             >
               {currentMatch?.matchType
                 ? currentMatch.matchType.toUpperCase()
-                : "UNKNOWN"}
+                : 'UNKNOWN'}
             </div>
             <div className="text-xs text-gray-400">
               {currentMatch?.tier
                 ? `${currentMatch.tier} Tier`
-                : "Unknown Tier"}
+                : 'Unknown Tier'}
             </div>
           </div>
 
@@ -108,43 +108,43 @@ export function MatchInfo() {
           <div className="flex justify-between items-center">
             <div className="text-center flex-1">
               <div className="text-base font-semibold text-red-400">
-                {(currentMatch?.redFighter || "Red Fighter").length > 12
-                  ? (currentMatch?.redFighter || "Red Fighter").substring(
+                {(currentMatch?.redFighter || 'Red Fighter').length > 12
+                  ? (currentMatch?.redFighter || 'Red Fighter').substring(
                       0,
-                      12
-                    ) + "..."
-                  : currentMatch?.redFighter || "Red Fighter"}
+                      12,
+                    ) + '...'
+                  : currentMatch?.redFighter || 'Red Fighter'}
               </div>
             </div>
             <div className="text-xl font-bold text-gray-400 px-4">VS</div>
             <div className="text-center flex-1">
               <div className="text-base font-semibold text-blue-400">
-                {(currentMatch?.blueFighter || "Blue Fighter").length > 12
-                  ? (currentMatch?.blueFighter || "Blue Fighter").substring(
+                {(currentMatch?.blueFighter || 'Blue Fighter').length > 12
+                  ? (currentMatch?.blueFighter || 'Blue Fighter').substring(
                       0,
-                      12
-                    ) + "..."
-                  : currentMatch?.blueFighter || "Blue Fighter"}
+                      12,
+                    ) + '...'
+                  : currentMatch?.blueFighter || 'Blue Fighter'}
               </div>
             </div>
           </div>
           {currentMatch?.winnerName && (
             <div
               className={`text-center mt-3 p-2 rounded ${
-                currentMatch.winnerName === "REFUND"
-                  ? "bg-orange-900/30"
-                  : "bg-green-900/30"
+                currentMatch.winnerName === 'REFUND'
+                  ? 'bg-orange-900/30'
+                  : 'bg-green-900/30'
               }`}
             >
               <span
                 className={`font-semibold text-sm ${
-                  currentMatch.winnerName === "REFUND"
-                    ? "text-orange-400"
-                    : "text-green-400"
+                  currentMatch.winnerName === 'REFUND'
+                    ? 'text-orange-400'
+                    : 'text-green-400'
                 }`}
               >
-                {currentMatch.winnerName === "REFUND"
-                  ? "⚠️ Match Cancelled - Refunds Processing"
+                {currentMatch.winnerName === 'REFUND'
+                  ? '⚠️ Match Cancelled - Refunds Processing'
                   : `🏆 Winner: ${currentMatch.winnerName}`}
               </span>
             </div>

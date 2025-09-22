@@ -1,8 +1,9 @@
-import { eq, sql } from "drizzle-orm";
-import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { db } from "../config/database";
-import { bets, matches, users } from "../db/schema";
-import { userStatsCache } from "../services/cacheService";
+import { eq, sql } from 'drizzle-orm';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+import { db } from '../config/database';
+import { bets, matches, users } from '../db/schema';
+import { userStatsCache } from '../services/cacheService';
 
 // Types pour les stats utilisateur
 interface UserStatsResponse {
@@ -26,11 +27,11 @@ interface UserStatsResponse {
       date: string;
       redFighter: string;
       blueFighter: string;
-      winner: "red" | "blue" | null;
+      winner: 'red' | 'blue' | null;
       betAmount: number;
-      betTeam: "red" | "blue";
+      betTeam: 'red' | 'blue';
       payout: number;
-      result: "win" | "loss" | "pending";
+      result: 'win' | 'loss' | 'pending';
       txIn: string | null;
       txOut: string | null;
     }>;
@@ -42,17 +43,17 @@ interface UserStatsResponse {
 // Route pour récupérer les stats d'un utilisateur
 async function getUserStats(
   request: FastifyRequest<{ Params: { wallet: string } }>,
-  reply: FastifyReply
+  reply: FastifyReply,
 ): Promise<UserStatsResponse> {
   try {
     const { wallet } = request.params;
 
-    const requestWallet = request.headers["x-user-wallet"] as string;
+    const requestWallet = request.headers['x-user-wallet'] as string;
     if (!requestWallet) {
       return {
         success: false,
         data: null,
-        error: "Missing wallet header. Please connect your wallet.",
+        error: 'Missing wallet header. Please connect your wallet.',
       };
     }
 
@@ -60,7 +61,7 @@ async function getUserStats(
       return {
         success: false,
         data: null,
-        error: "Unauthorized. You can only view your own stats.",
+        error: 'Unauthorized. You can only view your own stats.',
       };
     }
 
@@ -90,17 +91,17 @@ async function getUserStats(
     if (userResult.length === 0) {
       // Create user if doesn't exist
       console.log(`🆕 Creating new user for wallet: ${wallet}`);
-      
+
       try {
         const [newUser] = await db
           .insert(users)
           .values({
             wallet: wallet,
             nbBet: 0,
-            totalVolume: "0",
-            totalPayout: "0", 
-            totalGain: "0",
-            referralGain: "0",
+            totalVolume: '0',
+            totalPayout: '0',
+            totalGain: '0',
+            referralGain: '0',
             refCount: 0,
           })
           .returning({
@@ -133,18 +134,18 @@ async function getUserStats(
         };
 
         userStatsCache.set(wallet, result);
-        
+
         return {
           success: true,
           data: result,
           cached: false,
         };
       } catch (error) {
-        console.error("❌ Error creating new user:", error);
+        console.error('❌ Error creating new user:', error);
         return {
           success: false,
           data: null,
-          error: "Failed to create user",
+          error: 'Failed to create user',
         };
       }
     }
@@ -153,7 +154,7 @@ async function getUserStats(
 
     try {
       const { achievementService } = await import(
-        "../services/achievementService"
+        '../services/achievementService'
       );
       const userIdResult = await db
         .select({ id: users.id })
@@ -167,8 +168,8 @@ async function getUserStats(
       }
     } catch (error) {
       console.error(
-        "❌ Error checking achievements during initial load:",
-        error
+        '❌ Error checking achievements during initial load:',
+        error,
       );
       // Don't crash the route if achievements fail
     }
@@ -192,12 +193,12 @@ async function getUserStats(
       })
       .from(bets)
       .where(
-        sql`${bets.userId} = (SELECT id FROM users WHERE wallet = ${wallet}) AND ${bets.payout} > ${bets.volume}`
+        sql`${bets.userId} = (SELECT id FROM users WHERE wallet = ${wallet}) AND ${bets.payout} > ${bets.volume}`,
       );
 
     const winningBets = winningBetsResult[0]?.count || 0;
-    const totalVolume = parseFloat(user.totalVolume?.toString() || "0");
-    const totalGain = parseFloat(user.totalGain?.toString() || "0");
+    const totalVolume = parseFloat(user.totalVolume?.toString() || '0');
+    const totalGain = parseFloat(user.totalGain?.toString() || '0');
     const nbBets = user.nbBet || 0;
     const winPercentage = nbBets > 0 ? (winningBets / nbBets) * 100 : 0;
     const totalPnL = totalGain - totalVolume;
@@ -239,24 +240,24 @@ async function getUserStats(
       recentMatchesData.forEach((matchData) => {
         const matchEntry = {
           matchId: matchData.matchId,
-          date: matchData.date?.toISOString().split("T")[0] || "",
+          date: matchData.date?.toISOString().split('T')[0] || '',
           redFighter: matchData.redFighter,
           blueFighter: matchData.blueFighter,
           winner: matchData.winnerId
             ? matchData.winnerId === matchData.redFighterId
-              ? "red"
-              : "blue"
+              ? 'red'
+              : 'blue'
             : null,
-          betAmount: parseFloat(matchData.betAmount?.toString() || "0"),
+          betAmount: parseFloat(matchData.betAmount?.toString() || '0'),
           betTeam: matchData.betTeam,
-          payout: parseFloat(matchData.payout?.toString() || "0"),
+          payout: parseFloat(matchData.payout?.toString() || '0'),
           result:
             matchData.payout && parseFloat(matchData.payout.toString()) > 0
-              ? "win"
+              ? 'win'
               : matchData.payout &&
-                parseFloat(matchData.payout.toString()) === 0
-              ? "loss"
-              : "pending",
+                  parseFloat(matchData.payout.toString()) === 0
+                ? 'loss'
+                : 'pending',
           txIn: matchData.txIn,
           txOut: matchData.txOut,
           invalidMatch: matchData.invalidMatch || false, // 🆕 AJOUT : Pour détecter les refunds
@@ -279,7 +280,7 @@ async function getUserStats(
       referrerId: user.referrerId,
       referrerCode: referrerCode, // Nouveau champ : le refCode du parrain
       refCount: user.refCount || 0,
-      referralGain: parseFloat(user.referralGain?.toString() || "0"),
+      referralGain: parseFloat(user.referralGain?.toString() || '0'),
       recentMatches,
     };
 
@@ -292,11 +293,11 @@ async function getUserStats(
       cached: false,
     };
   } catch (error) {
-    console.error("❌ Error fetching user stats:", error);
+    console.error('❌ Error fetching user stats:', error);
     return {
       success: false,
       data: null,
-      error: "Internal server error",
+      error: 'Internal server error',
     };
   }
 }
@@ -304,7 +305,7 @@ async function getUserStats(
 // Enregistrer les routes
 export async function usersRoutes(fastify: FastifyInstance) {
   // Stats personnelles de l'utilisateur
-  fastify.get("/users/:wallet/stats", getUserStats);
+  fastify.get('/users/:wallet/stats', getUserStats);
 
   // 🗑️ ROUTE DEBUG SUPPRIMÉE : Trop sensible pour la production
 }

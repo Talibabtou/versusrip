@@ -1,4 +1,3 @@
-import { createConsoleLogger } from "@/utils/logger";
 import {
   ComputeBudgetProgram,
   Connection,
@@ -6,7 +5,9 @@ import {
   TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
-} from "@solana/web3.js";
+} from '@solana/web3.js';
+
+import { createConsoleLogger } from '@/utils/logger';
 
 const logger = createConsoleLogger();
 
@@ -27,30 +28,30 @@ interface QuickNodePriorityFees {
 
 // Priority levels mapping
 const PRIORITY_LEVELS = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-  ultra: "extreme",
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  ultra: 'extreme',
 } as const;
 
 export async function getQuickNodePriorityFees(
   connection: Connection,
-  programId?: string
+  programId?: string,
 ): Promise<QuickNodePriorityFees | null> {
   try {
     const rpcUrl = (connection as any)._rpcEndpoint;
 
-    if (!rpcUrl || !rpcUrl.includes("quiknode")) {
+    if (!rpcUrl || !rpcUrl.includes('quiknode')) {
       return null;
     }
 
     const response = await fetch(rpcUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        jsonrpc: "2.0",
+        jsonrpc: '2.0',
         id: 1,
-        method: "qn_estimatePriorityFees",
+        method: 'qn_estimatePriorityFees',
         params: {
           last_n_blocks: 100,
           account: programId,
@@ -77,8 +78,8 @@ export async function getQuickNodePriorityFees(
 
 export async function getOptimalPriorityFee(
   connection: Connection,
-  type: "gate" | "payout",
-  urgency: "low" | "medium" | "high" | "ultra" = "medium"
+  type: 'gate' | 'payout',
+  urgency: 'low' | 'medium' | 'high' | 'ultra' = 'medium',
 ): Promise<number> {
   try {
     const fees = await getQuickNodePriorityFees(connection);
@@ -91,7 +92,7 @@ export async function getOptimalPriorityFee(
       };
       const fallbackFee = fallbacks[type][urgency];
       await logger.warn(
-        `⚠️ [PRIORITY] Using fallback fee: ${fallbackFee} microLamports`
+        `⚠️ [PRIORITY] Using fallback fee: ${fallbackFee} microLamports`,
       );
       return fallbackFee;
     }
@@ -99,14 +100,14 @@ export async function getOptimalPriorityFee(
     const selectedFee = fees.per_compute_unit[PRIORITY_LEVELS[urgency]];
 
     await logger.info(
-      `🔧 [PRIORITY] ${type} ${urgency}: ${selectedFee} microLamports (slot: ${fees.context.slot})`
+      `🔧 [PRIORITY] ${type} ${urgency}: ${selectedFee} microLamports (slot: ${fees.context.slot})`,
     );
 
     return selectedFee;
   } catch (error) {
     await logger.error(`❌ [PRIORITY] Failed to get priority fee: ${error}`);
     // Emergency fallback
-    return type === "gate" ? 50_000 : 100_000;
+    return type === 'gate' ? 50_000 : 100_000;
   }
 }
 
@@ -114,10 +115,10 @@ export async function getOptimalPriorityFee(
 export async function estimateComputeUnits(
   connection: Connection,
   instructions: TransactionInstruction[],
-  fallbackUnits: number = 200_000
+  fallbackUnits: number = 200_000,
 ): Promise<number> {
   try {
-    const { blockhash } = await connection.getLatestBlockhash("confirmed");
+    const { blockhash } = await connection.getLatestBlockhash('confirmed');
 
     // Create a test transaction for simulation
     const testInstructions = [
@@ -127,7 +128,7 @@ export async function estimateComputeUnits(
     ];
 
     const message = new TransactionMessage({
-      payerKey: new PublicKey("CUGCP8gmfmY9wk99JHVyY8HBusub5EhDFxib8G6qxku"),
+      payerKey: new PublicKey('CUGCP8gmfmY9wk99JHVyY8HBusub5EhDFxib8G6qxku'),
       recentBlockhash: blockhash,
       instructions: testInstructions,
     }).compileToV0Message();
@@ -143,8 +144,8 @@ export async function estimateComputeUnits(
     if (simulation.value.err) {
       await logger.warn(
         `⚠️ [COMPUTE] Simulation failed: ${JSON.stringify(
-          simulation.value.err
-        )}`
+          simulation.value.err,
+        )}`,
       );
       return fallbackUnits;
     }
@@ -153,7 +154,7 @@ export async function estimateComputeUnits(
     const optimalUnits = Math.ceil(estimatedUnits * 1.1); // Add 10% buffer
 
     await logger.info(
-      `🔧 [COMPUTE] Simulated transaction: ${optimalUnits} compute units`
+      `🔧 [COMPUTE] Simulated transaction: ${optimalUnits} compute units`,
     );
 
     return Math.min(optimalUnits, 1_400_000); // Cap at Solana limit

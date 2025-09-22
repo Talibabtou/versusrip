@@ -1,9 +1,9 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* 🎨 FONTE CUSTOM IMPORTÉE - KA1 */
 @font-face {
-  font-family: "Ka1Font";
-  src: url("/fonts/ka1.ttf") format("truetype");
+  font-family: 'Ka1Font';
+  src: url('/fonts/ka1.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap; /* Optimisation du chargement */
@@ -12,7 +12,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --font-custom: "Ka1Font", Arial, sans-serif; /* Variable CSS pour la fonte KA1 */
+  --font-custom:
+    'Ka1Font', Arial, sans-serif; /* Variable CSS pour la fonte KA1 */
 }
 
 /* @theme inline {

@@ -1,15 +1,16 @@
 import {
-  estimateComputeUnits,
-  getOptimalPriorityFee,
-} from "@/solana/priorityFee";
-import {
   ComputeBudgetProgram,
   Connection,
   PublicKey,
   TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
-} from "@solana/web3.js";
+} from '@solana/web3.js';
+
+import {
+  estimateComputeUnits,
+  getOptimalPriorityFee,
+} from '@/solana/priorityFee';
 
 const INSTRUCTION_DISCRIMINATORS = {
   set_gate: [160, 18, 221, 241, 119, 196, 121, 6],
@@ -22,7 +23,7 @@ const GATE_RETRY_CONFIG = {
   baseDelay: 100,
   maxDelay: 1000,
   backoffMultiplier: 2,
-  urgencyLevels: ["medium", "high", "ultra"] as const,
+  urgencyLevels: ['medium', 'high', 'ultra'] as const,
 };
 
 async function sleep(ms: number): Promise<void> {
@@ -32,7 +33,7 @@ async function sleep(ms: number): Promise<void> {
 async function withGateRetry<T>(
   operation: (attempt: number) => Promise<T>,
   operationName: string,
-  maxRetries = GATE_RETRY_CONFIG.maxRetries
+  maxRetries = GATE_RETRY_CONFIG.maxRetries,
 ): Promise<T> {
   let lastError: any;
 
@@ -44,20 +45,20 @@ async function withGateRetry<T>(
 
       if (attempt === maxRetries - 1) {
         throw new Error(
-          `${operationName} failed after ${maxRetries} attempts: ${error}`
+          `${operationName} failed after ${maxRetries} attempts: ${error}`,
         );
       }
 
       const delay = Math.min(
         GATE_RETRY_CONFIG.baseDelay *
           Math.pow(GATE_RETRY_CONFIG.backoffMultiplier, attempt),
-        GATE_RETRY_CONFIG.maxDelay
+        GATE_RETRY_CONFIG.maxDelay,
       );
 
       console.log(
         `⚠️ [GATE] ${operationName} attempt ${
           attempt + 1
-        } failed, retrying in ${delay}ms: ${error}`
+        } failed, retrying in ${delay}ms: ${error}`,
       );
       await sleep(delay);
     }
@@ -72,32 +73,32 @@ export async function setGateState(
   oraclePubkey: PublicKey,
   signers: any[],
   open: boolean,
-  priorityOverride?: number
+  priorityOverride?: number,
 ): Promise<string> {
-  const operationName = open ? "open gate" : "close gate";
+  const operationName = open ? 'open gate' : 'close gate';
 
   return withGateRetry(async (attempt) => {
     // Receive attempt parameter
     const [gatePDA] = PublicKey.findProgramAddressSync(
-      [Buffer.from("deposit_gate")],
-      programId
+      [Buffer.from('deposit_gate')],
+      programId,
     );
 
     // Validate gate account
     const gateAccount = await connection.getAccountInfo(gatePDA);
     if (!gateAccount) {
-      throw new Error("Gate account not found");
+      throw new Error('Gate account not found');
     }
 
     // Validate oracle authorization
     const oracleOffset = 9;
     const authorizedOracle = new PublicKey(
-      gateAccount.data.subarray(oracleOffset, oracleOffset + 32)
+      gateAccount.data.subarray(oracleOffset, oracleOffset + 32),
     );
 
     if (!authorizedOracle.equals(oraclePubkey)) {
       throw new Error(
-        `Oracle not authorized. Expected: ${authorizedOracle.toBase58()}, Got: ${oraclePubkey.toBase58()}`
+        `Oracle not authorized. Expected: ${authorizedOracle.toBase58()}, Got: ${oraclePubkey.toBase58()}`,
       );
     }
 
@@ -118,7 +119,7 @@ export async function setGateState(
 
     // Get optimal settings with simulation
     const { blockhash, lastValidBlockHeight } =
-      await connection.getLatestBlockhash("confirmed");
+      await connection.getLatestBlockhash('confirmed');
 
     // Use escalating urgency for retries
     const urgency =
@@ -127,12 +128,12 @@ export async function setGateState(
       ];
     const priorityFee =
       priorityOverride ||
-      (await getOptimalPriorityFee(connection, "gate", urgency));
+      (await getOptimalPriorityFee(connection, 'gate', urgency));
 
     const computeUnits = await estimateComputeUnits(
       connection,
       [gateIx],
-      10_000 // Fallback for gate operations
+      10_000, // Fallback for gate operations
     );
 
     // Build transaction
@@ -154,7 +155,7 @@ export async function setGateState(
     // Send and confirm
     const signature = await connection.sendTransaction(transaction, {
       maxRetries: 3,
-      preflightCommitment: "processed",
+      preflightCommitment: 'processed',
       skipPreflight: false,
     });
 
@@ -166,7 +167,7 @@ export async function setGateState(
 
     if (confirmation.value.err) {
       throw new Error(
-        `Transaction failed: ${JSON.stringify(confirmation.value.err)}`
+        `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
       );
     }
 

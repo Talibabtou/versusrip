@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 // Users state interface
 export interface UsersState {
@@ -14,7 +14,7 @@ const initialState: UsersState = {
 
 // Users slice - Gère les données utilisateurs
 export const usersSlice = createSlice({
-  name: "users",
+  name: 'users',
   initialState,
   reducers: {
     // Update connected users count

@@ -1,10 +1,11 @@
-import { MatchHistory } from "@/components/game/MatchHistory";
-import { ReferralDropdown } from "@/components/referral/ReferralDropdown";
-import { HowToPlayTooltip } from "@/components/ui/HowToPlayTooltip";
-import { TokenDropdown } from "@/components/ui/TokenDropdown";
-import { WalletButton } from "@/components/ui/WalletButton";
-import { useWalletBalance } from "@/hooks/useWalletBalance";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from '@solana/wallet-adapter-react';
+
+import { MatchHistory } from '@/components/game/MatchHistory';
+import { ReferralDropdown } from '@/components/referral/ReferralDropdown';
+import { HowToPlayTooltip } from '@/components/ui/HowToPlayTooltip';
+import { TokenDropdown } from '@/components/ui/TokenDropdown';
+import { WalletButton } from '@/components/ui/WalletButton';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
 
 export function Header() {
   const { connected } = useWallet();
@@ -19,7 +20,7 @@ export function Header() {
           <div className="flex-shrink-0 flex items-center gap-4">
             <h1
               className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
-              style={{ fontFamily: "var(--font-custom)" }}
+              style={{ fontFamily: 'var(--font-custom)' }}
             >
               Versus
             </h1>
@@ -83,7 +84,7 @@ export function Header() {
               <div className="flex items-center gap-2">
                 {isLoading ? (
                   <div className="text-gray-400 text-sm">
-                    <span className="inline-block animate-spin">⏳</span>{" "}
+                    <span className="inline-block animate-spin">⏳</span>{' '}
                     Loading...
                   </div>
                 ) : error ? (
@@ -119,7 +120,7 @@ export function Header() {
             <div className="flex items-center gap-3">
               <h1
                 className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
-                style={{ fontFamily: "var(--font-custom)" }}
+                style={{ fontFamily: 'var(--font-custom)' }}
               >
                 Versus
               </h1>

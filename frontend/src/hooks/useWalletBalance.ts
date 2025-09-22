@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useWallet } from "@solana/wallet-adapter-react";
-import { Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useWallet } from '@solana/wallet-adapter-react';
+import { Connection, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Custom hook to manage wallet balance with real-time updates
@@ -20,7 +20,7 @@ export function useWalletBalance() {
 
   // RPC endpoint - you might want to move this to env vars
   const RPC_URL =
-    process.env.NEXT_PUBLIC_RPC_URL || "https://api.mainnet-beta.solana.com";
+    process.env.NEXT_PUBLIC_RPC_URL || 'https://api.mainnet-beta.solana.com';
 
   /**
    * Fetch the current balance for the connected wallet
@@ -39,8 +39,8 @@ export function useWalletBalance() {
       const walletBalance = await connection.getBalance(publicKey);
       setBalance(walletBalance);
     } catch (err) {
-      console.error("Error fetching wallet balance:");
-      setError("Failed to fetch balance");
+      console.error('Error fetching wallet balance:');
+      setError('Failed to fetch balance');
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +56,7 @@ export function useWalletBalance() {
       // Create connection if it doesn't exist
       if (!connectionRef.current) {
         connectionRef.current = new Connection(RPC_URL, {
-          commitment: "confirmed",
+          commitment: 'confirmed',
         });
       }
 
@@ -66,11 +66,11 @@ export function useWalletBalance() {
         (updatedAccountInfo) => {
           setBalance(updatedAccountInfo.lamports);
         },
-        "confirmed"
+        'confirmed',
       );
     } catch (err) {
-      console.error("Error setting up WebSocket for balance updates:");
-      setError("Failed to setup real-time updates");
+      console.error('Error setting up WebSocket for balance updates:');
+      setError('Failed to setup real-time updates');
     }
   }, [publicKey, connected, RPC_URL]);
 
@@ -82,7 +82,7 @@ export function useWalletBalance() {
       connectionRef.current
         .removeAccountChangeListener(subscriptionIdRef.current)
         .catch((err) =>
-          console.error("Error unsubscribing from balance updates:")
+          console.error('Error unsubscribing from balance updates:'),
         );
       subscriptionIdRef.current = null;
     }
@@ -114,7 +114,7 @@ export function useWalletBalance() {
     (decimals: number = 2): string => {
       return (balance / LAMPORTS_PER_SOL).toFixed(decimals);
     },
-    [balance]
+    [balance],
   );
 
   return {

@@ -1,6 +1,7 @@
-import { eq, inArray } from "drizzle-orm";
-import { db } from "../config/database";
-import { achievements, userAchievements, users } from "../db/schema";
+import { eq, inArray } from 'drizzle-orm';
+
+import { db } from '../config/database';
+import { achievements, userAchievements, users } from '../db/schema';
 
 export class AchievementService {
   // 🆕 Cache pour éviter les vérifications trop fréquentes (5 minutes)
@@ -41,7 +42,7 @@ export class AchievementService {
         // Calculer le progrès
         const progress = this.calculateAchievementProgress(
           achievement,
-          userStats
+          userStats,
         );
 
         // Vérifier si l'achievement est débloqué
@@ -56,7 +57,7 @@ export class AchievementService {
 
       return newlyUnlocked;
     } catch (error: any) {
-      console.error("❌ Error checking achievements:", error);
+      console.error('❌ Error checking achievements:', error);
       return [];
     }
   }
@@ -65,7 +66,7 @@ export class AchievementService {
    * Vérifie les achievements pour plusieurs utilisateurs en batch (OPTIMISÉ)
    */
   async checkAchievementsForUsers(
-    userIds: string[]
+    userIds: string[],
   ): Promise<Map<string, string[]>> {
     if (userIds.length === 0) return new Map();
 
@@ -80,9 +81,8 @@ export class AchievementService {
       const allUserStats = await this.getBatchUserStats(userIds);
 
       // 🚀 OPTIMISATION 3: Récupérer tous les achievements débloqués en UNE requête
-      const allUnlockedAchievements = await this.getBatchUnlockedAchievements(
-        userIds
-      );
+      const allUnlockedAchievements =
+        await this.getBatchUnlockedAchievements(userIds);
 
       // 🚀 OPTIMISATION 4: Traiter tous les users en batch
       const achievementsToUnlock: Array<{
@@ -105,13 +105,13 @@ export class AchievementService {
           // Calculer le progrès
           const progress = this.calculateAchievementProgress(
             achievement,
-            userStats
+            userStats,
           );
 
           // Si débloqué, ajouter à la liste
           if (progress >= 100) {
             console.log(
-              `✅ [ACHIEVEMENT_SERVICE] Achievement ${achievement.key} UNLOCKED for user ${userId}`
+              `✅ [ACHIEVEMENT_SERVICE] Achievement ${achievement.key} UNLOCKED for user ${userId}`,
             );
             achievementsToUnlock.push({
               userId,
@@ -128,7 +128,7 @@ export class AchievementService {
         // Organiser les résultats par userId
         for (const { userId, achievementId } of achievementsToUnlock) {
           const achievement = activeAchievements.find(
-            (a) => a.id === achievementId
+            (a) => a.id === achievementId,
           );
           if (achievement) {
             if (!results.has(userId)) {
@@ -141,7 +141,7 @@ export class AchievementService {
 
       return results;
     } catch (error: any) {
-      console.error("❌ Error in batch achievement check:", error);
+      console.error('❌ Error in batch achievement check:', error);
       return results;
     }
   }
@@ -179,7 +179,7 @@ export class AchievementService {
    * 🚀 NOUVEAU: Récupère les stats de plusieurs utilisateurs en UNE requête
    */
   private async getBatchUserStats(
-    userIds: string[]
+    userIds: string[],
   ): Promise<Map<string, any>> {
     const userResults = await db
       .select({
@@ -223,20 +223,20 @@ export class AchievementService {
    * 🚀 NOUVEAU: Calcule les wins/losses pour plusieurs utilisateurs en UNE requête
    */
   private async getBatchBetWinsLosses(
-    userIds: string[]
+    userIds: string[],
   ): Promise<Map<string, { wins: number; losses: number }>> {
-    const { bets } = await import("../db/schema");
-    const { sql, count, eq, and, gt } = await import("drizzle-orm");
+    const { bets } = await import('../db/schema');
+    const { sql, count, eq, and, gt } = await import('drizzle-orm');
 
     // Compter les wins (payout > volume et invalidMatch = false) et losses (payout = 0 et invalidMatch = false)
     const results = await db
       .select({
         userId: bets.userId,
         wins: count(
-          sql`CASE WHEN ${bets.payout} > ${bets.volume} AND ${bets.invalidMatch} = false THEN 1 END`
+          sql`CASE WHEN ${bets.payout} > ${bets.volume} AND ${bets.invalidMatch} = false THEN 1 END`,
         ),
         losses: count(
-          sql`CASE WHEN ${bets.payout} = 0 AND ${bets.invalidMatch} = false THEN 1 END`
+          sql`CASE WHEN ${bets.payout} = 0 AND ${bets.invalidMatch} = false THEN 1 END`,
         ),
       })
       .from(bets)
@@ -258,7 +258,7 @@ export class AchievementService {
    * 🚀 NOUVEAU: Récupère les achievements débloqués de plusieurs utilisateurs en UNE requête
    */
   private async getBatchUnlockedAchievements(
-    userIds: string[]
+    userIds: string[],
   ): Promise<Map<string, string[]>> {
     const unlockedResults = await db
       .select({
@@ -283,7 +283,7 @@ export class AchievementService {
    * 🚀 NOUVEAU: Débloque plusieurs achievements en batch
    */
   private async unlockAchievementsBatch(
-    achievementsToUnlock: Array<{ userId: string; achievementId: string }>
+    achievementsToUnlock: Array<{ userId: string; achievementId: string }>,
   ): Promise<void> {
     try {
       const values = achievementsToUnlock.map(({ userId, achievementId }) => ({
@@ -329,7 +329,7 @@ export class AchievementService {
    */
   private calculateAchievementProgress(
     achievement: any,
-    userStats: any
+    userStats: any,
   ): number {
     const { checkType, checkField, checkValue, checkOperator } = achievement;
 
@@ -337,57 +337,57 @@ export class AchievementService {
 
     // Déterminer la valeur actuelle selon le type de check
     switch (checkType) {
-      case "USER_FIELD":
-      case "user_field":
+      case 'USER_FIELD':
+      case 'user_field':
         // Mapper les noms DB vers les champs JS
         const fieldMapping: { [key: string]: string } = {
-          nb_bet: "nbBet",
-          total_volume: "totalVolume",
-          referral_gain: "referralGain",
-          referrer_id: "referrerId",
-          ref_code: "refCode",
+          nb_bet: 'nbBet',
+          total_volume: 'totalVolume',
+          referral_gain: 'referralGain',
+          referrer_id: 'referrerId',
+          ref_code: 'refCode',
         };
         const actualField = fieldMapping[checkField] || checkField;
         const fieldValue = userStats[actualField];
 
         // Gestion spéciale pour IS NOT NULL
-        if (checkOperator === "IS NOT NULL") {
+        if (checkOperator === 'IS NOT NULL') {
           currentValue =
-            fieldValue !== null && fieldValue !== undefined && fieldValue !== ""
+            fieldValue !== null && fieldValue !== undefined && fieldValue !== ''
               ? 1
               : 0;
         } else {
-          currentValue = parseFloat(fieldValue?.toString() || "0");
+          currentValue = parseFloat(fieldValue?.toString() || '0');
         }
         break;
-      case "BET_WINS":
-      case "bet_wins":
+      case 'BET_WINS':
+      case 'bet_wins':
         // Compter les paris gagnés (payout > 0 et invalidMatch = false)
         currentValue = userStats.betWins || 0;
         break;
-      case "BET_LOSSES":
-      case "bet_losses":
+      case 'BET_LOSSES':
+      case 'bet_losses':
         // Compter les paris perdus (payout = 0 et invalidMatch = false)
         currentValue = userStats.betLosses || 0;
         break;
-      case "REFERRAL_COUNT":
-      case "referral_count":
-      case "ref_count":
+      case 'REFERRAL_COUNT':
+      case 'referral_count':
+      case 'ref_count':
         currentValue = userStats.refCount || 0;
         break;
-      case "SPECIAL":
-      case "special":
+      case 'SPECIAL':
+      case 'special':
         // Pour les achievements spéciaux, on retourne 0 par défaut
         currentValue = 0;
         break;
-      case "bet_count":
+      case 'bet_count':
         currentValue = userStats.nbBet || 0;
         break;
-      case "volume":
-        currentValue = parseFloat(userStats.totalVolume?.toString() || "0");
+      case 'volume':
+        currentValue = parseFloat(userStats.totalVolume?.toString() || '0');
         break;
-      case "referral_gain":
-        currentValue = parseFloat(userStats.referralGain?.toString() || "0");
+      case 'referral_gain':
+        currentValue = parseFloat(userStats.referralGain?.toString() || '0');
         break;
       default:
         console.warn(`⚠️ Unknown achievement check type: ${checkType}`);
@@ -399,16 +399,16 @@ export class AchievementService {
     // Vérifier si la condition est remplie
     let isUnlocked = false;
     switch (checkOperator) {
-      case ">=":
+      case '>=':
         isUnlocked = currentValue >= targetValue;
         break;
-      case "=":
+      case '=':
         isUnlocked = currentValue === targetValue;
         break;
-      case ">":
+      case '>':
         isUnlocked = currentValue > targetValue;
         break;
-      case "IS NOT NULL":
+      case 'IS NOT NULL':
         isUnlocked = currentValue === 1; // 1 si la valeur existe, 0 sinon
         break;
       default:

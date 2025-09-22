@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export interface Achievement {
   id: string;
@@ -41,7 +41,7 @@ const initialState: AchievementState = {
 };
 
 const achievementSlice = createSlice({
-  name: "achievements",
+  name: 'achievements',
   initialState,
   reducers: {
     setUnlockedAchievements: (state, action: PayloadAction<Achievement[]>) => {
@@ -51,7 +51,7 @@ const achievementSlice = createSlice({
 
     setAchievementProgress: (
       state,
-      action: PayloadAction<AchievementProgress[]>
+      action: PayloadAction<AchievementProgress[]>,
     ) => {
       state.allProgress = action.payload;
       state.lastUpdate = Date.now();
@@ -71,7 +71,7 @@ const achievementSlice = createSlice({
 
       // Mettre à jour la progression
       const progressIndex = state.allProgress.findIndex(
-        (p) => p.achievementKey === achievement.key
+        (p) => p.achievementKey === achievement.key,
       );
       if (progressIndex >= 0) {
         state.allProgress[progressIndex].unlocked = true;
@@ -84,7 +84,7 @@ const achievementSlice = createSlice({
     removeNotification: (state, action: PayloadAction<string>) => {
       const achievementId = action.payload;
       state.pendingNotifications = state.pendingNotifications.filter(
-        (n) => n.id !== achievementId
+        (n) => n.id !== achievementId,
       );
     },
 
@@ -98,11 +98,11 @@ const achievementSlice = createSlice({
 
     updateProgress: (
       state,
-      action: PayloadAction<{ key: string; currentValue: number }>
+      action: PayloadAction<{ key: string; currentValue: number }>,
     ) => {
       const { key, currentValue } = action.payload;
       const progressIndex = state.allProgress.findIndex(
-        (p) => p.achievementKey === key
+        (p) => p.achievementKey === key,
       );
 
       if (progressIndex >= 0) {
@@ -110,7 +110,7 @@ const achievementSlice = createSlice({
         progress.currentValue = currentValue;
         progress.progress = Math.min(
           100,
-          (currentValue / progress.targetValue) * 100
+          (currentValue / progress.targetValue) * 100,
         );
       }
     },

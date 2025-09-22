@@ -1,14 +1,16 @@
-import { AppDispatch, RootState } from "@/redux";
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useEffect, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { AppDispatch, RootState } from '@/redux';
 import {
   fetchUserStats,
   forceRefetch,
   resetUserStats,
   selectUserStatsShouldRefetch,
-} from "@/redux/slices/userStatsSlice";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useSimpleNotifications } from "./useSimpleNotifications";
+} from '@/redux/slices/userStatsSlice';
+
+import { useSimpleNotifications } from './useSimpleNotifications';
 
 /**
  * Hook dédié UNIQUEMENT au fetch des stats utilisateur
@@ -21,16 +23,16 @@ export function useUserStatsFetch() {
 
   // ✅ OPTIMISÉ : Utiliser des selectors optimisés
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
   const shouldRefetch = useSelector(selectUserStatsShouldRefetch);
   const currentMatch = useSelector(
-    (state: RootState) => state.match.currentMatch
+    (state: RootState) => state.match.currentMatch,
   );
 
   // 🆕 NOUVEAU : Écouter les changements de phase pour refetch automatique
   const currentPhase = useSelector(
-    (state: RootState) => state.match.currentPhase
+    (state: RootState) => state.match.currentPhase,
   );
 
   // 🛡️ Protection contre les fetchs multiples
@@ -73,7 +75,7 @@ export function useUserStatsFetch() {
   // 🆕 NOUVEAU : Détecter les changements de phase et forcer le refetch
   useEffect(() => {
     if (currentPhase && currentPhase !== lastPhaseRef.current) {
-      if (currentPhase === "bet") {
+      if (currentPhase === 'bet') {
         dispatch(forceRefetch());
       }
       lastPhaseRef.current = currentPhase;

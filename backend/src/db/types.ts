@@ -19,41 +19,41 @@ export type String = string;
 // ============================================
 
 export enum BetTeam {
-  RED = "red",
-  BLUE = "blue",
+  RED = 'red',
+  BLUE = 'blue',
 }
 
 export enum BetStatus {
-  PENDING = "pending",
-  CONFIRMED = "confirmed",
-  CANCELLED = "cancelled",
-  COMPLETED = "completed",
+  PENDING = 'pending',
+  CONFIRMED = 'confirmed',
+  CANCELLED = 'cancelled',
+  COMPLETED = 'completed',
 }
 
 export enum MatchStatus {
-  PENDING = "pending",
-  ACTIVE = "active",
-  FINISHED = "finished",
-  CANCELLED = "cancelled",
+  PENDING = 'pending',
+  ACTIVE = 'active',
+  FINISHED = 'finished',
+  CANCELLED = 'cancelled',
 }
 
 export enum AchievementCheckType {
-  USER_FIELD = "user_field",
-  BET_WINS = "bet_wins",
-  BET_LOSSES = "bet_losses",
-  REFERRAL_COUNT = "referral_count",
-  WIN_STREAK = "win_streak",
-  SPECIAL = "special",
+  USER_FIELD = 'user_field',
+  BET_WINS = 'bet_wins',
+  BET_LOSSES = 'bet_losses',
+  REFERRAL_COUNT = 'referral_count',
+  WIN_STREAK = 'win_streak',
+  SPECIAL = 'special',
 }
 
 export enum AchievementOperator {
-  GREATER_EQUAL = ">=",
-  GREATER = ">",
-  EQUAL = "=",
-  LESS_EQUAL = "<=",
-  LESS = "<",
-  IS_NOT_NULL = "IS NOT NULL",
-  IS_NULL = "IS NULL",
+  GREATER_EQUAL = '>=',
+  GREATER = '>',
+  EQUAL = '=',
+  LESS_EQUAL = '<=',
+  LESS = '<',
+  IS_NOT_NULL = 'IS NOT NULL',
+  IS_NULL = 'IS NULL',
 }
 
 // ============================================

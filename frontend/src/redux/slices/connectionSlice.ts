@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 // Connection state interface
 export interface ConnectionState {
@@ -14,13 +14,13 @@ const initialState: ConnectionState = {
 
 // Connection slice - Gère l'infrastructure SSE
 export const connectionSlice = createSlice({
-  name: "connection",
+  name: 'connection',
   initialState,
   reducers: {
     // Set SSE connection status
     setConnectionStatus: (
       state,
-      action: PayloadAction<{ isConnected: boolean; error?: string }>
+      action: PayloadAction<{ isConnected: boolean; error?: string }>,
     ) => {
       state.isConnected = action.payload.isConnected;
       state.connectionError = action.payload.error || null;

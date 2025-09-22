@@ -1,9 +1,11 @@
-import { RootState } from "@/redux";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
-import { useReferral } from "./useReferral";
-import { useUrlReferral } from "./useUrlReferral";
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
+
+import { RootState } from '@/redux';
+
+import { useReferral } from './useReferral';
+import { useUrlReferral } from './useUrlReferral';
 
 /**
  * Hook pour LIRE les données utilisateur (sans fetch)
@@ -14,10 +16,10 @@ export function useUserData() {
 
   // ✅ OPTIMISÉ : Utiliser des selectors optimisés
   const userStats = useSelector(
-    (state: RootState) => state.userStats.userStats
+    (state: RootState) => state.userStats.userStats,
   );
   const isLoading = useSelector(
-    (state: RootState) => state.userStats.isLoading
+    (state: RootState) => state.userStats.isLoading,
   );
   const error = useSelector((state: RootState) => state.userStats.error);
 

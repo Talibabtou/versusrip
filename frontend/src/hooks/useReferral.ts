@@ -1,6 +1,7 @@
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useCallback, useState } from "react";
-import { useAutoFetchRateLimit } from "./useRateLimit";
+import { useWallet } from '@solana/wallet-adapter-react';
+import { useCallback, useState } from 'react';
+
+import { useAutoFetchRateLimit } from './useRateLimit';
 
 // ============================================
 // 🔗 TYPES POUR LES REFERRALS
@@ -92,21 +93,21 @@ export function useReferral() {
   const createReferralCode = useCallback(
     async (code: string) => {
       if (!connected || !publicKey) {
-        setCreateError("Wallet not connected");
+        setCreateError('Wallet not connected');
         return null;
       }
 
       // 🔗 HARMONISÉ : Même validation que le backend
       if (!isValidReferralCode(code)) {
         setCreateError(
-          "Code must be 3-20 characters, letters and numbers only"
+          'Code must be 3-20 characters, letters and numbers only',
         );
         return null;
       }
 
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
-        setCreateError("Rate limit reached, please wait before creating code");
+        setCreateError('Rate limit reached, please wait before creating code');
         return null;
       }
 
@@ -117,25 +118,25 @@ export function useReferral() {
 
         const response = await fetch(
           `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
           }/api/referral/create-code`,
           {
-            method: "POST",
+            method: 'POST',
             headers: {
-              "Content-Type": "application/json",
-              "x-user-wallet": publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet pour l'authentification
+              'Content-Type': 'application/json',
+              'x-user-wallet': publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet pour l'authentification
             },
             body: JSON.stringify({
               wallet: publicKey.toString(),
               code: code, // 🔗 RESPECTER LA CASE EXACTE !
             }),
-          }
+          },
         );
 
         const result: CreateReferralCodeResponse = await response.json();
 
         if (!response.ok || !result.success) {
-          throw new Error(result.error || "Failed to create referral code");
+          throw new Error(result.error || 'Failed to create referral code');
         }
 
         setCreateSuccess(true);
@@ -146,17 +147,17 @@ export function useReferral() {
         return result.data;
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
+          error instanceof Error ? error.message : 'Unknown error';
         setCreateError(errorMessage);
-        console.error("❌ Error creating referral code:", error);
+        console.error('❌ Error creating referral code:', error);
 
         // ✅ IMPROVEMENT: Clearer error messages
-        if (errorMessage.includes("already exists")) {
-          setCreateError("This code already exists, please choose another one");
-        } else if (errorMessage.includes("Network")) {
-          setCreateError("Connection error, please try again");
-        } else if (errorMessage.includes("Rate limit")) {
-          setCreateError("Too many attempts, please wait");
+        if (errorMessage.includes('already exists')) {
+          setCreateError('This code already exists, please choose another one');
+        } else if (errorMessage.includes('Network')) {
+          setCreateError('Connection error, please try again');
+        } else if (errorMessage.includes('Rate limit')) {
+          setCreateError('Too many attempts, please wait');
         }
 
         return null;
@@ -165,7 +166,7 @@ export function useReferral() {
         setIsCreatingCode(false);
       }
     },
-    [connected, publicKey]
+    [connected, publicKey],
   );
 
   // ============================================
@@ -175,14 +176,14 @@ export function useReferral() {
   const setReferrer = useCallback(
     async (referrerCode: string) => {
       if (!connected || !publicKey) {
-        setSetReferrerError("Wallet not connected");
+        setSetReferrerError('Wallet not connected');
         return null;
       }
 
       // 🔗 HARMONISÉ : Même validation que le backend
       if (!isValidReferralCode(referrerCode)) {
         setSetReferrerError(
-          "Code must be 3-20 characters, letters and numbers only"
+          'Code must be 3-20 characters, letters and numbers only',
         );
         return null;
       }
@@ -190,7 +191,7 @@ export function useReferral() {
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
         setSetReferrerError(
-          "Rate limit reached, please wait before setting referrer"
+          'Rate limit reached, please wait before setting referrer',
         );
         return null;
       }
@@ -204,26 +205,26 @@ export function useReferral() {
 
         const response = await fetch(
           `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
           }/api/referral/set-referrer`,
           {
-            method: "POST",
+            method: 'POST',
             headers: {
-              "Content-Type": "application/json",
-              "x-user-wallet": publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet pour l'authentification
+              'Content-Type': 'application/json',
+              'x-user-wallet': publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet pour l'authentification
             },
             body: JSON.stringify({
               wallet: publicKey.toString(),
               referrerCode: referrerCode, // 🔗 RESPECTER LA CASE EXACTE !
             }),
-          }
+          },
         );
 
         const result: SetReferrerResponse = await response.json();
         //console.log("📡 Set referrer response:", result);
 
         if (!response.ok || !result.success) {
-          throw new Error(result.error || "Failed to set referrer");
+          throw new Error(result.error || 'Failed to set referrer');
         }
 
         setSetReferrerSuccess(true);
@@ -234,15 +235,15 @@ export function useReferral() {
         return result.data;
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Unknown error";
+          error instanceof Error ? error.message : 'Unknown error';
         setSetReferrerError(errorMessage);
-        console.error("❌ Error setting referrer:", error);
+        console.error('❌ Error setting referrer:', error);
         return null;
       } finally {
         setIsSettingReferrer(false);
       }
     },
-    [connected, publicKey]
+    [connected, publicKey],
   );
 
   // ============================================
@@ -252,13 +253,13 @@ export function useReferral() {
   const checkReferralCode = useCallback(async (code: string) => {
     // 🔗 HARMONISÉ : Même validation que le backend
     if (!isValidReferralCode(code)) {
-      setCheckError("Code must be 3-20 characters, letters and numbers only");
+      setCheckError('Code must be 3-20 characters, letters and numbers only');
       return null;
     }
 
     // 🔒 Vérifier le rate limiting avant de faire la requête
     if (!isAutoFetchAllowed()) {
-      setCheckError("Rate limit reached, please wait before checking code");
+      setCheckError('Rate limit reached, please wait before checking code');
       return null;
     }
 
@@ -270,8 +271,8 @@ export function useReferral() {
 
       const response = await fetch(
         `${
-          process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3001"
-        }/api/referral/check-code/${code}`
+          process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+        }/api/referral/check-code/${code}`,
       ); // 🔗 RESPECTER LA CASE EXACTE !
       const result: CheckReferralCodeResponse = await response.json();
 
@@ -282,7 +283,7 @@ export function useReferral() {
 
       // Si on a une vraie erreur (pas 404)
       if (!response.ok || !result.success) {
-        throw new Error(result.error || "Failed to check referral code");
+        throw new Error(result.error || 'Failed to check referral code');
       }
 
       // Si on arrive ici, le code EXISTE (déjà pris)
@@ -290,20 +291,20 @@ export function useReferral() {
       return result.data;
     } catch (error) {
       // 🔥 NOUVEAU : Ne pas logger les 404 comme des erreurs
-      if (error instanceof Error && error.message.includes("404")) {
+      if (error instanceof Error && error.message.includes('404')) {
         return null;
       }
 
       const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
+        error instanceof Error ? error.message : 'Unknown error';
       setCheckError(errorMessage);
-      console.error("❌ Error checking referral code:", error);
+      console.error('❌ Error checking referral code:', error);
 
       // ✅ IMPROVEMENT: Clearer error messages
-      if (errorMessage.includes("Network")) {
-        setCheckError("Connection error, please try again");
-      } else if (errorMessage.includes("Rate limit")) {
-        setCheckError("Too many attempts, please wait");
+      if (errorMessage.includes('Network')) {
+        setCheckError('Connection error, please try again');
+      } else if (errorMessage.includes('Rate limit')) {
+        setCheckError('Too many attempts, please wait');
       }
 
       return null;
