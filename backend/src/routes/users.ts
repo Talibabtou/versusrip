@@ -47,7 +47,6 @@ async function getUserStats(
   try {
     const { wallet } = request.params;
 
-    // 🔐 SÉCURITÉ : Vérifier le wallet header
     const requestWallet = request.headers["x-user-wallet"] as string;
     if (!requestWallet) {
       return {
@@ -57,7 +56,6 @@ async function getUserStats(
       };
     }
 
-    // 🔐 SÉCURITÉ : Vérifier que l'utilisateur demande ses propres stats
     if (requestWallet !== wallet) {
       return {
         success: false,
@@ -66,7 +64,6 @@ async function getUserStats(
       };
     }
 
-    // 1. Vérifier le cache
     const cachedStats = userStatsCache.get(wallet);
     if (cachedStats) {
       return {
@@ -76,7 +73,6 @@ async function getUserStats(
       };
     }
 
-    // Récupérer les stats de base de l'utilisateur
     const userResult = await db
       .select({
         totalVolume: users.totalVolume,
@@ -92,16 +88,69 @@ async function getUserStats(
       .limit(1);
 
     if (userResult.length === 0) {
-      return {
-        success: false,
-        data: null,
-        error: "User not found",
-      };
+      // Create user if doesn't exist
+      console.log(`🆕 Creating new user for wallet: ${wallet}`);
+      
+      try {
+        const [newUser] = await db
+          .insert(users)
+          .values({
+            wallet: wallet,
+            nbBet: 0,
+            totalVolume: "0",
+            totalPayout: "0", 
+            totalGain: "0",
+            referralGain: "0",
+            refCount: 0,
+          })
+          .returning({
+            id: users.id,
+            totalVolume: users.totalVolume,
+            totalGain: users.totalGain,
+            nbBet: users.nbBet,
+            refCode: users.refCode,
+            referrerId: users.referrerId,
+            refCount: users.refCount,
+            referralGain: users.referralGain,
+          });
+
+        // Return stats for newly created user
+        const result = {
+          id: newUser.id,
+          wallet,
+          totalVolume: 0,
+          totalGain: 0,
+          totalPnL: 0,
+          nbBets: 0,
+          winningBets: 0,
+          winPercentage: 0,
+          refCode: null,
+          referrerId: null,
+          referrerCode: null,
+          refCount: 0,
+          referralGain: 0,
+          recentMatches: [],
+        };
+
+        userStatsCache.set(wallet, result);
+        
+        return {
+          success: true,
+          data: result,
+          cached: false,
+        };
+      } catch (error) {
+        console.error("❌ Error creating new user:", error);
+        return {
+          success: false,
+          data: null,
+          error: "Failed to create user",
+        };
+      }
     }
 
     const user = userResult[0];
 
-    // 🆕 VÉRIFICATION DES ACHIEVEMENTS lors du chargement de page (avec cache 5min)
     try {
       const { achievementService } = await import(
         "../services/achievementService"
@@ -121,7 +170,7 @@ async function getUserStats(
         "❌ Error checking achievements during initial load:",
         error
       );
-      // Ne pas faire planter la route si les achievements échouent
+      // Don't crash the route if achievements fail
     }
 
     // Récupérer le refCode du parrain si il existe

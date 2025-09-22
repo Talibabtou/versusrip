@@ -51,7 +51,7 @@ export const db = drizzle(client, {
 export async function checkDatabaseConnection() {
   try {
     await client`SELECT 1`;
-    //console.log("✅ Database connection successful");
+    console.log("✅ Database connection successful");
     return true;
   } catch (error) {
     console.error("❌ Database connection failed:", error);
@@ -63,7 +63,7 @@ export async function checkDatabaseConnection() {
 export async function closeDatabaseConnection() {
   try {
     await client.end();
-    //console.log("✅ Database connection closed");
+    console.log("✅ Database connection closed");
   } catch (error) {
     console.error("❌ Error closing database connection:", error);
   }

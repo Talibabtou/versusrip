@@ -65,7 +65,7 @@ export {
   selectNotificationTimeouts,
   setNotificationTimeout,
   type Notification,
-  type NotificationType,
+  type NotificationType
 } from "./slices/notificationSlice";
 export * from "./slices/userBetsSlice";
 export * from "./slices/userStatsSlice";

@@ -30,7 +30,7 @@ async function sleep(ms: number): Promise<void> {
 }
 
 async function withGateRetry<T>(
-  operation: (attempt: number) => Promise<T>, // Pass attempt as parameter
+  operation: (attempt: number) => Promise<T>,
   operationName: string,
   maxRetries = GATE_RETRY_CONFIG.maxRetries
 ): Promise<T> {

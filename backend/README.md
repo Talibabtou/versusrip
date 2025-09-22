@@ -1,6 +1,6 @@
 # Backend API Service
 
-The central API hub for SoltyBet v2, providing real-time updates via Server-Sent Events (SSE) and REST endpoints for the frontend.
+The central API hub for Versus, providing real-time updates via Server-Sent Events (SSE) and REST endpoints for the frontend.
 
 ## What it does
 

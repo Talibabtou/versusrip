@@ -25,8 +25,8 @@ import { Buffer } from "buffer";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 // 🔒 IMPORTS DE SÉCURITÉ
-import { validators, sanitizers } from "@/lib/validators";
 import { useBettingRateLimit } from "@/hooks/useRateLimit";
+import { sanitizers, validators } from "@/lib/validators";
 
 // Constantes Solana
 const RPC_URL =

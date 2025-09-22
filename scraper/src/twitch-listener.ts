@@ -18,7 +18,7 @@ export class TwitchListener {
   }
 
   async start(): Promise<void> {
-    console.log("🎮 Starting SoltyBet Scraper...");
+    console.log("🎮 Starting Versus Scraper...");
 
     await this.connect();
   }

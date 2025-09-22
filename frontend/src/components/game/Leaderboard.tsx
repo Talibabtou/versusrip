@@ -76,7 +76,7 @@ const getAchievementDescription = (key: string): string => {
   switch (key) {
     // First time achievements
     case "first_bet":
-      return "Place your first bet on SoltyBet";
+      return "Place your first bet on Versus";
     case "first_win":
       return "Win your first bet";
     case "first_loss":

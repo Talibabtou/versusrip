@@ -13,7 +13,7 @@ export type {
   TransactionHash,
   UUID,
   ValidationResult,
-  WalletAddress,
+  WalletAddress
 } from "./types";
 
 export type {
@@ -34,5 +34,5 @@ export type {
   UpdateUser,
   UpdateUserAchievement,
   User,
-  UserAchievement,
+  UserAchievement
 } from "./models";

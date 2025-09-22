@@ -1,6 +1,6 @@
 # Oracle Service
 
-The core blockchain component that manages betting gates, processes Solana transactions, and calculates payouts for SoltyBet v2.
+The core blockchain component that manages betting gates, processes Solana transactions, and calculates payouts for Versus.
 
 ## What it does
 

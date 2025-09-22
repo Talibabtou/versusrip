@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files
 .env
+.env.dev
+.env.prod
+.env.local
 
 # vercel
 .vercel
@@ -41,3 +44,4 @@ yarn-error.log*
 next-env.d.ts
 
 /package-lock.json
+.DS_Store

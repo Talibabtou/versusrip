@@ -3,8 +3,8 @@ import { sseService } from "../services/sseService";
 import { GamePhase, ScraperPhaseMessage } from "../types/game";
 
 // Import pour le refresh des stats
-import { refreshStatsCache } from "./stats";
 import { scraperAuth } from "../middleware/serviceAuth";
+import { refreshStatsCache } from "./stats";
 
 // Helper function pour fetch les stats complètes (comme dans stats.ts)
 async function fetchCompleteGlobalStats() {

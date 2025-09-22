@@ -1,7 +1,7 @@
 {
-  "name": "soltybet-scraper",
-  "version": "2.0.0",
-  "description": "Lightweight Twitch chat scraper for SoltyBet",
+  "name": "Versus-scraper",
+  "version": "1.0.0",
+  "description": "Lightweight Twitch chat scraper for Versus",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -10,12 +10,12 @@
     "watch": "tsc --watch"
   },
   "dependencies": {
-    "dotenv": "^17.2.1",
+    "dotenv": "^17.2.2",
     "node-fetch": "^3.3.2",
     "ws": "^8.18.3"
   },
   "devDependencies": {
-    "@types/node": "^24.3.0",
+    "@types/node": "24.3.3",
     "@types/ws": "^8.18.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.2"

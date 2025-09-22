@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
+import { useAutoFetchRateLimit } from "../hooks/useRateLimit";
 import { setConnectionStatus } from "./slices/connectionSlice";
 import { resetGlobalStats, updateGlobalStats } from "./slices/globalStatsSlice";
 import { setPhase, updateMatch, updateMatchVolumes } from "./slices/matchSlice";
 import { setConnectedUsers } from "./slices/usersSlice";
 import type { SSEEvent } from "./types";
-import { useAutoFetchRateLimit } from "../hooks/useRateLimit";
 
 // Custom hook for SSE connection that dispatches Redux actions
 export const useSSE = () => {

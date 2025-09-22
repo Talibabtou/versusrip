@@ -5,7 +5,7 @@ import { TwitchListener } from "./twitch-listener";
 dotenv.config();
 
 async function main() {
-  console.log("🚀 SoltyBet Scraper v2 Starting...");
+  console.log("🚀 Versus Scraper v2 Starting...");
 
   const listener = new TwitchListener();
 

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { useBackgroundGif } from "../../hooks/useBackgroundGif";
-import { useGameState } from "../../redux/hooks";
 import { useSelector } from "react-redux";
+import { useBackgroundGif } from "../../hooks/useBackgroundGif";
 import { RootState } from "../../redux";
+import { useGameState } from "../../redux/hooks";
 
 interface BackgroundGifProps {
   opacity?: number;

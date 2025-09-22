@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // ============================================
-// 🏗️ SOLTYBET V2 - DRIZZLE SCHEMA
+// 🏗️ Versus - DRIZZLE SCHEMA
 // ============================================
 // Schéma Drizzle ORM aligné avec la DB réelle
 

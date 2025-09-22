@@ -42,7 +42,7 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
 
 # Optional
-NEXT_PUBLIC_APP_NAME=SoltyBet v2
+NEXT_PUBLIC_APP_NAME=Versus
 NEXT_PUBLIC_APP_VERSION=2.0.0
 ```
 

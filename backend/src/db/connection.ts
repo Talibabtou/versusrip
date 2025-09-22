@@ -33,7 +33,7 @@ export const db = drizzle(client, { schema });
 export async function testConnection() {
   try {
     await client`SELECT 1`;
-    //console.log("✅ Database connection successful");
+    console.log("✅ Database connection successful");
     return true;
   } catch (error) {
     console.error("❌ Database connection failed:", error);

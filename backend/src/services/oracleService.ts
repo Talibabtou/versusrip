@@ -113,7 +113,7 @@ class OracleService {
     isSecurityRefund: boolean = false
   ): Promise<void> {
     try {
-      const { db } = await import("../db/connection");
+      const { db } = await import("../config/database");
       const { users, bets: betsTable } = await import("../db/schema");
       const { eq, sql, inArray } = await import("drizzle-orm");
 
@@ -281,7 +281,7 @@ class OracleService {
     isSecurityRefund: boolean = false
   ): Promise<any[]> {
     try {
-      const { db } = await import("../db/connection");
+      const { db } = await import("../config/database");
       const { bets: betsTable, users } = await import("../db/schema");
       const { eq } = await import("drizzle-orm");
 
@@ -382,7 +382,7 @@ class OracleService {
     bets: any[]
   ): Promise<void> {
     try {
-      const { db } = await import("../db/connection");
+      const { db } = await import("../config/database");
       const { users, bets: betsTable } = await import("../db/schema");
       const { eq, sql, inArray } = await import("drizzle-orm");
 

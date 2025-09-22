@@ -1,5 +1,5 @@
 // ============================================
-// 🔗 SOLTYBET V2 - COMMON TYPES
+// 🔗 Versus - COMMON TYPES
 // ============================================
 // Types communs, enums et utilitaires pour la DB
 

@@ -14,7 +14,6 @@ import {
 import { clusterApiUrl } from "@solana/web3.js";
 import { useMemo } from "react";
 
-// Import wallet adapter styles for proper UI rendering
 import "@solana/wallet-adapter-react-ui/styles.css";
 
 interface SolanaWalletProviderProps {

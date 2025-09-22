@@ -1,5 +1,10 @@
-# SoltyBet v2 Development Makefile
-# This Makefile manages the development environment for all services
+# Command list:
+# make frontend-prod    # Frontend (local) → Production backend
+# make frontend-local   # Frontend (local) → Local backend  
+# make backend          # Backend only
+# make oracle           # Oracle only (mock mode)
+# make scraper          # Scraper only
+# make dev              # All services (full local environment)
 
 # Service directories
 BACKEND_DIR = backend
@@ -7,7 +12,8 @@ FRONTEND_DIR = frontend
 SCRAPER_DIR = scraper
 ORACLE_DIR = oracle
 
-# Default ports (can be overridden with environment variables)
+# Configuration
+NODE_VERSION = 24.3.0
 BACKEND_PORT ?= 3001
 FRONTEND_PORT ?= 3000
 
@@ -21,112 +27,136 @@ MAGENTA = \033[0;35m
 ORANGE = \033[0;33m
 NC = \033[0m # No Color
 
-.PHONY: help install install-backend install-frontend install-scraper install-oracle clean run run-backend run-frontend run-scraper run-oracle logs stop status
-
 # Default target
 help:
-	@echo "$(GREEN)SoltyBet v2 Development Commands:$(NC)"
+	@echo "$(GREEN)Versus Development Commands:$(NC)"
 	@echo ""
-	@echo "$(BLUE)Installation:$(NC)"
-	@echo "  make install          - Install dependencies for all services"
-	@echo "  make install-backend  - Install backend dependencies"
-	@echo "  make install-frontend - Install frontend dependencies"
-	@echo "  make install-scraper  - Install scraper dependencies"
-	@echo "  make install-oracle   - Install oracle dependencies"
+	@echo "$(BLUE)Setup:$(NC)"
+	@echo "  make install          - Install all dependencies (with correct Node version)"
+	@echo "  make setup-dev-db     - Show dev database setup instructions"
 	@echo ""
 	@echo "$(BLUE)Development:$(NC)"
-	@echo "  make run              - Start all services (backend, frontend, scraper, oracle)"
-	@echo "  make run-backend      - Start backend service only"
-	@echo "  make run-frontend     - Start frontend service only"
-	@echo "  make run-scraper      - Start scraper service only"
-	@echo "  make run-oracle       - Start oracle service only"
+	@echo "  make frontend-prod    - Frontend → Production backend"
+	@echo "  make frontend-local   - Frontend → Local backend"
+	@echo "  make backend          - Backend → Dev database"
+	@echo "  make oracle           - Oracle → Mock mode"
+	@echo "  make scraper          - Scraper → Dev database"
+	@echo "  make dev              - All services → Local dev environment"
 	@echo ""
 	@echo "$(BLUE)Utilities:$(NC)"
-	@echo "  make logs             - Show logs from all running services"
-	@echo "  make stop             - Stop all running services"
-	@echo "  make status           - Show status of all services"
-	@echo "  make clean            - Clean node_modules and build artifacts"
+	@echo "  make stop             - Stop all services"
+	@echo "  make clean            - Clean all build artifacts"
 	@echo ""
-	@echo "$(YELLOW)Service Ports:$(NC)"
-	@echo "  Backend:  http://localhost:$(BACKEND_PORT)"
+	@echo "$(YELLOW)Ports:$(NC)"
 	@echo "  Frontend: http://localhost:$(FRONTEND_PORT)"
-	@echo "  Scraper:  Background service (no web interface)"
-	@echo "  Oracle:   Background service (no web interface)"
+	@echo "  Backend:  http://localhost:$(BACKEND_PORT)"
 
-# Install dependencies for all services
-install: install-backend install-frontend install-scraper install-oracle
-	@echo "$(GREEN)✓ All dependencies installed successfully!$(NC)"
+# =============================================================================
+# NODE VERSION MANAGEMENT
+# =============================================================================
 
-# Install backend dependencies
+setup-node:
+	@echo "$(BLUE)Setting up Node.js $(NODE_VERSION)...$(NC)"
+	@if command -v nvm >/dev/null 2>&1; then \
+		bash -c "source ~/.nvm/nvm.sh && nvm install $(NODE_VERSION) && nvm use $(NODE_VERSION)"; \
+	else \
+		echo "$(YELLOW)NVM not found. Please install Node.js $(NODE_VERSION) manually$(NC)"; \
+	fi
+
+# =============================================================================
+# INSTALLATION
+# =============================================================================
+
+install: setup-node
+	@echo "$(GREEN)Installing all dependencies...$(NC)"
+	@$(MAKE) install-backend install-frontend install-scraper install-oracle
+	@echo "$(GREEN)✓ All services ready!$(NC)"
+
 install-backend:
-	@echo "$(BLUE)Installing backend dependencies...$(NC)"
-	@cd $(BACKEND_DIR) && npm install
-	@echo "$(GREEN)✓ Backend dependencies installed$(NC)"
+	@echo "$(CYAN)Installing backend...$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(BACKEND_DIR) && npm install"
 
-# Install frontend dependencies
 install-frontend:
-	@echo "$(BLUE)Installing frontend dependencies...$(NC)"
-	@cd $(FRONTEND_DIR) && npm install
-	@echo "$(GREEN)✓ Frontend dependencies installed$(NC)"
+	@echo "$(MAGENTA)Installing frontend...$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(FRONTEND_DIR) && npm install"
 
-# Install scraper dependencies
 install-scraper:
-	@echo "$(BLUE)Installing scraper dependencies...$(NC)"
-	@cd $(SCRAPER_DIR) && npm install
-	@echo "$(GREEN)✓ Scraper dependencies installed$(NC)"
+	@echo "$(YELLOW)Installing scraper...$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(SCRAPER_DIR) && npm install"
 
-# Install oracle dependencies
 install-oracle:
-	@echo "$(BLUE)Installing oracle dependencies...$(NC)"
-	@cd $(ORACLE_DIR) && npm install
-	@echo "$(GREEN)✓ Oracle dependencies installed$(NC)"
+	@echo "$(ORANGE)Installing oracle...$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(ORACLE_DIR) && npm install"
 
-# Run all services concurrently
-run: install
-	@echo "$(GREEN)Starting all SoltyBet v2 services...$(NC)"
-	@echo "$(YELLOW)Service Information:$(NC)"
-	@echo "  Backend:  http://localhost:$(BACKEND_PORT)"
-	@echo "  Frontend: http://localhost:$(FRONTEND_PORT)"
-	@echo "  Scraper:  Background service"
-	@echo "  Oracle:   Background service"
+# =============================================================================
+# DEVELOPMENT MODES
+# =============================================================================
+
+# Frontend modes (uses your .env.production and .env.development files)
+frontend-prod: install-frontend
+	@echo "$(MAGENTA)🚀 Frontend → Production Backend$(NC)"
+	@cd $(FRONTEND_DIR) && cp .env.prod .env.local
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(FRONTEND_DIR) && npm run dev"
+
+frontend-local: install-frontend
+	@echo "$(MAGENTA)🚀 Frontend → Local Backend$(NC)"
+	@cd $(FRONTEND_DIR) && cp .env.dev .env.local
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(FRONTEND_DIR) && npm run dev"
+
+# Individual services
+backend: install-backend
+	@echo "$(CYAN)🚀 Backend → Dev Database$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(BACKEND_DIR) && npm run dev"
+
+oracle: install-oracle
+	@echo "$(ORANGE)🚀 Oracle → Mock Mode$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(ORACLE_DIR) && npm run dev"
+
+scraper: install-scraper
+	@echo "$(YELLOW)🚀 Scraper → Dev Database$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(SCRAPER_DIR) && npm run dev"
+
+# Full development environment
+dev: install
+	@echo "$(GREEN)🚀 Starting Full Development Environment$(NC)"
+	@echo "$(YELLOW)Configuration:$(NC)"
+	@echo "  Frontend: http://localhost:$(FRONTEND_PORT) → Local Backend"
+	@echo "  Backend:  http://localhost:$(BACKEND_PORT) → Dev Database"
+	@echo "  Oracle:   Mock Mode (no real transactions)"
+	@echo "  Scraper:  Dev Database"
 	@echo ""
-	@echo "$(BLUE)Starting services in watch mode...$(NC)"
-	@echo "$(GREEN)Press Ctrl+C to stop all services$(NC)"
-	@echo ""
-	@echo "$(CYAN)=== BACKEND ===$(NC)"
-	@echo "$(MAGENTA)=== FRONTEND ===$(NC)"
-	@echo "$(YELLOW)=== SCRAPER ===$(NC)"
-	@echo "$(ORANGE)=== ORACLE ===$(NC)"
-	@echo ""
+	@cd $(FRONTEND_DIR) && cp .env.dev .env.local
 	@trap 'make stop' INT; \
-	$(MAKE) -j4 run-backend run-frontend run-scraper run-oracle
+	$(MAKE) -j4 _run-backend _run-frontend _run-scraper _run-oracle
 
-# Run backend service
-run-backend:
-	@echo "$(CYAN)[BACKEND] Starting Backend Service...$(NC)"
-	@cd $(BACKEND_DIR) && npm run dev
+# Internal runners
+_run-backend:
+	@echo "$(CYAN)[BACKEND]$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(BACKEND_DIR) && npm run dev"
 
-# Run frontend service
-run-frontend:
-	@echo "$(MAGENTA)[FRONTEND] Starting Frontend Service...$(NC)"
-	@cd $(FRONTEND_DIR) && npm run dev
+_run-frontend:
+	@echo "$(MAGENTA)[FRONTEND]$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(FRONTEND_DIR) && npm run dev"
 
-# Run scraper service
-run-scraper:
-	@echo "$(YELLOW)[SCRAPER] Starting Scraper Service...$(NC)"
-	@cd $(SCRAPER_DIR) && npm run dev
+_run-scraper:
+	@echo "$(YELLOW)[SCRAPER]$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(SCRAPER_DIR) && npm run dev"
 
-# Run oracle service
-run-oracle:
-	@echo "$(ORANGE)[ORACLE] Starting Oracle Service...$(NC)"
-	@cd $(ORACLE_DIR) && npm run dev
+_run-oracle:
+	@echo "$(ORANGE)[ORACLE]$(NC)"
+	@bash -c "source ~/.nvm/nvm.sh && nvm use $(NODE_VERSION) && cd $(ORACLE_DIR) && npm run dev"
 
-# Show logs from all services (if running)
-logs:
-	@echo "$(BLUE)Service Logs:$(NC)"
-	@echo "$(YELLOW)Note: Start services with 'make run' to see logs$(NC)"
+# =============================================================================
+# UTILITIES
+# =============================================================================
 
-# Stop all running services
+setup-dev-db:
+	@echo "$(BLUE)Development Database Setup:$(NC)"
+	@echo "1. Create new PostgreSQL service in Railway dashboard"
+	@echo "2. Name it: 'versus-dev-database'"
+	@echo "3. Run this SQL on the new database:"
+	@echo "$(CYAN)   psql 'your-dev-connection-string' < $(FRONTEND_DIR)/database-schema.sql$(NC)"
+
 stop:
 	@echo "$(RED)Stopping all services...$(NC)"
 	@pkill -f "npm run dev" || true
@@ -135,40 +165,12 @@ stop:
 	@pkill -f "next dev" || true
 	@echo "$(GREEN)✓ All services stopped$(NC)"
 
-# Show status of services
-status:
-	@echo "$(BLUE)Service Status:$(NC)"
-	@if pgrep -f "npm run dev" > /dev/null; then \
-		echo "$(GREEN)✓ Services are running$(NC)"; \
-		echo "  Backend:  http://localhost:$(BACKEND_PORT)"; \
-		echo "  Frontend: http://localhost:$(FRONTEND_PORT)"; \
-		echo "  Scraper:  Background service"; \
-		echo "  Oracle:   Background service"; \
-	else \
-		echo "$(RED)✗ No services are running$(NC)"; \
-		echo "  Run 'make run' to start all services"; \
-	fi
-
-# Clean build artifacts and node_modules
 clean:
 	@echo "$(YELLOW)Cleaning all services...$(NC)"
-	@cd $(BACKEND_DIR) && rm -rf node_modules dist
-	@cd $(FRONTEND_DIR) && rm -rf node_modules .next dist
-	@cd $(SCRAPER_DIR) && rm -rf node_modules dist
-	@cd $(ORACLE_DIR) && rm -rf node_modules dist
+	@cd $(BACKEND_DIR) && rm -rf node_modules dist || true
+	@cd $(FRONTEND_DIR) && rm -rf node_modules .next dist .env.local || true
+	@cd $(SCRAPER_DIR) && rm -rf node_modules dist || true
+	@cd $(ORACLE_DIR) && rm -rf node_modules dist || true
 	@echo "$(GREEN)✓ Cleaned all services$(NC)"
 
-# Build all services
-build: install
-	@echo "$(BLUE)Building all services...$(NC)"
-	@cd $(BACKEND_DIR) && npm run build
-	@cd $(FRONTEND_DIR) && npm run build
-	@cd $(SCRAPER_DIR) && npm run build
-	@cd $(ORACLE_DIR) && npm run build
-	@echo "$(GREEN)✓ All services built successfully$(NC)"
-
-# Quick start (install + run)
-start: run
-
-# Development mode with hot reload
-dev: run
+.PHONY: help setup-node install install-backend install-frontend install-scraper install-oracle frontend-prod frontend-local backend oracle scraper dev stop clean setup-dev-db

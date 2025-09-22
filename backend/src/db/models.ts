@@ -1,5 +1,5 @@
 // ============================================
-// 🏗️ SOLTYBET V2 - DATABASE MODELS
+// 🏗️ Versus - DATABASE MODELS
 // ============================================
 // Interfaces TypeScript complètes pour toutes les tables
 // Basées sur le schéma réel de la DB

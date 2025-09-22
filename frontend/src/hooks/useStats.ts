@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { RootState, AppDispatch } from "../redux";
-import { useAutoFetchRateLimit } from "./useRateLimit";
+import { useDispatch, useSelector } from "react-redux";
+import { AppDispatch, RootState } from "../redux";
 import { updateGlobalStats } from "../redux/slices/globalStatsSlice";
+import { useAutoFetchRateLimit } from "./useRateLimit";
 
 // Types basés sur l'API backend
 interface LeaderboardEntry {

@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { oracleService } from "../services/oracleService";
 import { oracleAuth } from "../middleware/serviceAuth";
+import { oracleService } from "../services/oracleService";
 
 // Interface pour les événements Oracle
 interface OracleEventRequest {

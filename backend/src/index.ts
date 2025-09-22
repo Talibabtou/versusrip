@@ -1,6 +1,6 @@
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import "dotenv/config"; // Charger les variables d'environnement en premier
+import "dotenv/config";
 import Fastify from "fastify";
 import { checkDatabaseConnection } from "./config/database";
 import achievementsRoutes from "./routes/achievements";
@@ -122,7 +122,7 @@ const start = async () => {
     // Root endpoint
     fastify.get("/", async (request, reply) => {
       return {
-        message: "SoltyBet v2 Backend API",
+        message: "Versus Backend API",
         version: "1.0.0",
         endpoints: {
           sse: "/api/events",
@@ -145,7 +145,7 @@ const start = async () => {
 
     await fastify.listen({ port: Number(port), host });
 
-    //console.log(`🚀 SoltyBet v2 Backend running on http://${host}:${port}`);
+    //console.log(`🚀 Versus Backend running on http://${host}:${port}`);
     //console.log(`📡 SSE endpoint: http://${host}:${port}/api/events`);
     //console.log(`🔧 Health check: http://${host}:${port}/api/health`);
   } catch (err) {

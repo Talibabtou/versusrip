@@ -15,6 +15,7 @@ import { OracleState } from "./state";
  */
 export class Oracle {
   private state: OracleState;
+  private isDevelopmentMode: boolean;
 
   constructor(
     private connection: Connection,
@@ -25,6 +26,12 @@ export class Oracle {
     private oracleClient: OracleClient
   ) {
     this.state = new OracleState();
+    // Check if we're in development mode
+    this.isDevelopmentMode = process.env.DEV_MODE === 'true' || process.env.DRY_RUN === 'true';
+    
+    if (this.isDevelopmentMode) {
+      this.logger.info("🧪 Oracle running in DEVELOPMENT MODE - no real transactions will be executed");
+    }
   }
 
   // ===== STATE MANAGEMENT =====
@@ -64,6 +71,11 @@ export class Oracle {
   // ===== GATE OPERATIONS =====
 
   async openGate(): Promise<void> {
+    if (this.isDevelopmentMode) {
+      await this.logger.info("🧪 [MOCK] Would open betting gate on Solana");
+      return;
+    }
+
     try {
       const txHash = await setGateState(
         this.connection,
@@ -81,6 +93,11 @@ export class Oracle {
   }
 
   async closeGate(): Promise<void> {
+    if (this.isDevelopmentMode) {
+      await this.logger.info("�� [MOCK] Would close betting gate on Solana");
+      return;
+    }
+
     try {
       const txHash = await setGateState(
         this.connection,
@@ -310,6 +327,18 @@ export class Oracle {
   private async executePayouts(
     bets: ComputedBet[]
   ): Promise<Record<string, string>> {
+    if (this.isDevelopmentMode) {
+      const totalPayout = bets.reduce((sum, bet) => sum + (bet.payout || 0), 0);
+      await this.logger.info(`🧪 [MOCK] Would execute ${bets.length} payouts totaling ${totalPayout.toFixed(4)} SOL`);
+      
+      // Return mock transaction hashes
+      const mockResults: Record<string, string> = {};
+      bets.forEach((bet, index) => {
+        mockResults[bet.user_address] = `mock_payout_tx_${Date.now()}_${index}`;
+      });
+      return mockResults;
+    }
+
     const payoutIns = parsePayouts(
       bets,
       this.config.houseWallet,
@@ -326,6 +355,18 @@ export class Oracle {
   private async executeRefunds(
     bets: ComputedBet[]
   ): Promise<Record<string, string>> {
+    if (this.isDevelopmentMode) {
+      const totalRefund = bets.reduce((sum, bet) => sum + (bet.payout || bet.initial_amount_bet), 0);
+      await this.logger.info(`🧪 [MOCK] Would execute ${bets.length} refunds totaling ${totalRefund.toFixed(4)} SOL`);
+      
+      // Return mock transaction hashes
+      const mockResults: Record<string, string> = {};
+      bets.forEach((bet, index) => {
+        mockResults[bet.user_address] = `mock_refund_tx_${Date.now()}_${index}`;
+      });
+      return mockResults;
+    }
+
     const refundIns = parseRefunds(bets);
     return await processTransfers(
       this.connection,
@@ -380,7 +421,22 @@ export class Oracle {
 
   private async processUnresolvedPayout(bet: ComputedBet): Promise<void> {
     try {
-      // Process as refund (safer approach)
+      if (this.isDevelopmentMode) {
+        await this.logger.info(`🧪 [MOCK] Would process unresolved payout for ${bet.user_address}: ${bet.initial_amount_bet.toFixed(4)} SOL`);
+        
+        // Mock successful resolution
+        this.state.markBetResolved(bet.bet_id || "unknown", {
+          betId: bet.bet_id || "unknown",
+          userAddress: bet.user_address,
+          resolutionType: "refund",
+          amount: bet.initial_amount_bet,
+          transactionHash: `mock_unresolved_payout_${Date.now()}`,
+          success: true,
+        });
+        return;
+      }
+
+      // Original implementation for production
       const refundBet = {
         ...bet,
         payout: bet.initial_amount_bet,
@@ -419,6 +475,22 @@ export class Oracle {
 
   private async processUnresolvedRefund(bet: ComputedBet): Promise<void> {
     try {
+      if (this.isDevelopmentMode) {
+        await this.logger.info(`🧪 [MOCK] Would process unresolved refund for ${bet.user_address}: ${bet.initial_amount_bet.toFixed(4)} SOL`);
+        
+        // Mock successful resolution
+        this.state.markBetResolved(bet.bet_id || "unknown", {
+          betId: bet.bet_id || "unknown",
+          userAddress: bet.user_address,
+          resolutionType: "refund",
+          amount: bet.initial_amount_bet,
+          transactionHash: `mock_unresolved_refund_${Date.now()}`,
+          success: true,
+        });
+        return;
+      }
+
+      // Original implementation for production
       const refundBet = {
         ...bet,
         payout: bet.initial_amount_bet,

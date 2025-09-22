@@ -1,4 +1,4 @@
--- SoltyBet v2 Database Schema
+-- Versus Database Schema
 -- Designed for efficiency and blockchain integration
 
 -- Game phases enum for type safety

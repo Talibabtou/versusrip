@@ -1,4 +1,4 @@
-import { FastifyRequest, FastifyReply } from "fastify";
+import { FastifyReply, FastifyRequest } from "fastify";
 
 /**
  * 🔐 MIDDLEWARE DE SÉCURITÉ POUR SERVICES INTERNES
