@@ -37,11 +37,17 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      {/* 4:3 aspect ratio container */}
-      <div className="w-full h-full max-w-4xl">
-        <div className="relative w-full h-full">
-          {/* 4:3 aspect ratio wrapper using CSS aspect-ratio */}
-          <div className="w-full h-full" style={{ aspectRatio: '4/3' }}>
+      {/* 4:3 aspect ratio container - uses full available space */}
+      <div className="w-full h-full">
+        <div className="relative w-full h-full flex items-center justify-center">
+          {/* 4:3 aspect ratio wrapper - sized to fit within available space */}
+          <div
+            className="w-full h-full max-w-6xl"
+            style={{
+              aspectRatio: '4/3',
+              maxHeight: '80vh',
+            }}
+          >
             <iframe
               src={streamUrl}
               width="100%"

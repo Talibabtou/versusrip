@@ -45,14 +45,8 @@ export function GameLayout() {
         <div className="h-full p-4">
           <div className="bg-gray-900/50 rounded-lg h-full flex flex-col">
             <div className="flex-1 p-4 min-h-0">
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="w-full h-full max-w-4xl">
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="w-full h-full max-w-4xl">
-                      <StreamPlayer />
-                    </div>
-                  </div>
-                </div>
+              <div className="w-full h-full">
+                <StreamPlayer />
               </div>
             </div>
           </div>
