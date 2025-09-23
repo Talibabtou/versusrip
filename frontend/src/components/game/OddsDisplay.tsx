@@ -279,10 +279,10 @@ export function OddsDisplay() {
 
             return (
               <div
-                className={`rounded-lg p-4 border-2 ${
+                className={`${
                   isRefund
-                    ? 'bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-xl shadow-orange-500/40'
-                    : 'bg-gradient-to-r from-purple-900/30 to-indigo-900/30 border-purple-500/30'
+                    ? 'rounded-lg p-4 border-2 bg-gradient-to-br from-black via-orange-950 to-amber-950 border-orange-400 shadow-xl shadow-orange-500/40'
+                    : 'space-y-4'
                 }`}
               >
                 <div className="text-center">

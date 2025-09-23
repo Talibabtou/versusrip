@@ -699,8 +699,8 @@ export function BettingInterface() {
 
             {/* Bet Amount Input - Center */}
             <div className="flex flex-col items-center space-y-3">
-              <label className="text-sm text-gray-300 font-medium">
-                BET AMOUNT
+              <label className="text-sm font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent uppercase tracking-wider drop-shadow-lg">
+                🎲 Bet Amount
               </label>
               <div className="relative">
                 <input
@@ -776,8 +776,8 @@ export function BettingInterface() {
           {/* Quick Amount Buttons */}
           <div className="border-t border-gray-700/50 pt-4">
             <div className="text-center mb-3">
-              <span className="text-xs text-gray-400 font-medium">
-                QUICK AMOUNTS
+              <span className="text-sm font-bold bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent uppercase tracking-wider">
+                ⚡ Quick Amounts
               </span>
             </div>
             <div className="flex justify-center gap-3">
@@ -866,8 +866,8 @@ export function BettingInterface() {
           {currentMatchBets.length > 0 && (
             <div className="border-t border-gray-700/50 pt-3">
               <div className="text-center mb-2">
-                <span className="text-xs text-gray-400 font-medium">
-                  CURRENT BETS ({currentMatchBets.length})
+                <span className="text-sm font-bold bg-gradient-to-r from-green-400 via-blue-400 to-purple-400 bg-clip-text text-transparent uppercase tracking-wider">
+                  Current Bets ({currentMatchBets.length})
                 </span>
               </div>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
