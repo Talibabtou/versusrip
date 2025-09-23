@@ -178,10 +178,16 @@ export function Header() {
                   ) : error ? (
                     <div className="text-red-400 text-xs">❌ Error</div>
                   ) : (
-                    <div className="text-center">
-                      <span className="text-yellow-400 font-semibold text-xs">
-                        {balanceInSOL} SOL
-                      </span>
+                    <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                        <span className="text-white font-semibold">
+                          {balanceInSOL}
+                        </span>
+                        <span className="text-gray-400 text-sm font-medium">
+                          SOL
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
