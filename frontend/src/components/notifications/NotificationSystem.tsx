@@ -229,17 +229,17 @@ export function NotificationSystem() {
                 </>
               ) : (
                 // 📱 STYLE NORMAL pour les autres notifications
-                <div className="flex items-start gap-2">
-                  <span className="text-lg flex-shrink-0 mt-0.5">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl flex-shrink-0 flex items-center justify-center">
                     {config.icon}
                   </span>
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 flex flex-col justify-center">
                     {notification.title && (
-                      <div className="font-semibold text-sm mb-1">
+                      <div className="font-semibold text-base mb-1">
                         {notification.title}
                       </div>
                     )}
-                    <div className="text-sm opacity-90 break-words">
+                    <div className="text-base opacity-90 break-words">
                       {notification.message}
                     </div>
                     {notification.txHash && (
@@ -259,7 +259,7 @@ export function NotificationSystem() {
                   </div>
                   <button
                     onClick={() => removeNotification(notification.id)}
-                    className="text-current opacity-70 hover:opacity-100 flex-shrink-0 ml-2 transition-all duration-200 hover:scale-110 text-lg font-bold"
+                    className="text-current opacity-70 hover:opacity-100 flex-shrink-0 ml-2 transition-all duration-200 hover:scale-110 text-lg font-bold cursor-pointer"
                   >
                     ×
                   </button>
