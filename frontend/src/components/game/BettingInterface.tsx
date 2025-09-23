@@ -417,15 +417,27 @@ export function BettingInterface() {
           }),
         );
       } else {
-        try {
-          await cancelBetOnBackend(betId);
-          dispatch(removeBet(betId));
-        } catch (cancelError) {
-          console.error(
-            'Failed to cancel bet after confirmation failure:',
-            cancelError,
-          );
-        }
+        // Mark as failed first
+        dispatch(
+          updateBetStatus({
+            betId: betId,
+            status: 'failed',
+          }),
+        );
+
+        // Cleanup after delay
+        setTimeout(async () => {
+          try {
+            await cancelBetOnBackend(betId);
+            dispatch(removeBet(betId));
+          } catch (cancelError) {
+            console.error(
+              'Failed to cancel bet after confirmation failure:',
+              cancelError,
+            );
+            dispatch(removeBet(betId)); // Cleanup anyway
+          }
+        }, 3000);
 
         throw new Error(
           'Failed to confirm bet on backend after multiple attempts',
@@ -434,12 +446,24 @@ export function BettingInterface() {
     } catch (error) {
       console.error('❌ Solana transaction failed:', error);
 
-      try {
-        await cancelBetOnBackend(betId);
-        dispatch(removeBet(betId));
-      } catch (cancelError) {
-        console.error('Failed to cancel bet on backend:', cancelError);
-      }
+      // Mark as failed first
+      dispatch(
+        updateBetStatus({
+          betId: betId,
+          status: 'failed',
+        }),
+      );
+
+      // Cleanup after delay
+      setTimeout(async () => {
+        try {
+          await cancelBetOnBackend(betId);
+          dispatch(removeBet(betId));
+        } catch (cancelError) {
+          console.error('Failed to cancel bet on backend:', cancelError);
+          dispatch(removeBet(betId)); // Cleanup anyway
+        }
+      }, 3000);
 
       throw error;
     }
@@ -539,7 +563,7 @@ export function BettingInterface() {
     const betAmountNum = parseFloat(betAmount);
 
     // 1. Placer le bet sur le backend
-    let betResponse;
+    let betResponse: any;
     try {
       dispatch(setUserBetsLoading(true));
 
@@ -595,20 +619,31 @@ export function BettingInterface() {
 
       dispatch(setError(userFriendlyMessage));
 
-      // ✅ IMPROVEMENT: Complete state cleanup on error
+      // ✅ IMPROVEMENT: Complete state cleanup on error with delay
       if (betResponse?.betId) {
-        try {
-          await cancelBetOnBackend(betResponse.betId);
-          console.log('✅ Bet cancelled on backend due to error');
+        // First mark as failed
+        dispatch(
+          updateBetStatus({
+            betId: betResponse.betId,
+            status: 'failed',
+          }),
+        );
 
-          // Remove bet from Redux after cancellation
-          dispatch(removeBet(betResponse.betId));
-          console.log('🗑️ Bet removed from Redux after error');
-        } catch (cancelError) {
-          console.error('Failed to cancel bet:', cancelError);
-          // ✅ Even if cancellation fails, clean local state
-          dispatch(removeBet(betResponse.betId));
-        }
+        // Wait 3 seconds to let user see the error, then cleanup
+        setTimeout(async () => {
+          try {
+            await cancelBetOnBackend(betResponse.betId);
+            console.log('✅ Bet cancelled on backend due to error');
+
+            // Remove bet from Redux after cancellation
+            dispatch(removeBet(betResponse.betId));
+            console.log('🗑️ Bet removed from Redux after error');
+          } catch (cancelError) {
+            console.error('Failed to cancel bet:', cancelError);
+            // ✅ Even if cancellation fails, clean local state
+            dispatch(removeBet(betResponse.betId));
+          }
+        }, 3000); // 3 seconds delay
       }
 
       // ✅ IMPROVEMENT: Complete user interface reset
@@ -875,7 +910,7 @@ export function BettingInterface() {
                   <div
                     key={bet.betId}
                     className={`
-                      p-2.5 rounded-lg border text-sm
+                      p-2 rounded-lg border text-sm
                       ${
                         bet.status === 'pending'
                           ? 'bg-yellow-900/30 border-yellow-500/50 text-yellow-200'
@@ -886,12 +921,27 @@ export function BettingInterface() {
                     `}
                   >
                     <div className="flex justify-between items-center">
-                      <span className="font-medium text-sm">
-                        {bet.amount} SOL on {bet.team.toUpperCase()}
-                      </span>
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <span className="font-medium text-sm">
+                          {bet.amount} SOL on {bet.team.toUpperCase()}
+                        </span>
+                        {bet.txIn && (
+                          <span className="text-xs opacity-75">
+                            - TX:
+                            <a
+                              href={`https://solscan.io/tx/${bet.txIn}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-300 hover:text-blue-200 underline hover:no-underline transition-colors ml-1"
+                            >
+                              {bet.txIn.slice(0, 6)}...{bet.txIn.slice(-6)}
+                            </a>
+                          </span>
+                        )}
+                      </div>
                       <span
                         className={`
-                        px-2 py-0.5 rounded text-xs font-medium
+                        px-1.5 py-0.5 rounded text-xs font-medium flex-shrink-0 ml-2
                         ${
                           bet.status === 'pending'
                             ? 'bg-yellow-600/50 text-yellow-100'
@@ -904,19 +954,6 @@ export function BettingInterface() {
                         {bet.status.toUpperCase()}
                       </span>
                     </div>
-                    {bet.txIn && (
-                      <div className="mt-1 text-xs opacity-75">
-                        TX:
-                        <a
-                          href={`https://solscan.io/tx/${bet.txIn}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-300 hover:text-blue-200 underline hover:no-underline transition-colors ml-1"
-                        >
-                          {bet.txIn.slice(0, 8)}...{bet.txIn.slice(-8)}
-                        </a>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
