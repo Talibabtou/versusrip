@@ -8,7 +8,7 @@ export const NOTIFICATION_TYPES = {
     borderColor: 'border-yellow-400',
     textColor: 'text-yellow-100',
     title: '',
-    duration: 6000,
+    duration: 8000,
   },
   refund_received: {
     icon: '🔄',
@@ -16,7 +16,7 @@ export const NOTIFICATION_TYPES = {
     borderColor: 'border-blue-500',
     textColor: 'text-blue-100',
     title: '',
-    duration: 6000,
+    duration: 8000,
   },
   wallet_connected: {
     icon: '🔌',

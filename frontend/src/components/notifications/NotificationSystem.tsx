@@ -97,7 +97,7 @@ export function NotificationSystem() {
               className={`
                 ${
                   isArcadeStyle
-                    ? ''
+                    ? `notification-arcade notification-${notification.type}`
                     : `${config.bgColor} ${config.borderColor} ${config.textColor}`
                 }
                 border-2 rounded-lg shadow-lg backdrop-blur-sm
@@ -112,7 +112,8 @@ export function NotificationSystem() {
               style={{
                 animationDelay: `${index * 20}ms`,
                 ...(isArcadeStyle && {
-                  background: 'linear-gradient(45deg, #000000, #1a1a1a)',
+                  background:
+                    'linear-gradient(45deg, rgba(0,0,0,0.9), rgba(26,26,26,0.9))',
                   color:
                     notification.type === 'payout_received'
                       ? '#3BD825'
@@ -301,6 +302,50 @@ export function NotificationSystem() {
           to {
             opacity: 0;
             transform: translateY(-10px);
+          }
+        }
+
+        .notification-arcade {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .notification-payout_received::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: url('/notiffilterpayout.png');
+          background-size: 150px 150px;
+          background-repeat: repeat;
+          filter: opacity(0.6);
+          animation: slideBackground 4s linear infinite;
+          z-index: -1;
+        }
+
+        .notification-refund_received::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: url('/notiffiller.png');
+          background-size: 150px 150px;
+          background-repeat: repeat;
+          filter: opacity(0.6);
+          animation: slideBackground 4s linear infinite;
+          z-index: -1;
+        }
+
+        @keyframes slideBackground {
+          0% {
+            background-position: 0 0;
+          }
+          100% {
+            background-position: 150px 150px;
           }
         }
 
