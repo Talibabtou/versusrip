@@ -44,11 +44,13 @@ export function TokenDropdown() {
       {/* Dropdown Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold rounded-lg hover:from-yellow-400 hover:to-orange-400 transition-all duration-200 shadow-lg cursor-pointer"
+        className="flex items-center gap-2 px-3 py-2 lg:landscape:px-3 lg:landscape:py-2 portrait:px-2 portrait:py-1.5 bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold rounded-lg hover:from-yellow-400 hover:to-orange-400 transition-all duration-200 shadow-lg cursor-pointer"
       >
-        <span className="text-sm">$FFA</span>
+        <span className="text-sm lg:landscape:text-sm portrait:text-xs">
+          $FFA
+        </span>
         <svg
-          className={`w-4 h-4 transition-transform duration-200 ${
+          className={`w-4 h-4 lg:landscape:w-4 lg:landscape:h-4 portrait:w-3 portrait:h-3 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
           fill="none"
@@ -66,12 +68,14 @@ export function TokenDropdown() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-1/2 transform -translate-x-1/2 portrait:left-0 portrait:transform-none top-full mt-2 w-96 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
-          <div className="p-6">
+        <div className="absolute left-1/2 transform -translate-x-1/2 portrait:left-0 portrait:transform-none top-full mt-2 w-96 lg:landscape:w-96 portrait:w-80 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
+          <div className="p-6 lg:landscape:p-6 portrait:p-5">
             {/* Header */}
-            <div className="mb-6">
-              <h3 className="text-xl font-bold text-white mb-2">$FFA Token</h3>
-              <p className="text-gray-300 text-base">
+            <div className="mb-6 lg:landscape:mb-6 portrait:mb-5">
+              <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2">
+                $FFA Token
+              </h3>
+              <p className="text-gray-300 text-base lg:landscape:text-base portrait:text-sm">
                 Official token of Versus.rip
               </p>
             </div>
