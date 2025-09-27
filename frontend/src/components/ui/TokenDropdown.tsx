@@ -68,7 +68,7 @@ export function TokenDropdown() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-1/2 transform -translate-x-1/2 portrait:left-0 portrait:transform-none top-full mt-2 w-96 lg:landscape:w-96 portrait:w-80 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
+        <div className="absolute left-1/2 transform -translate-x-1/2 portrait:left-5 portrait:transform-none top-full mt-2 w-96 lg:landscape:w-96 portrait:w-80 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
           <div className="p-6 lg:landscape:p-6 portrait:p-5">
             {/* Header */}
             <div className="mb-6 lg:landscape:mb-6 portrait:mb-5">
