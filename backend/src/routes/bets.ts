@@ -330,41 +330,62 @@ async function confirmBet(
 
     const bet = betInfo[0];
 
-    // Mettre à jour le bet avec la signature de la transaction
-    const [updatedBet] = await db
-      .update(bets)
-      .set({
-        txIn: txIn,
-        volume: volume.toString(),
-      })
-      .where(eq(bets.id, betId))
-      .returning({
-        id: bets.id,
-        txIn: bets.txIn,
-        volume: bets.volume,
-        createdAt: bets.createdAt,
-      });
+    // 🔒 SOLUTION RACE CONDITION : Transaction avec row locking
+    const updatedBet = await db.transaction(async (tx) => {
+      // 1. Mettre à jour le bet avec la signature de la transaction
+      const [updatedBet] = await tx
+        .update(bets)
+        .set({
+          txIn: txIn,
+          volume: volume.toString(),
+        })
+        .where(eq(bets.id, betId))
+        .returning({
+          id: bets.id,
+          txIn: bets.txIn,
+          volume: bets.volume,
+          createdAt: bets.createdAt,
+        });
 
-    // Maintenant ajouter les stats du match (après confirmation Solana)
-    if (bet.team === 'red') {
-      await db
-        .update(matches)
-        .set({
-          volRed: sql`${matches.volRed} + ${parseFloat(bet.volume.toString())}`,
-          nbBet: sql`${matches.nbBet} + 1`,
+      // 2. LOCK le match pour éviter les race conditions sur les volumes
+      const lockedMatch = await tx
+        .select({
+          id: matches.id,
+          volRed: matches.volRed,
+          volBlue: matches.volBlue,
+          nbBet: matches.nbBet,
         })
-        .where(eq(matches.id, bet.matchId));
-    } else {
-      await db
-        .update(matches)
-        .set({
-          volBlue: sql`${matches.volBlue} + ${parseFloat(
-            bet.volume.toString(),
-          )}`,
-          nbBet: sql`${matches.nbBet} + 1`,
-        })
-        .where(eq(matches.id, bet.matchId));
-    }
+        .from(matches)
+        .where(eq(matches.id, bet.matchId))
+        .for('update'); // 🔒 POSTGRESQL ROW LOCK
+
+      if (lockedMatch.length === 0) {
+        throw new Error('Match not found during volume update');
+      }
+
+      // 3. Mettre à jour les volumes du match de façon atomique
+      if (bet.team === 'red') {
+        await tx
+          .update(matches)
+          .set({
+            volRed: sql`${matches.volRed} + ${parseFloat(bet.volume.toString())}`,
+            nbBet: sql`${matches.nbBet} + 1`,
+          })
+          .where(eq(matches.id, bet.matchId));
+      } else {
+        await tx
+          .update(matches)
+          .set({
+            volBlue: sql`${matches.volBlue} + ${parseFloat(
+              bet.volume.toString(),
+            )}`,
+            nbBet: sql`${matches.nbBet} + 1`,
+          })
+          .where(eq(matches.id, bet.matchId));
+      }
+
+      return updatedBet;
+    });
 
     return {
       success: true,
