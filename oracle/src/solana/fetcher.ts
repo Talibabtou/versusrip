@@ -20,28 +20,98 @@ async function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+function isRetryableError(error: any): boolean {
+  const errorMsg = (error as any)?.message || String(error);
+
+  // Rate limiting errors
+  if (
+    errorMsg.includes('429') ||
+    errorMsg.includes('Too Many Requests') ||
+    errorMsg.includes('rate limit') ||
+    errorMsg.includes('Rate limit')
+  ) {
+    return true;
+  }
+
+  // Network/connection errors
+  if (
+    errorMsg.includes('ECONNRESET') ||
+    errorMsg.includes('ENOTFOUND') ||
+    errorMsg.includes('ETIMEDOUT') ||
+    errorMsg.includes('ECONNREFUSED') ||
+    errorMsg.includes('network') ||
+    errorMsg.includes('timeout') ||
+    errorMsg.includes('connection')
+  ) {
+    return true;
+  }
+
+  // Solana RPC errors
+  if (
+    errorMsg.includes('RPC') ||
+    errorMsg.includes('Internal error') ||
+    errorMsg.includes('Service unavailable') ||
+    errorMsg.includes('Bad Gateway') ||
+    errorMsg.includes('Gateway Timeout') ||
+    errorMsg.includes('502') ||
+    errorMsg.includes('503') ||
+    errorMsg.includes('504')
+  ) {
+    return true;
+  }
+
+  // Transaction not found (might be temporary)
+  if (
+    errorMsg.includes('not found') ||
+    errorMsg.includes('Transaction not found')
+  ) {
+    return true;
+  }
+
+  // JSON parsing errors (might be corrupted response)
+  if (
+    errorMsg.includes('JSON') ||
+    errorMsg.includes('parse') ||
+    errorMsg.includes('Unexpected token')
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 async function withFetcherRetry<T>(
   fn: () => Promise<T>,
   retries = FETCHER_CONFIG.maxRetries,
 ): Promise<T> {
-  try {
-    return await fn();
-  } catch (e) {
-    if (retries > 0 && (e as any)?.message?.includes('429')) {
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const errorMsg = (e as any)?.message || String(e);
+
+      // If it's the last attempt or not a retryable error, throw
+      if (attempt === retries - 1 || !isRetryableError(e)) {
+        throw e;
+      }
+
+      // Calculate delay with exponential backoff
       const delay = Math.min(
         FETCHER_CONFIG.baseDelay *
-          Math.pow(
-            FETCHER_CONFIG.backoffMultiplier,
-            FETCHER_CONFIG.maxRetries - retries,
-          ),
+          Math.pow(FETCHER_CONFIG.backoffMultiplier, attempt),
         FETCHER_CONFIG.maxDelay,
       );
 
+      console.log(
+        `⚠️  [FETCHER] Retryable error (attempt ${attempt + 1}/${retries}): ${errorMsg.slice(0, 100)}...`,
+      );
+      console.log(`⏳ [FETCHER] Waiting ${delay}ms before retry...`);
+
       await sleep(delay);
-      return withFetcherRetry(fn, retries - 1);
     }
-    throw e;
   }
+
+  throw new Error(`Operation failed after ${retries} retries`);
 }
 
 async function batchProcessTransactions(
@@ -69,6 +139,10 @@ async function batchProcessTransactions(
         if (result.status === 'fulfilled') {
           return result.value;
         } else {
+          const error = result.reason;
+          console.error(
+            `❌ [FETCHER] Transaction failed: ${(error as any)?.message || String(error)}`,
+          );
           return null;
         }
       });
@@ -82,7 +156,13 @@ async function batchProcessTransactions(
         );
         await sleep(adaptiveDelay);
       }
-    } catch (error) {}
+    } catch (error) {
+      console.error(
+        `❌ [FETCHER] Batch processing failed: ${(error as any)?.message || String(error)}`,
+      );
+      // Add nulls for the failed batch
+      results.push(...new Array(batch.length).fill(null));
+    }
   }
 
   return results;
@@ -106,28 +186,37 @@ export async function fetchTransactionsWithinBlocks(
   while (batchCount < maxBatches) {
     batchCount++;
 
-    const fetched = await withFetcherRetry(async () => {
-      return await connection.getSignaturesForAddress(oracleWallet, {
-        before,
-        limit,
+    try {
+      const fetched = await withFetcherRetry(async () => {
+        return await connection.getSignaturesForAddress(oracleWallet, {
+          before,
+          limit,
+        });
       });
-    });
 
-    if (fetched.length === 0) {
+      if (fetched.length === 0) {
+        break;
+      }
+
+      signatures = signatures.concat(
+        fetched.map((s) => ({ signature: s.signature, slot: s.slot })),
+      );
+
+      before = fetched[fetched.length - 1].signature;
+
+      // ✅ Add buffer to ensure we don't miss boundary signatures
+      if (fetched[fetched.length - 1].slot < startSlot - 5) {
+        break;
+      }
+
+      await sleep(50);
+    } catch (error) {
+      console.error(
+        `❌ [FETCHER] Failed to fetch signatures batch ${batchCount}: ${(error as any)?.message || String(error)}`,
+      );
+      // Continue with what we have so far
       break;
     }
-
-    signatures = signatures.concat(
-      fetched.map((s) => ({ signature: s.signature, slot: s.slot })),
-    );
-
-    before = fetched[fetched.length - 1].signature;
-
-    if (fetched[fetched.length - 1].slot < startSlot) {
-      break;
-    }
-
-    await sleep(50);
   }
 
   const relevantSignatures = signatures.filter(
@@ -203,6 +292,9 @@ export async function fetchTransactionsWithinBlocks(
         referrer_address: memoData.referrerWallet ?? null,
       });
     } catch (error) {
+      console.error(
+        `❌ [FETCHER] Error processing transaction: ${(error as any)?.message || String(error)}`,
+      );
       continue;
     }
   }

@@ -97,8 +97,8 @@ async function handleBetsOpen(context: MatchContext): Promise<void> {
       await logger.info('✅ Unresolved bets processed successfully');
     }
 
-    // Reset for new match
-    oracle.resetForNewMatch();
+    // ✅ Reset for new match and wait for completion
+    await oracle.resetForNewMatch();
 
     // Open gate for new bets
     await oracle.openGate();

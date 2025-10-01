@@ -41,16 +41,15 @@ export class Oracle {
 
   // ===== STATE MANAGEMENT =====
 
-  resetForNewMatch(): void {
+  async resetForNewMatch(): Promise<void> {
     this.state.resetForNewMatch();
     this.state.setCurrentPhase('open');
 
-    // Set opening block for bet window
-    getCurrentSlot(this.connection).then((openSlot) => {
-      if (openSlot) {
-        this.state.setBlockSlot(0, openSlot);
-      }
-    });
+    // ✅ Wait for slot to be set
+    const openSlot = await getCurrentSlot(this.connection);
+    if (openSlot) {
+      this.state.setBlockSlot(0, openSlot);
+    }
   }
 
   get isInvalidMatch(): boolean {
@@ -159,13 +158,19 @@ export class Oracle {
 
   async processBets(): Promise<number> {
     const openSlot = this.state.blockSlots[0];
-    const closeSlot = ((await getCurrentSlot(this.connection)) || 0) + 5;
+    const closeSlot = ((await getCurrentSlot(this.connection)) || 0) + 20;
     this.state.setBlockSlot(1, closeSlot);
 
     if (!openSlot || !closeSlot) {
-      await this.logger.error('Missing block slots for bet processing');
+      await this.logger.error(
+        `Missing block slots: open=${openSlot}, close=${closeSlot}`,
+      );
       return 0;
     }
+
+    await this.logger.info(
+      `🔍 Fetching bets from slot ${openSlot} to ${closeSlot}`,
+    );
 
     try {
       // Fetch transactions from blockchain
@@ -176,6 +181,8 @@ export class Oracle {
         closeSlot,
         this.programId,
       );
+
+      await this.logger.info(`📝 Found ${raw.length} raw transactions`);
 
       if (raw.length === 0) {
         this.state.setBets([]);

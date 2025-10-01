@@ -64,6 +64,46 @@ async function withBatchRetry<T>(
   throw lastError;
 }
 
+// Add transaction verification function (like frontend)
+async function verifyTransaction(
+  connection: Connection,
+  signature: string,
+  maxAttempts = 30,
+): Promise<boolean> {
+  let attempts = 0;
+
+  while (attempts < maxAttempts) {
+    try {
+      const status = await connection.getSignatureStatus(signature, {
+        searchTransactionHistory: true,
+      });
+
+      if (status.value?.confirmationStatus === 'finalized') {
+        return true;
+      }
+
+      if (status.value?.err) {
+        console.error(
+          `❌ Transaction ${signature} failed: ${status.value.err}`,
+        );
+        return false;
+      }
+
+      await sleep(1000);
+      attempts++;
+    } catch (error) {
+      console.error(`❌ Error verifying transaction ${signature}: ${error}`);
+      attempts++;
+      await sleep(1000);
+    }
+  }
+
+  console.error(
+    `❌ Transaction ${signature} verification timeout after ${maxAttempts} attempts`,
+  );
+  return false;
+}
+
 export async function processTransfers(
   connection: Connection,
   keypair: Keypair,
@@ -208,6 +248,7 @@ async function processTransferBatch(
 
   console.log(`📤 [BATCH ${batchNumber}] Transaction sent: ${signature}`);
 
+  // Enhanced verification: confirm + verify finalization (like frontend)
   const confirmation = await connection.confirmTransaction({
     blockhash,
     lastValidBlockHeight,
@@ -220,7 +261,15 @@ async function processTransferBatch(
     );
   }
 
-  console.log(`✅ [BATCH ${batchNumber}] Transfer successful: ${signature}`);
+  // Verify transaction is finalized (like frontend)
+  const isVerified = await verifyTransaction(connection, signature);
+  if (!isVerified) {
+    throw new Error(`Transaction verification failed: ${signature}`);
+  }
+
+  console.log(
+    `✅ [BATCH ${batchNumber}] Transfer successful and verified: ${signature}`,
+  );
 
   const results: Record<string, string> = {};
   for (const transfer of transfers) {
