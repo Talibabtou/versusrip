@@ -89,12 +89,12 @@ async function verifyTransaction(
         return false;
       }
 
-      await sleep(1000);
+      await sleep(200);
       attempts++;
     } catch (error) {
       console.error(`❌ Error verifying transaction ${signature}: ${error}`);
       attempts++;
-      await sleep(1000);
+      await sleep(200);
     }
   }
 
@@ -248,7 +248,7 @@ async function processTransferBatch(
 
   console.log(`📤 [BATCH ${batchNumber}] Transaction sent: ${signature}`);
 
-  // Enhanced verification: confirm + verify finalization (like frontend)
+  // ✅ Just confirm, like frontend does
   const confirmation = await connection.confirmTransaction({
     blockhash,
     lastValidBlockHeight,
@@ -261,15 +261,26 @@ async function processTransferBatch(
     );
   }
 
-  // Verify transaction is finalized (like frontend)
-  const isVerified = await verifyTransaction(connection, signature);
-  if (!isVerified) {
-    throw new Error(`Transaction verification failed: ${signature}`);
-  }
+  // ✅ Start verification in background (non-blocking)
+  verifyTransaction(connection, signature)
+    .then((isVerified) => {
+      if (isVerified) {
+        console.log(
+          `✅ [BATCH ${batchNumber}] Transaction verified in background: ${signature}`,
+        );
+      } else {
+        console.error(
+          `❌ [BATCH ${batchNumber}] Transaction verification failed in background: ${signature}`,
+        );
+      }
+    })
+    .catch((error) => {
+      console.error(
+        `❌ [BATCH ${batchNumber}] Background verification error: ${error}`,
+      );
+    });
 
-  console.log(
-    `✅ [BATCH ${batchNumber}] Transfer successful and verified: ${signature}`,
-  );
+  console.log(`✅ [BATCH ${batchNumber}] Transfer confirmed: ${signature}`);
 
   const results: Record<string, string> = {};
   for (const transfer of transfers) {
