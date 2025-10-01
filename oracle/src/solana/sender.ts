@@ -261,7 +261,7 @@ async function processTransferBatch(
     );
   }
 
-  // ✅ Start verification in background (non-blocking)
+  // ✅ Start verification in background
   verifyTransaction(connection, signature)
     .then((isVerified) => {
       if (isVerified) {
