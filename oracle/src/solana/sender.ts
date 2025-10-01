@@ -89,12 +89,12 @@ async function verifyTransaction(
         return false;
       }
 
-      await sleep(200);
+      await sleep(1000);
       attempts++;
     } catch (error) {
       console.error(`❌ Error verifying transaction ${signature}: ${error}`);
       attempts++;
-      await sleep(200);
+      await sleep(1000);
     }
   }
 
