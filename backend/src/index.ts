@@ -46,6 +46,7 @@ const start = async () => {
         process.env.FRONTEND_URL || 'http://localhost:3000',
         'http://localhost:3000', // Next.js frontend
         'http://127.0.0.1:3000', // Alternative localhost
+        'https://versus.rip', // Production domain
       ],
       credentials: true,
     });
