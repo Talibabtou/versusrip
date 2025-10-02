@@ -9,9 +9,14 @@ import {
 
 import { createConsoleLogger } from '@/utils/logger';
 
+import {
+  getOptimalPriorityFee,
+  priorityFeeManager,
+} from './priorityFeeManager';
+
 const logger = createConsoleLogger();
 
-// QuickNode Priority Fee API interface
+// QuickNode Priority Fee API interface (legacy)
 interface QuickNodePriorityFees {
   context: {
     slot: number;
@@ -34,6 +39,10 @@ const PRIORITY_LEVELS = {
   ultra: 'extreme',
 } as const;
 
+/**
+ * Legacy function - now uses the fast cached manager
+ * @deprecated Use priorityFeeManager.getPriorityFee() directly for better performance
+ */
 export async function getQuickNodePriorityFees(
   connection: Connection,
   programId?: string,
@@ -76,39 +85,28 @@ export async function getQuickNodePriorityFees(
   }
 }
 
-export async function getOptimalPriorityFee(
+/**
+ * Get optimal priority fee instantly using cached values
+ * This is now fast and non-blocking!
+ */
+export function getInstantPriorityFee(
   connection: Connection,
   type: 'gate' | 'payout',
   urgency: 'low' | 'medium' | 'high' | 'ultra' = 'medium',
-): Promise<number> {
-  try {
-    const fees = await getQuickNodePriorityFees(connection);
+): number {
+  return getOptimalPriorityFee(connection, type, urgency);
+}
 
-    if (!fees) {
-      // Fallback fees if QuickNode fails
-      const fallbacks = {
-        gate: { low: 5_000, medium: 10_000, high: 20_000, ultra: 50_000 },
-        payout: { low: 10_000, medium: 50_000, high: 100_000, ultra: 150_000 },
-      };
-      const fallbackFee = fallbacks[type][urgency];
-      await logger.warn(
-        `⚠️ [PRIORITY] Using fallback fee: ${fallbackFee} microLamports`,
-      );
-      return fallbackFee;
-    }
+/**
+ * Log cache status for monitoring
+ */
+export function logPriorityFeeStatus(): void {
+  const cacheAge = priorityFeeManager.getCacheAgeMs();
+  const isStale = priorityFeeManager.isCacheStale();
 
-    const selectedFee = fees.per_compute_unit[PRIORITY_LEVELS[urgency]];
-
-    await logger.info(
-      `🔧 [PRIORITY] ${type} ${urgency}: ${selectedFee} microLamports (slot: ${fees.context.slot})`,
-    );
-
-    return selectedFee;
-  } catch (error) {
-    await logger.error(`❌ [PRIORITY] Failed to get priority fee: ${error}`);
-    // Emergency fallback
-    return type === 'gate' ? 50_000 : 100_000;
-  }
+  logger.info(
+    `📊 [PRIORITY] Cache status: ${isStale ? 'STALE' : 'FRESH'} (${cacheAge}ms old)`,
+  );
 }
 
 // SIMULATION-BASED COMPUTE UNIT ESTIMATION
@@ -163,3 +161,9 @@ export async function estimateComputeUnits(
     return fallbackUnits;
   }
 }
+
+// Export the manager for direct access
+export {
+  getOptimalPriorityFee,
+  priorityFeeManager,
+} from './priorityFeeManager';

@@ -7,10 +7,7 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 
-import {
-  estimateComputeUnits,
-  getOptimalPriorityFee,
-} from '@/solana/priorityFee';
+import { estimateComputeUnits, getInstantPriorityFee } from './priorityFee';
 
 const INSTRUCTION_DISCRIMINATORS = {
   set_gate: [160, 18, 221, 241, 119, 196, 121, 6],
@@ -127,13 +124,12 @@ export async function setGateState(
         Math.min(attempt, GATE_RETRY_CONFIG.urgencyLevels.length - 1)
       ];
     const priorityFee =
-      priorityOverride ||
-      (await getOptimalPriorityFee(connection, 'gate', urgency));
+      priorityOverride || getInstantPriorityFee(connection, 'gate', urgency); // Fast instant call!
 
     const computeUnits = await estimateComputeUnits(
       connection,
       [gateIx],
-      10_000, // Fallback for gate operations
+      20_000, // Fallback for gate operations
     );
 
     // Build transaction

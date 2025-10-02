@@ -168,11 +168,7 @@ async function processTransferBatch(
   );
 
   // Get optimal settings with simulation
-  const priorityFee = await getOptimalPriorityFee(
-    connection,
-    'payout',
-    urgency,
-  );
+  const priorityFee = getOptimalPriorityFee(connection, 'payout', urgency);
   const computeUnits = await estimateComputeUnits(
     connection,
     transferInstructions,
