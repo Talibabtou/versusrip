@@ -75,10 +75,25 @@ export class Oracle {
   // ===== GATE OPERATIONS =====
 
   async openGate(): Promise<void> {
+    // Add safety check
+    if (
+      this.state.currentPhase === 'locked' ||
+      this.state.currentPhase === 'wins'
+    ) {
+      await this.logger.warn(
+        `🚪 [GATE_SAFETY] Preventing gate open - current phase is ${this.state.currentPhase}`,
+      );
+      return;
+    }
+
     if (this.isDevelopmentMode) {
       await this.logger.info('🧪 [MOCK] Would open betting gate on Solana');
       return;
     }
+
+    await this.logger.info(
+      `🚀 [GATE_OPEN] Starting gate open operation - current phase: ${this.state.currentPhase}`,
+    );
 
     try {
       const txHash = await setGateState(
@@ -91,16 +106,24 @@ export class Oracle {
       );
       this.state.setTransactionHash('gateOpen', txHash);
       await this.logger.info(`🚪 Gate opened: ${txHash}`);
+      await this.logger.info(
+        `✅ [GATE_OPEN] Gate open operation completed successfully`,
+      );
     } catch (error) {
       await this.handleCriticalError('gate_open', error);
+      await this.logger.error(`❌ [GATE_OPEN] Failed to open gate: ${error}`);
     }
   }
 
   async closeGate(): Promise<void> {
     if (this.isDevelopmentMode) {
-      await this.logger.info('�� [MOCK] Would close betting gate on Solana');
+      await this.logger.info('🧪 [MOCK] Would close betting gate on Solana');
       return;
     }
+
+    await this.logger.info(
+      `🚀 [GATE_CLOSE] Starting gate close operation - current phase: ${this.state.currentPhase}`,
+    );
 
     try {
       const txHash = await setGateState(
@@ -113,9 +136,13 @@ export class Oracle {
       );
       this.state.setTransactionHash('gateClose', txHash);
       await this.logger.info(`🚪 Gate closed: ${txHash}`);
+      await this.logger.info(
+        `✅ [GATE_CLOSE] Gate close operation completed successfully`,
+      );
     } catch (error) {
       await this.handleCriticalError('gate_close', error);
       // Don't throw - let the system continue
+      await this.logger.error(`❌ [GATE_CLOSE] Failed to close gate: ${error}`);
     }
   }
 

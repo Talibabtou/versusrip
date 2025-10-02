@@ -13,6 +13,8 @@ import { TwitchListener } from '@/utils/twitch';
 class MatchContext {
   public syncTime = false;
   public currentPhase: string | null = null;
+  private _lockTime = 0; // Add lock mechanism
+  private _lastActionTime = Date.now();
 
   constructor(
     public oracle: Oracle,
@@ -22,20 +24,58 @@ class MatchContext {
   reset() {
     this.syncTime = false;
     this.currentPhase = null;
+    this._lockTime = 0;
+    this._lastActionTime = Date.now();
+  }
+
+  // Add lock mechanism to prevent concurrent operations
+  private async lockAction(
+    action: string,
+    minIntervalMs = 2000,
+  ): Promise<boolean> {
+    const now = Date.now();
+    const timeSinceLastAction = now - this._lastActionTime;
+
+    if (timeSinceLastAction < minIntervalMs) {
+      await this.logger.warn(
+        `🔒 [ACTION] Skipping ${action} - too soon after last action (${timeSinceLastAction}ms ago)`,
+      );
+      return false;
+    }
+
+    this._lastActionTime = now;
+    return true;
+  }
+
+  async canExecuteAction(actionName: string): Promise<boolean> {
+    return await this.lockAction(actionName, 5000); // 5 second minimum between phases
   }
 }
 
 /**
- * MAIN PHASE HANDLER - Simplified flow
+ * MAIN PHASE HANDLER - Enhanced logging
  */
 async function handlePhase(text: string, context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
+  // 🔍 Enhanced text logging
+  await logger.info(
+    `📝 [RAW] Received Twitch message: "${text.replace(/\r?\n/g, ' ').slice(0, 100)}${text.length > 100 ? '...' : ''}"`,
+  );
+  await logger.info(
+    `📍 [STATE] syncTime: ${context.syncTime}, currentPhase: ${context.currentPhase}`,
+  );
+
   try {
     // 🟢 BETS OPEN PHASE
     if (text.includes('Bets are OPEN')) {
+      if (!(await context.canExecuteAction('BETS_OPEN'))) {
+        return; // Prevent concurrent execution
+      }
+
       context.syncTime = true;
       await logger.info('🟢 === BETS OPEN PHASE ===');
+      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
 
       await handleBetsOpen(context);
       context.currentPhase = 'Bets are OPEN!';
@@ -45,7 +85,12 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
 
     // 🔒 BETS LOCKED PHASE
     else if (text.includes('Bets are locked') && context.syncTime) {
+      if (!(await context.canExecuteAction('BETS_LOCKED'))) {
+        return; // Prevent concurrent execution
+      }
+
       await logger.info('🔒 === BETS LOCKED PHASE ===');
+      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
 
       await handleBetsLocked(context);
       context.currentPhase = 'Bets are locked';
@@ -55,7 +100,12 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
 
     // 🏁 MATCH END PHASE
     else if (text.includes('wins!') && context.syncTime) {
+      if (!(await context.canExecuteAction('MATCH_END'))) {
+        return; // Prevent concurrent execution
+      }
+
       await logger.info('🏁 === MATCH END PHASE ===');
+      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
 
       await handleMatchEnd(text, context);
       context.currentPhase = 'wins!';
@@ -63,23 +113,33 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
       await logger.info('✅ Match end phase completed');
 
       // Reset for next match
+      await logger.info('🔄 [RESET] Resetting context for next match');
       context.reset();
     }
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     await logger.error(`❌ Phase handling failed: ${msg}`);
+    await logger.error(
+      `📊 [ERROR] Error stack: ${error instanceof Error ? error.stack : 'N/A'}`,
+    );
 
     // Critical error - reset context to prevent stuck state
+    await logger.warn('🚨 [RECOVERY] Resetting context due to critical error');
     context.reset();
     throw error;
   }
 }
 
 /**
- * BETS OPEN HANDLER - Simplified
+ * BETS OPEN HANDLER - Enhanced logging
  */
 async function handleBetsOpen(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
+
+  await logger.info(`🚀 [BETS_OPEN] Starting bets open handler`);
+  await logger.info(
+    `🔍 [BETS_OPEN] Oracle state before reset: phase=${oracle['state'].currentPhase}`,
+  );
 
   try {
     // Handle unresolved bets from previous match
@@ -98,29 +158,39 @@ async function handleBetsOpen(context: MatchContext): Promise<void> {
     }
 
     // ✅ Reset for new match and wait for completion
+    await logger.info('🔄 [RESET] Calling oracle.resetForNewMatch()');
     await oracle.resetForNewMatch();
+    await logger.info('✅ [RESET] oracle.resetForNewMatch() completed');
 
     // Open gate for new bets
+    await logger.info('🚪 [GATE] About to open gate');
     await oracle.openGate();
     await logger.info('🚪 Gate opened - ready for new bets');
   } catch (error) {
-    await logger.error(`Failed in bets open phase: ${error}`);
+    await logger.error(`❌ [BETS_OPEN] Failed in bets open phase: ${error}`);
+    await logger.error(
+      `📊 [BETS_OPEN] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
+    );
     throw error;
   }
 }
 
 /**
- * BETS LOCKED HANDLER - Simplified
+ * BETS LOCKED HANDLER - Enhanced logging
  */
 async function handleBetsLocked(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
+  await logger.info('🚀 [BETS_LOCKED] Starting bets locked handler');
+
   try {
     // Close gate
+    await logger.info('🚪 [GATE] About to close gate');
     await oracle.closeGate();
     await logger.info('🚪 Gate closed - no more bets accepted');
 
     // Process bets from blockchain
+    await logger.info('🔍 [FETCH] About to process bets from blockchain');
     const betsProcessed = await oracle.processBets();
 
     if (betsProcessed === 0) {
@@ -138,19 +208,27 @@ async function handleBetsLocked(context: MatchContext): Promise<void> {
       await logger.info('✅ Valid match - waiting for winner');
     }
   } catch (error) {
-    await logger.error(`Failed in bets locked phase: ${error}`);
+    await logger.error(
+      `❌ [BETS_LOCKED] Failed in bets locked phase: ${error}`,
+    );
+    await logger.error(
+      `📊 [BETS_LOCKED] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
+    );
     throw error;
   }
 }
 
 /**
- * MATCH END HANDLER - Simplified
+ * MATCH END HANDLER - Enhanced logging
  */
 async function handleMatchEnd(
   text: string,
   context: MatchContext,
 ): Promise<void> {
   const { oracle, logger } = context;
+
+  await logger.info('🚀 [MATCH_END] Starting match end handler');
+  await logger.info(`🔍 [MATCH_END] Winner text: "${text}"`);
 
   try {
     // Check if match was already marked as invalid
@@ -179,14 +257,23 @@ async function handleMatchEnd(
     }
 
     // Process payouts for valid match
+    await logger.info('💰 About to process payouts');
     await oracle.processPayouts(winner);
     await logger.info(`💰 Processed payouts for ${betCount} bets`);
 
     // Send results to backend
+    await logger.info('📡 About to send results to backend');
     await oracle.sendResultsToBackend('payout', false);
     await logger.info('📡 Payout data sent to backend');
+
+    await logger.info(
+      '✅ [MATCH_END] Match end handler completed successfully',
+    );
   } catch (error) {
-    await logger.error(`Failed in match end phase: ${error}`);
+    await logger.error(`❌ [MATCH_END] Failed in match end phase: ${error}`);
+    await logger.error(
+      `📊 [MATCH_END] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
+    );
     throw error;
   }
 }
