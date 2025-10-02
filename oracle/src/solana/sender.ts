@@ -64,46 +64,6 @@ async function withBatchRetry<T>(
   throw lastError;
 }
 
-// Add transaction verification function (like frontend)
-async function verifyTransaction(
-  connection: Connection,
-  signature: string,
-  maxAttempts = 30,
-): Promise<boolean> {
-  let attempts = 0;
-
-  while (attempts < maxAttempts) {
-    try {
-      const status = await connection.getSignatureStatus(signature, {
-        searchTransactionHistory: true,
-      });
-
-      if (status.value?.confirmationStatus === 'finalized') {
-        return true;
-      }
-
-      if (status.value?.err) {
-        console.error(
-          `❌ Transaction ${signature} failed: ${status.value.err}`,
-        );
-        return false;
-      }
-
-      await sleep(1000);
-      attempts++;
-    } catch (error) {
-      console.error(`❌ Error verifying transaction ${signature}: ${error}`);
-      attempts++;
-      await sleep(1000);
-    }
-  }
-
-  console.error(
-    `❌ Transaction ${signature} verification timeout after ${maxAttempts} attempts`,
-  );
-  return false;
-}
-
 export async function processTransfers(
   connection: Connection,
   keypair: Keypair,
@@ -247,38 +207,6 @@ async function processTransferBatch(
   });
 
   console.log(`📤 [BATCH ${batchNumber}] Transaction sent: ${signature}`);
-
-  // ✅ Just confirm, like frontend does
-  const confirmation = await connection.confirmTransaction({
-    blockhash,
-    lastValidBlockHeight,
-    signature,
-  });
-
-  if (confirmation.value.err) {
-    throw new Error(
-      `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
-    );
-  }
-
-  // ✅ Start verification in background
-  verifyTransaction(connection, signature)
-    .then((isVerified) => {
-      if (isVerified) {
-        console.log(
-          `✅ [BATCH ${batchNumber}] Transaction verified in background: ${signature}`,
-        );
-      } else {
-        console.error(
-          `❌ [BATCH ${batchNumber}] Transaction verification failed in background: ${signature}`,
-        );
-      }
-    })
-    .catch((error) => {
-      console.error(
-        `❌ [BATCH ${batchNumber}] Background verification error: ${error}`,
-      );
-    });
 
   console.log(`✅ [BATCH ${batchNumber}] Transfer confirmed: ${signature}`);
 

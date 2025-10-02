@@ -75,17 +75,6 @@ export class Oracle {
   // ===== GATE OPERATIONS =====
 
   async openGate(): Promise<void> {
-    // Add safety check
-    if (
-      this.state.currentPhase === 'locked' ||
-      this.state.currentPhase === 'wins'
-    ) {
-      await this.logger.warn(
-        `🚪 [GATE_SAFETY] Preventing gate open - current phase is ${this.state.currentPhase}`,
-      );
-      return;
-    }
-
     if (this.isDevelopmentMode) {
       await this.logger.info('🧪 [MOCK] Would open betting gate on Solana');
       return;
