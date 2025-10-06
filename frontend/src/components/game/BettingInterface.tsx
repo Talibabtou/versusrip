@@ -734,8 +734,27 @@ export function BettingInterface() {
 
             {/* Bet Amount Input - Center */}
             <div className="flex flex-col items-center space-y-3">
-              <label className="text-sm font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent uppercase tracking-wider drop-shadow-lg">
-                🎲 Bet Amount
+              <label className="text-sm font-bold text-white uppercase tracking-wider drop-shadow-lg whitespace-nowrap flex items-center gap-2">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-white"
+                >
+                  <rect width="12" height="12" x="2" y="10" rx="2" ry="2" />
+                  <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" />
+                  <path d="M6 18h.01" />
+                  <path d="M10 14h.01" />
+                  <path d="M15 6h.01" />
+                  <path d="M18 9h.01" />
+                </svg>
+                <span>Bet Amount</span>
               </label>
               <div className="relative">
                 <input
@@ -811,8 +830,22 @@ export function BettingInterface() {
           {/* Quick Amount Buttons */}
           <div className="border-t border-gray-700/50 pt-4">
             <div className="text-center mb-3">
-              <span className="text-sm font-bold bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent uppercase tracking-wider">
-                ⚡ Quick Amounts
+              <span className="text-sm font-bold text-white uppercase tracking-wider inline-flex items-center gap-2">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-white"
+                >
+                  <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+                </svg>
+                <span>Quick Amounts</span>
               </span>
             </div>
             <div className="flex justify-center gap-3">

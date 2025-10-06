@@ -29,7 +29,7 @@ export function Header() {
             <div className="flex items-center gap-3">
               {/* Twitter/X Link */}
               <a
-                href="https://x.com/Versus"
+                href="https://x.com/Versus_rip"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-gray-400 hover:text-blue-400 transition-colors duration-200"

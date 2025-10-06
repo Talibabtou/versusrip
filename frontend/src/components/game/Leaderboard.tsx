@@ -233,7 +233,7 @@ export const Leaderboard = memo(function Leaderboard({
             <span className="text-gray-300 truncate">
               {formatWallet(item.wallet)}
             </span>
-            <span className="text-right text-green-400 font-mono">
+            <span className="text-right text-white font-mono">
               {item.volume.toFixed(2)}
             </span>
           </div>
@@ -308,10 +308,6 @@ export const Leaderboard = memo(function Leaderboard({
         <div className="text-center py-8 text-gray-400">
           <div className="text-2xl mb-2">👤</div>
           <div>Connect your wallet to see your stats</div>
-          <div className="text-xs text-gray-500 mt-2">
-            Debug: connected={connected.toString()}, loading=
-            {userStatsLoading.toString()}
-          </div>
         </div>
       );
     }
@@ -513,11 +509,6 @@ export const Leaderboard = memo(function Leaderboard({
           <div>No betting history available</div>
           <div className="text-xs text-gray-500 mt-2">
             Start betting to see your match history here!
-          </div>
-          {/* 🔍 DEBUG INFO */}
-          <div className="text-xs text-red-400 mt-4 p-2 bg-red-900/20 rounded">
-            Debug: userStats={!!userStats}, recentMatches=
-            {userStats?.recentMatches?.length || 0}
           </div>
         </div>
       );
@@ -923,12 +914,29 @@ export const Leaderboard = memo(function Leaderboard({
           }`}
         >
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">📊 Stats</h2>
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="25"
+                height="25"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-white"
+              >
+                <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                <path d="m19 9-5 5-4-4-3 3" />
+              </svg>
+              <span>Stats</span>
+            </h2>
             <button
               onClick={handleToggle}
-              className="p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer"
             >
-              ◀
+              ⤶
             </button>
           </div>
           <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
@@ -1013,8 +1021,29 @@ export const Leaderboard = memo(function Leaderboard({
             onClick={onToggle}
             className="w-10 h-10 flex items-center justify-center hover:scale-110 transition-transform group ml-15 z-50 relative cursor-pointer"
           >
-            <div className="text-3xl text-white drop-shadow-lg group-hover:text-yellow-300 transition-colors">
-              🏆
+            <div className="flex items-center">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-white"
+              >
+                <path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" />
+                <path d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978" />
+                <path d="M18 9h1.5a1 1 0 0 0 0-5H18" />
+                <path d="M4 22h16" />
+                <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />
+                <path d="M6 9H4.5a1 1 0 0 1 0-5H6" />
+              </svg>
+              <span className="ml-1 text-xl text-gray-400 group-hover:text-yellow-300 transition-colors">
+                ›
+              </span>
             </div>
           </button>
         </div>
