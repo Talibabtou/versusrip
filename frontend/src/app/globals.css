@@ -64,20 +64,104 @@ html {
   scrollbar-width: none; /* Firefox */
 }
 
+/* 💻 DESKTOP LANDSCAPE WALLET BUTTON - Match header button heights */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .wallet-adapter-button {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    font-size: 0.875rem !important;
+    height: 2.25rem !important;
+    min-height: 2.25rem !important;
+    max-height: 2.25rem !important;
+    line-height: 1.25rem !important;
+    border-radius: 0.5rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: 1px solid rgba(171, 158, 243) !important; /* Violet Phantom (purple-600) */
+    box-sizing: border-box !important;
+  }
+
+  .wallet-adapter-button:hover {
+    background: rgba(
+      147,
+      51,
+      234,
+      0.2
+    ) !important; /* Légère teinte violette au hover */
+    border-color: rgba(
+      171,
+      158,
+      243
+    ) !important; /* Violet plus clair au hover (purple-500) */
+  }
+
+  .wallet-adapter-button-start-icon {
+    width: 16px !important;
+    height: 16px !important;
+    margin-right: 0.5rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .wallet-adapter-button-start-icon svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
+
 /* 📱 PORTRAIT MODE WALLET BUTTON COMPACT STYLES */
 @media (orientation: portrait) {
   .mobile-wallet-compact .wallet-adapter-button {
-    padding: 4px 8px !important;
-    font-size: 11px !important;
-    height: auto !important;
-    min-height: 28px !important;
-    border-radius: 4px !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    height: 1.75rem !important;
+    min-height: 1.75rem !important;
+    max-height: 1.75rem !important;
+    line-height: 1 !important;
+    border-radius: 0.5rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: 1px solid rgb(147, 51, 234) !important; /* Violet Phantom (purple-600) */
+    vertical-align: baseline !important;
+    align-self: stretch !important;
+    margin: 0 !important;
+    position: relative !important;
+    top: 0 !important;
+  }
+
+  .mobile-wallet-compact .wallet-adapter-button:hover {
+    background: rgba(
+      147,
+      51,
+      234,
+      0.2
+    ) !important; /* Légère teinte violette au hover */
+    border-color: rgb(
+      168,
+      85,
+      247
+    ) !important; /* Violet plus clair au hover (purple-500) */
   }
 
   .mobile-wallet-compact .wallet-adapter-button-start-icon {
     width: 12px !important;
     height: 12px !important;
-    margin-right: 4px !important;
+    margin-right: 0.25rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
   .mobile-wallet-compact .wallet-adapter-button-start-icon svg {
@@ -92,5 +176,41 @@ html {
     overflow: hidden !important;
     white-space: nowrap !important;
     text-overflow: ellipsis !important;
+  }
+}
+
+/* 📱 PORTRAIT MODE - FFA TOKEN BUTTON - Force exact height matching */
+@media (orientation: portrait) {
+  /* Target the FFA button directly by class */
+  .ffa-token-button {
+    height: 1.75rem !important;
+    min-height: 1.75rem !important;
+    max-height: 1.75rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    line-height: 1 !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* Force text inside to have no extra height */
+  .ffa-token-button span {
+    line-height: 1 !important;
+    font-size: 0.75rem !important;
+    display: inline-block !important;
+    height: auto !important;
+  }
+
+  /* Force SVG to exact size */
+  .ffa-token-button svg {
+    width: 0.75rem !important;
+    height: 0.75rem !important;
+    flex-shrink: 0 !important;
   }
 }

@@ -305,7 +305,7 @@ export function ReferralDropdown() {
       {/* Referral Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 text-sm text-gray-300 hover:text-purple-400 transition-colors duration-200 cursor-pointer"
+        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:text-purple-400 transition-colors duration-200 cursor-pointer"
       >
         <span>🤝</span>
         <span>Referral</span>

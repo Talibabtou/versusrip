@@ -28,23 +28,21 @@ export function HowToPlayTooltip() {
             {/* Content */}
             <div className="relative z-10">
               {/* Title */}
-              <h3 className="text-xl font-bold text-yellow-400 text-center mb-4">
+              <h3 className="text-xl font-bold text-white text-center mb-4">
                 How to Play
               </h3>
 
               {/* Intro */}
               <div className="mb-4 pb-3 border-b border-gray-700">
-                <p className="text-gray-300 text-sm leading-relaxed">
-                  Red vs Blue. Pick your winner, place your bet.
-                </p>
+                <div className="text-gray-300 text-sm leading-relaxed space-y-1">
+                  <p className="font-bold">Red vs Blue.</p>
+                  <p className="font-bold">Pick your Figther.</p>
+                  <p className="font-bold">Place your bet.</p>
+                </div>
               </div>
 
               {/* Match Types */}
               <div className="space-y-4">
-                <h4 className="text-lg font-semibold text-yellow-400 mb-3">
-                  Match Types:
-                </h4>
-
                 {/* Matchmaking */}
                 <div className="bg-gray-800/50 rounded-lg p-3 border-l-4 border-green-400">
                   <div className="flex items-center gap-2 mb-2">

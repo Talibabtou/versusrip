@@ -90,10 +90,10 @@ export function Header() {
                 ) : error ? (
                   <div className="text-red-400 text-sm">❌ Error</div>
                 ) : (
-                  <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-3 py-2">
+                  <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-4 h-[2.25rem] flex items-center box-border">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                      <span className="text-white font-semibold">
+                      <span className="text-white font-semibold text-sm">
                         {balanceInSOL}
                       </span>
                       <span className="text-gray-400 text-sm font-medium">
@@ -162,7 +162,9 @@ export function Header() {
                 </a>
 
                 {/* Token Dropdown */}
-                <TokenDropdown />
+                <div className="portrait:h-[1.75rem] portrait:flex portrait:items-center">
+                  <TokenDropdown />
+                </div>
               </div>
             </div>
 
@@ -170,20 +172,24 @@ export function Header() {
             <div className="flex items-center gap-2">
               {/* SOL Balance - only show when connected */}
               {connected && (
-                <div className="flex items-center gap-1">
+                <div className="h-[1.75rem]">
                   {isLoading ? (
-                    <div className="text-gray-400 text-xs">
-                      <span className="inline-block animate-spin">⏳</span>
+                    <div className="h-[1.75rem] flex items-center justify-center px-2 text-gray-400 text-xs font-semibold leading-none">
+                      <span className="inline-block animate-spin leading-none">
+                        ⏳
+                      </span>
                     </div>
                   ) : error ? (
-                    <div className="text-red-400 text-xs">❌ Error</div>
+                    <div className="h-[1.75rem] flex items-center justify-center px-2 text-red-400 text-xs font-semibold leading-none">
+                      ❌
+                    </div>
                   ) : (
-                    <div className="bg-gray-800/50 border border-gray-700 rounded-lg px-2 py-1.5">
-                      <div className="flex items-center gap-1">
-                        <span className="text-white font-semibold text-xs">
+                    <div className="bg-gray-800/50 border border-gray-700 rounded-lg h-[1.75rem] px-2 flex items-center justify-center leading-none">
+                      <div className="flex items-center gap-1 leading-none">
+                        <span className="text-white font-semibold text-xs leading-none">
                           {balanceInSOL}
                         </span>
-                        <span className="text-gray-400 text-xs font-medium">
+                        <span className="text-gray-400 text-xs font-semibold leading-none">
                           SOL
                         </span>
                       </div>
@@ -193,7 +199,7 @@ export function Header() {
               )}
 
               {/* Wallet Button (compact) */}
-              <div className="relative z-[9999]">
+              <div className="relative z-[9999] h-[1.75rem] flex items-stretch">
                 <WalletButton />
               </div>
             </div>

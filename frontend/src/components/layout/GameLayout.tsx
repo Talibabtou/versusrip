@@ -26,7 +26,7 @@ export function GameLayout() {
 
       {/* Connected Users Badge - Fixed bottom right */}
       <div className="fixed bottom-4 right-4 z-50">
-        <div className="relative group">
+        <div className="relative group cursor-help">
           {/* Desktop Landscape: Full badge */}
           <div className="hidden lg:landscape:flex bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-4 py-2 shadow-lg">
             <div className="flex items-center gap-2">
@@ -34,7 +34,6 @@ export function GameLayout() {
               <span className="text-white font-semibold text-sm">
                 {connectedUsers}
               </span>
-              <span className="text-gray-400 text-xs font-medium">online</span>
             </div>
           </div>
 
@@ -50,7 +49,8 @@ export function GameLayout() {
 
           {/* Tooltip */}
           <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
-            {connectedUsers} {connectedUsers === 1 ? 'user' : 'users'} connected
+            {connectedUsers}{' '}
+            {connectedUsers === 1 ? 'online player' : 'online players'}
             {/* Tooltip arrow */}
             <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-900"></div>
           </div>

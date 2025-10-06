@@ -10,11 +10,8 @@ export function MatchHistory() {
     <div className="flex items-center gap-4 px-4 py-2 bg-gradient-to-r from-gray-800/40 to-gray-900/40 border border-gray-600/30 rounded-xl backdrop-blur-md shadow-lg">
       {/* Latest label with direction indicator */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-300 font-semibold whitespace-nowrap">
-          Latest Matches
-        </span>
         {/* Direction indicator inline */}
-        <span className="text-sm text-purple-400/80 font-black">━━▶</span>
+        <span className="text-sm text-white-400/80 font-black">━▶</span>
       </div>
 
       {/* History dots or empty state */}

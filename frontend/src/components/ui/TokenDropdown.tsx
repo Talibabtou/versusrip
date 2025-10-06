@@ -44,13 +44,17 @@ export function TokenDropdown() {
       {/* Dropdown Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 lg:landscape:px-3 lg:landscape:py-2 portrait:px-2 portrait:py-1.5 bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold rounded-lg hover:from-yellow-400 hover:to-orange-400 transition-all duration-200 shadow-lg cursor-pointer"
+        className={`ffa-token-button flex items-center justify-center gap-1 px-4 py-2 font-bold border bg-transparent lg:landscape:gap-1 lg:landscape:px-4 lg:landscape:py-2 lg:landscape:font-bold portrait:gap-1 portrait:px-2 portrait:h-[1.75rem] rounded-lg transition-all duration-200 cursor-pointer ${
+          isOpen
+            ? 'border-orange-500 text-orange-500 bg-orange-500/10'
+            : 'border-gray-700 text-white hover:border-orange-400 hover:text-orange-400 hover:bg-gray-800/30'
+        }`}
       >
-        <span className="text-sm lg:landscape:text-sm portrait:text-xs">
+        <span className="text-sm font-semibold lg:landscape:text-sm portrait:text-xs portrait:font-semibold portrait:leading-none">
           $FFA
         </span>
         <svg
-          className={`w-4 h-4 lg:landscape:w-4 lg:landscape:h-4 portrait:w-3 portrait:h-3 transition-transform duration-200 ${
+          className={`w-4 h-4 lg:landscape:w-4 lg:landscape:h-4 portrait:w-3 portrait:h-3 flex-shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
           fill="none"
