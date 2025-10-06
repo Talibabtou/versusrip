@@ -13,12 +13,12 @@ export function MatchInfo() {
           <div
             className={`flex-1 py-2 px-3 rounded-lg transition-all duration-500 ${
               currentPhase === 'bet'
-                ? 'bg-green-400 text-gray-900 font-bold shadow-lg scale-105'
+                ? 'border-[3px] border-green-400 text-green-400 font-bold shadow-lg scale-105'
                 : currentPhase === 'match' || currentPhase === 'reward'
-                  ? 'bg-green-400/20 text-green-400/60 opacity-70'
+                  ? 'border-2 border-green-400/30 text-green-400/60 opacity-70'
                   : currentPhase === null
-                    ? 'bg-gray-700 text-gray-400 animate-pulse'
-                    : 'bg-gray-800 text-gray-500'
+                    ? 'border-2 border-gray-700 text-gray-400 animate-pulse'
+                    : 'border-2 border-gray-800 text-gray-500'
             }`}
           >
             <div className="text-center text-xs uppercase tracking-wider">
@@ -30,12 +30,12 @@ export function MatchInfo() {
           <div
             className={`flex-1 py-2 px-3 rounded-lg transition-all duration-500 ${
               currentPhase === 'match'
-                ? 'bg-yellow-400 text-gray-900 font-bold shadow-lg scale-105'
+                ? 'border-[3px] border-yellow-400 text-yellow-400 font-bold shadow-lg scale-105'
                 : currentPhase === 'reward'
-                  ? 'bg-yellow-400/20 text-yellow-400/60 opacity-70'
+                  ? 'border-2 border-yellow-400/30 text-yellow-400/60 opacity-70'
                   : currentPhase === null
-                    ? 'bg-gray-700 text-gray-400 animate-pulse'
-                    : 'bg-gray-800 text-gray-500'
+                    ? 'border-2 border-gray-700 text-gray-400 animate-pulse'
+                    : 'border-2 border-gray-800 text-gray-500'
             }`}
           >
             <div className="text-center text-xs uppercase tracking-wider">
@@ -47,10 +47,10 @@ export function MatchInfo() {
           <div
             className={`flex-1 py-2 px-3 rounded-lg transition-all duration-500 ${
               currentPhase === 'reward'
-                ? 'bg-blue-400 text-gray-900 font-bold shadow-lg scale-105'
+                ? 'border-[3px] border-blue-400 text-blue-400 font-bold shadow-lg scale-105'
                 : currentPhase === null
-                  ? 'bg-gray-700 text-gray-400 animate-pulse'
-                  : 'bg-gray-800 text-gray-500'
+                  ? 'border-2 border-gray-700 text-gray-400 animate-pulse'
+                  : 'border-2 border-gray-800 text-gray-500'
             }`}
           >
             <div className="text-center text-xs uppercase tracking-wider">
