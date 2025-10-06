@@ -12,7 +12,7 @@ import { useGameState } from '@/redux/hooks';
 
 export function GameLayout() {
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
-  const { currentPhase } = useGameState();
+  const { currentPhase, connectedUsers } = useGameState();
 
   // Memoize the toggle function to prevent unnecessary re-renders
   const toggleLeaderboard = useCallback(() => {
@@ -23,6 +23,39 @@ export function GameLayout() {
     <main className="flex-1 flex flex-col lg:landscape:flex-row min-h-0 relative">
       {/* Background GIF - Contextual based on game phase */}
       <BackgroundGif opacity={0.25} />
+
+      {/* Connected Users Badge - Fixed bottom right */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <div className="relative group">
+          {/* Desktop Landscape: Full badge */}
+          <div className="hidden lg:landscape:flex bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-4 py-2 shadow-lg">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+              <span className="text-white font-semibold text-sm">
+                {connectedUsers}
+              </span>
+              <span className="text-gray-400 text-xs font-medium">online</span>
+            </div>
+          </div>
+
+          {/* Mobile/Portrait: Compact badge */}
+          <div className="lg:landscape:hidden flex bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-2.5 py-1.5 shadow-lg">
+            <div className="flex items-center gap-1.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
+              <span className="text-white font-semibold text-xs">
+                {connectedUsers}
+              </span>
+            </div>
+          </div>
+
+          {/* Tooltip */}
+          <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
+            {connectedUsers} {connectedUsers === 1 ? 'user' : 'users'} connected
+            {/* Tooltip arrow */}
+            <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-900"></div>
+          </div>
+        </div>
+      </div>
       {/* Desktop Landscape: Leaderboard as overlay */}
       <div className="hidden lg:landscape:block absolute left-0 top-0 bottom-0 z-20">
         <div
