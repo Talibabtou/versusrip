@@ -14,57 +14,12 @@ interface LeaderboardProps {
   isMobile: boolean;
 }
 
-// Placeholder data types
-interface VolumeData {
-  wallet: string;
-  volume: number;
-}
-
-interface PnLData {
-  wallet: string;
-  volume: number;
-  gain: number;
-  pnl: number;
-}
-
-interface UserStats {
-  volume: number;
-  total_volume: number;
-  gain: number;
-  nbBets: number;
-  winningBets: number;
-  winPercentage: number;
-  referral_gain?: number;
-}
-
 interface BetData {
   b_id: string;
   team: 'red' | 'blue';
   volume: number;
   won: boolean;
   payout: number | null;
-}
-
-interface MatchHistoryData {
-  match_id: string;
-  red_fighter: string;
-  blue_fighter: string;
-  winner: 'red' | 'blue' | null;
-  invalid_match: boolean;
-  date: string;
-  bets: BetData[];
-}
-
-interface Achievement {
-  key: string;
-  name: string;
-  description: string;
-  icon: string;
-  unlocked: boolean;
-  unlockedAt?: string;
-  progress: number; // 0-100%
-  currentValue: number;
-  targetValue: number;
 }
 
 // Helper functions
@@ -148,8 +103,6 @@ const getAchievementDescription = (key: string): string => {
     // Special achievements
     case 'og_user':
       return 'OG';
-    case 'once_in_lifetime':
-      return 'Bet on a match with odds > 15:1';
 
     default:
       return `Complete: ${key.replace(/_/g, ' ')}`;

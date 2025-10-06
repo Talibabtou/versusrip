@@ -9,11 +9,20 @@
   font-display: swap; /* Optimisation du chargement */
 }
 
+/* 🎨 FONTE CUSTOM IMPORTÉE - ZEN DOTS */
+@font-face {
+  font-family: 'ZenDots';
+  src: url('/fonts/ZenDots-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
   --font-custom:
-    'Ka1Font', Arial, sans-serif; /* Variable CSS pour la fonte KA1 */
+    'ZenDots', 'Ka1Font', Arial, sans-serif; /* Variable CSS pour la fonte du logo */
 }
 
 /* @theme inline {

@@ -19,7 +19,7 @@ export function Header() {
           {/* Left side - Title & Social Links */}
           <div className="flex-shrink-0 flex items-center gap-4">
             <h1
-              className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
+              className="text-2xl font-bold text-white"
               style={{ fontFamily: 'var(--font-custom)' }}
             >
               Versus
@@ -119,7 +119,7 @@ export function Header() {
             {/* Left side - Title & Social Links */}
             <div className="flex items-center gap-3">
               <h1
-                className="text-lg font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"
+                className="text-lg font-bold text-white"
                 style={{ fontFamily: 'var(--font-custom)' }}
               >
                 Versus
