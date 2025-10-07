@@ -46,8 +46,8 @@ export function TokenDropdown() {
         onClick={() => setIsOpen(!isOpen)}
         className={`ffa-token-button flex items-center justify-center gap-1 px-4 py-2 font-bold border bg-transparent lg:landscape:gap-1 lg:landscape:px-4 lg:landscape:py-2 lg:landscape:font-bold portrait:gap-1 portrait:px-2 portrait:h-[1.75rem] rounded-lg transition-all duration-200 cursor-pointer ${
           isOpen
-            ? 'border-orange-500 text-orange-500 bg-orange-500/10'
-            : 'border-gray-700 text-white hover:border-orange-400 hover:text-orange-400 hover:bg-gray-800/30'
+            ? 'border-purple-400 text-purple-400 bg-purple-500/10'
+            : 'border-gray-700 text-gray-300 hover:border-purple-400 hover:text-purple-400 hover:bg-gray-800/30'
         }`}
       >
         <span className="text-sm font-semibold lg:landscape:text-sm portrait:text-xs portrait:font-semibold portrait:leading-none">
@@ -129,7 +129,7 @@ export function TokenDropdown() {
                   href={SOLSCAN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+                  className="w-full px-4 py-3 bg-transparent text-blue-400 border border-blue-400 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 hover:text-blue-300 hover:border-blue-300 hover:bg-gray-800/30 cursor-pointer"
                   title="View on Solscan"
                 >
                   <svg
@@ -150,7 +150,7 @@ export function TokenDropdown() {
                 href={JUPITER_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 text-base"
+                className="w-full bg-transparent text-pink-400 border border-pink-400 font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 text-base hover:text-pink-300 hover:border-pink-300 hover:bg-gray-800/30 cursor-pointer"
               >
                 <svg
                   className="w-5 h-5"

@@ -934,7 +934,7 @@ export const Leaderboard = memo(function Leaderboard({
             </h2>
             <button
               onClick={handleToggle}
-              className="p-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer"
+              className="p-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer text-2xl"
             >
               ⤶
             </button>
@@ -1032,7 +1032,7 @@ export const Leaderboard = memo(function Leaderboard({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="text-white"
+                className="text-white group-hover:text-yellow-300 transition-colors"
               >
                 <path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978" />
                 <path d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978" />

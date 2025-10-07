@@ -714,13 +714,7 @@ export function BettingInterface() {
 
                 {/* Button content */}
                 <div className="relative z-10 text-center">
-                  <div className="text-red-300 text-sm mb-1">RED</div>
-                  <div className="text-red-100 text-xs px-2">
-                    {currentMatch?.redFighter &&
-                    currentMatch.redFighter.length > 10
-                      ? currentMatch.redFighter.substring(0, 10) + '...'
-                      : currentMatch?.redFighter || 'Fighter'}
-                  </div>
+                  <div className="text-red-300 text-base mb-1">RED</div>
                 </div>
 
                 {/* Selection indicator */}
@@ -808,13 +802,7 @@ export function BettingInterface() {
 
                 {/* Button content */}
                 <div className="relative z-10 text-center">
-                  <div className="text-blue-300 text-sm mb-1">BLUE</div>
-                  <div className="text-blue-100 text-xs px-2">
-                    {currentMatch?.blueFighter &&
-                    currentMatch.blueFighter.length > 10
-                      ? currentMatch.blueFighter.substring(0, 10) + '...'
-                      : currentMatch?.blueFighter || 'Fighter'}
-                  </div>
+                  <div className="text-blue-300 text-base mb-1">BLUE</div>
                 </div>
 
                 {/* Selection indicator */}

@@ -250,7 +250,7 @@ export function ReferralDropdown() {
     const refCode = userStats?.refCode || lastSuccessfulRefCode;
     if (!refCode) return;
 
-    const referralLink = `https://solty.bet/${refCode}`;
+    const referralLink = `https://versus.rip/${refCode}`;
     try {
       await navigator.clipboard.writeText(referralLink);
       setCopySuccess(true);
@@ -324,24 +324,7 @@ export function ReferralDropdown() {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:text-purple-400 transition-colors duration-200 cursor-pointer"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="text-white"
-        >
-          <path d="m11 17 2 2a1 1 0 1 0 3-3" />
-          <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
-          <path d="m21 3 1 11h-2" />
-          <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
-          <path d="M3 4h8" />
-        </svg>
+        <span className="text-lg">🤝</span>
         <span>Referral</span>
         <svg
           className={`w-4 h-4 transition-transform duration-200 ${
@@ -363,7 +346,7 @@ export function ReferralDropdown() {
       {/* Dropdown Content */}
       {isOpen && (
         <div
-          className={`absolute top-full mt-2 w-96 bg-gray-800 border border-gray-600 rounded-lg shadow-lg z-50 p-4 ${
+          className={`absolute top-full mt-2 w-96 bg-gray-900 border border-gray-600 rounded-lg shadow-lg z-50 p-4 ${
             !connected ? 'left-[-100%]' : 'left-0'
           }`}
         >
@@ -381,7 +364,6 @@ export function ReferralDropdown() {
               {/* Create/Show Referral Code Section */}
               <div className="border-b border-gray-700 pb-4">
                 <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
-                  <span>📢</span>
                   <span>Share & Earn</span>
                 </h3>
 
@@ -501,7 +483,6 @@ export function ReferralDropdown() {
               {/* Enter Referrer Code Section */}
               <div>
                 <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
-                  <span>🔗</span>
                   <span>Join via Referral</span>
                   {userStats?.referrerId && (
                     <span className="text-green-400 text-xs">✅</span>
@@ -612,7 +593,6 @@ export function ReferralDropdown() {
               {userStats && (
                 <div className="border-t border-gray-700 pt-4">
                   <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
-                    <span>📊</span>
                     <span>Your Referral Stats</span>
                   </h3>
                   <div className="grid grid-cols-2 gap-3 text-xs">

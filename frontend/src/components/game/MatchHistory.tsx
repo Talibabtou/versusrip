@@ -89,7 +89,9 @@ export function MatchHistory() {
                 title={`${match.redFighter} vs ${match.blueFighter}${
                   match.winner
                     ? ` - ${match.winner.toUpperCase()} wins`
-                    : ' - Current match'
+                    : isLeftmostCurrentMatch
+                      ? ' - Current match'
+                      : ' - No result'
                 }`}
               />
             );
