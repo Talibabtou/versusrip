@@ -922,7 +922,7 @@ export function BettingInterface() {
           {currentMatchBets.length > 0 && (
             <div className="border-t border-gray-700/50 pt-3">
               <div className="text-center mb-2">
-                <span className="text-sm font-bold bg-gradient-to-r from-green-400 via-blue-400 to-purple-400 bg-clip-text text-transparent uppercase tracking-wider">
+                <span className="text-sm font-bold text-white uppercase tracking-wider">
                   Current Bets ({currentMatchBets.length})
                 </span>
               </div>

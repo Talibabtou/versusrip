@@ -287,7 +287,15 @@ export function OddsDisplay() {
               >
                 <div className="text-center">
                   <div className="flex items-center justify-center gap-2 mb-3">
-                    <span className="text-xl">{isRefund ? '🔄' : '💰'}</span>
+                    {isRefund ? (
+                      <span className="text-xl">🔄</span>
+                    ) : (
+                      <img
+                        src="/icons/solana-sol-logo.svg"
+                        alt="Solana"
+                        className="w-5 h-5"
+                      />
+                    )}
                     {!isMatchInvalid() && (
                       <h3
                         className={`text-sm font-semibold ${
@@ -565,14 +573,6 @@ export function OddsDisplay() {
                                       </span>
                                       <span className="font-mono font-bold text-orange-100 text-lg drop-shadow-lg">
                                         {totalRefundAmount.toFixed(4)} SOL
-                                      </span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-xs">
-                                      <span className="text-orange-200">
-                                        Net result:
-                                      </span>
-                                      <span className="font-mono text-orange-100 font-bold drop-shadow-md">
-                                        ±0.0000 SOL
                                       </span>
                                     </div>
                                   </div>

@@ -556,7 +556,11 @@ export const Leaderboard = memo(function Leaderboard({
 
                 {/* Refund Info */}
                 <div className="text-center mb-3">
-                  <div className="text-2xl mb-2">💰</div>
+                  <img
+                    src="/icons/solana-sol-logo.svg"
+                    alt="Solana"
+                    className="w-7 h-7 mx-auto mb-2"
+                  />
                   <div className="text-white font-mono font-semibold text-lg">
                     {totalBet.toFixed(2)} SOL
                   </div>
