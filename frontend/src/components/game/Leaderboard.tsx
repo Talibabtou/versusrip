@@ -907,7 +907,7 @@ export const Leaderboard = memo(function Leaderboard({
   return (
     <div
       className={`h-full flex flex-col ${
-        isExpanded ? 'bg-gray-900/80 rounded-lg' : ''
+        isExpanded ? 'bg-gray-900/90 rounded-lg' : ''
       }`}
     >
       {/* Header with tabs - only show when content should be visible */}
