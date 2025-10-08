@@ -51,7 +51,7 @@ export function TokenDropdown() {
         }`}
       >
         <span className="text-sm font-semibold lg:landscape:text-sm portrait:text-xs portrait:font-semibold portrait:leading-none">
-          $FFA
+          $RIP
         </span>
         <svg
           className={`w-4 h-4 lg:landscape:w-4 lg:landscape:h-4 portrait:w-3 portrait:h-3 flex-shrink-0 transition-transform duration-200 ${
@@ -77,7 +77,7 @@ export function TokenDropdown() {
             {/* Header */}
             <div className="mb-6 lg:landscape:mb-6 portrait:mb-5">
               <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2">
-                $FFA Token
+                $RIP Token
               </h3>
               <p className="text-gray-300 text-base lg:landscape:text-base portrait:text-sm">
                 Official token of Versus.rip
