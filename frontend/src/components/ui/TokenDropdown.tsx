@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const TOKEN_ADDRESS = 'FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB';
+const TOKEN_ADDRESS = 'ripVAauxxAbfpk1b76aWWXJg1iEc2A5JDGkQZTu4BMK';
 const SOLSCAN_URL = `https://solscan.io/token/${TOKEN_ADDRESS}`;
-const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=FFAu6XqjZWnnQsoi69VfNZGrRkb25akSEQiLMEVNXVLB`;
+const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=ripVAauxxAbfpk1b76aWWXJg1iEc2A5JDGkQZTu4BMK`;
 
 export function TokenDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -75,8 +75,16 @@ export function TokenDropdown() {
         <div className="absolute left-1/2 transform -translate-x-1/2 portrait:left-5 portrait:transform-none top-full mt-2 w-96 lg:landscape:w-96 portrait:w-80 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
           <div className="p-6 lg:landscape:p-6 portrait:p-5">
             {/* Header */}
-            <div className="mb-6 lg:landscape:mb-6 portrait:mb-5">
-              <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2">
+            <div className="mb-6 lg:landscape:mb-6 portrait:mb-5 relative">
+              {/* Token Logo */}
+              <div className="absolute top-0 right-0">
+                <img
+                  src="/rip logo no bg.png"
+                  alt="RIP Token Logo"
+                  className="w-28 h-28 lg:landscape:w-28 lg:landscape:h-28 portrait:w-24 portrait:h-24 opacity-80"
+                />
+              </div>
+              <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2 pr-32">
                 $RIP Token
               </h3>
               <p className="text-gray-300 text-base lg:landscape:text-base portrait:text-sm">
