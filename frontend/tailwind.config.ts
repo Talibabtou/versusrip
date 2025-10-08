@@ -9,6 +9,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Funnel Sans', 'Arial', 'Helvetica', 'sans-serif'],
+        zendots: ['ZenDots', 'Arial', 'sans-serif'],
+        ka1: ['Ka1Font', 'Arial', 'sans-serif'],
+      },
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
