@@ -646,8 +646,12 @@ export const Leaderboard = memo(function Leaderboard({
                   {formatFighterName(match.blueFighter)}
                 </span>
                 {match.winner && (
-                  <span className="text-xs text-gray-400 ml-2 px-2 py-1 bg-gray-700/30 rounded">
-                    🏆 {match.winner.toUpperCase()} WINS
+                  <span
+                    className={`text-xs ml-2 px-2 py-1 bg-gray-700/30 rounded ${
+                      match.winner === 'red' ? 'text-red-400' : 'text-blue-400'
+                    }`}
+                  >
+                    {match.winner.toUpperCase()} WINS
                   </span>
                 )}
               </div>
@@ -656,7 +660,7 @@ export const Leaderboard = memo(function Leaderboard({
               <div className="space-y-3 mb-3">
                 {/* RED Team */}
                 {match.redBets > 0 && (
-                  <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
+                  <div className="bg-transparent border border-red-400 rounded-lg p-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-red-400 font-semibold">
                         RED TEAM
@@ -681,7 +685,7 @@ export const Leaderboard = memo(function Leaderboard({
                     </div>
 
                     {/* Transaction Links pour RED TEAM */}
-                    <div className="border-t border-red-600/30 pt-2">
+                    <div className="border-t border-red-400 pt-2">
                       <div className="text-xs text-red-400 mb-2">
                         Transactions:
                       </div>
@@ -729,7 +733,7 @@ export const Leaderboard = memo(function Leaderboard({
 
                 {/* BLUE Team */}
                 {match.blueBets > 0 && (
-                  <div className="bg-blue-900/20 border border-blue-600/30 rounded-lg p-3">
+                  <div className="bg-transparent border border-blue-400 rounded-lg p-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-blue-400 font-semibold">
                         BLUE TEAM
@@ -754,7 +758,7 @@ export const Leaderboard = memo(function Leaderboard({
                     </div>
 
                     {/* Transaction Links pour BLUE TEAM */}
-                    <div className="border-t border-blue-600/30 pt-2">
+                    <div className="border-t border-blue-400 pt-2">
                       <div className="text-xs text-blue-400 mb-2">
                         Transactions:
                       </div>
