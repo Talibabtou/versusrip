@@ -249,7 +249,9 @@ async function getUserStats(
       recentMatchesData.forEach((matchData: any) => {
         const matchEntry = {
           matchId: matchData.matchId,
-          date: matchData.date?.toISOString().split('T')[0] || '',
+          date: matchData.date
+            ? new Date(matchData.date).toISOString().split('T')[0]
+            : '',
           redFighter: matchData.redFighter,
           blueFighter: matchData.blueFighter,
           winner: matchData.winnerId
