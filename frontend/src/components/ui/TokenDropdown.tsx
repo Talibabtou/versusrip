@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const TOKEN_ADDRESS = 'ripVAauxxAbfpk1b76aWWXJg1iEc2A5JDGkQZTu4BMK';
+const TOKEN_ADDRESS = 'ripZhE1S9Y5vm7M95BJkL3SrC4yXJE1CWbGnHiac7AJ';
 const SOLSCAN_URL = `https://solscan.io/token/${TOKEN_ADDRESS}`;
-const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=ripVAauxxAbfpk1b76aWWXJg1iEc2A5JDGkQZTu4BMK`;
+const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=ripZhE1S9Y5vm7M95BJkL3SrC4yXJE1CWbGnHiac7AJ`;
 
 export function TokenDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,7 +51,7 @@ export function TokenDropdown() {
         }`}
       >
         <span className="text-sm font-semibold lg:landscape:text-sm portrait:text-xs portrait:font-semibold portrait:leading-none">
-          $RIP
+          $VS
         </span>
         <svg
           className={`w-4 h-4 lg:landscape:w-4 lg:landscape:h-4 portrait:w-3 portrait:h-3 flex-shrink-0 transition-transform duration-200 ${
@@ -79,13 +79,13 @@ export function TokenDropdown() {
               {/* Token Logo */}
               <div className="absolute top-0 right-0">
                 <img
-                  src="/rip logo no bg.png"
-                  alt="RIP Token Logo"
-                  className="w-28 h-28 lg:landscape:w-28 lg:landscape:h-28 portrait:w-24 portrait:h-24 opacity-80"
+                  src="/offical logo.png"
+                  alt="VS Token Logo"
+                  className="w-24 h-24 lg:landscape:w-24 lg:landscape:h-24 portrait:w-20 portrait:h-20 opacity-80 rounded-full border-2 border-black"
                 />
               </div>
               <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2 pr-32">
-                $RIP Token
+                $VS Token
               </h3>
               <p className="text-gray-300 text-base lg:landscape:text-base portrait:text-sm">
                 Official token of Versus.rip

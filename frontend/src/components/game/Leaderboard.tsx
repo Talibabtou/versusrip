@@ -582,7 +582,7 @@ export const Leaderboard = memo(function Leaderboard({
                             href={`https://solscan.io/tx/${bet.txIn}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                            className="bg-transparent border border-blue-400 text-blue-400 hover:bg-blue-400/10 text-xs px-2 py-1 rounded transition-colors"
                           >
                             Tx In
                           </a>
@@ -592,7 +592,7 @@ export const Leaderboard = memo(function Leaderboard({
                             href={`https://solscan.io/tx/${bet.txOut}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                            className="bg-transparent border border-green-400 text-green-400 hover:bg-green-400/10 text-xs px-2 py-1 rounded transition-colors"
                           >
                             Tx Out
                           </a>
@@ -707,7 +707,7 @@ export const Leaderboard = memo(function Leaderboard({
                                     href={`https://solscan.io/tx/${bet.txIn}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                                    className="bg-transparent border border-blue-400 text-blue-400 hover:bg-blue-400/10 text-xs px-2 py-1 rounded transition-colors"
                                   >
                                     Tx In
                                   </a>
@@ -718,7 +718,7 @@ export const Leaderboard = memo(function Leaderboard({
                                     href={`https://solscan.io/tx/${bet.txOut}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                                    className="bg-transparent border border-green-400 text-green-400 hover:bg-green-400/10 text-xs px-2 py-1 rounded transition-colors"
                                   >
                                     Tx Out
                                   </a>
@@ -780,7 +780,7 @@ export const Leaderboard = memo(function Leaderboard({
                                     href={`https://solscan.io/tx/${bet.txIn}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                                    className="bg-transparent border border-blue-400 text-blue-400 hover:bg-blue-400/10 text-xs px-2 py-1 rounded transition-colors"
                                   >
                                     Tx In
                                   </a>
@@ -791,7 +791,7 @@ export const Leaderboard = memo(function Leaderboard({
                                     href={`https://solscan.io/tx/${bet.txOut}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded transition-colors"
+                                    className="bg-transparent border border-green-400 text-green-400 hover:bg-green-400/10 text-xs px-2 py-1 rounded transition-colors"
                                   >
                                     Tx Out
                                   </a>
