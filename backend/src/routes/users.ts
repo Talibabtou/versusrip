@@ -212,32 +212,41 @@ async function getUserStats(
 
     let recentMatches: any[] = [];
     if (userId.length > 0) {
-      // 🚀 REQUÊTE UNIQUE OPTIMISÉE : Récupérer matches + bets + fighters en une fois
-      // ✅ AVANT : 6 requêtes (1 + 5 dans la boucle) - APRÈS : 1 seule requête
-      const recentMatchesData = await db
-        .select({
-          matchId: matches.id,
-          date: matches.createdAt,
-          redFighter: sql<string>`(SELECT name FROM fighters WHERE id = ${matches.redFighterId})`,
-          blueFighter: sql<string>`(SELECT name FROM fighters WHERE id = ${matches.blueFighterId})`,
-          winnerId: matches.winnerId,
-          redFighterId: matches.redFighterId,
-          blueFighterId: matches.blueFighterId,
-          betAmount: bets.volume,
-          betTeam: bets.team,
-          payout: bets.payout,
-          txIn: bets.txIn,
-          txOut: bets.txOut,
-          invalidMatch: bets.invalidMatch, // 🆕 AJOUT : Pour détecter les refunds
-        })
-        .from(matches)
-        .innerJoin(bets, eq(matches.id, bets.matchId))
-        .where(eq(bets.userId, userId[0].id))
-        .orderBy(sql`${matches.createdAt} DESC`)
-        .limit(5);
+      // 🚀 REQUÊTE ULTRA-OPTIMISÉE : 1 seule requête avec CTE pour récupérer les 5 derniers matchIds distincts + tous leurs paris
+      const recentMatchesData = await db.execute(sql`
+        WITH recent_matches AS (
+          SELECT DISTINCT ON (matches.id) 
+            matches.id as match_id,
+            matches.created_at as match_date
+          FROM matches 
+          INNER JOIN bets ON matches.id = bets.match_id 
+          WHERE bets.user_id = ${userId[0].id}
+          ORDER BY matches.id, matches.created_at DESC
+          LIMIT 5
+        )
+        SELECT 
+          matches.id as "matchId",
+          matches.created_at as "date",
+          (SELECT name FROM fighters WHERE id = matches.red_fighter_id) as "redFighter",
+          (SELECT name FROM fighters WHERE id = matches.blue_fighter_id) as "blueFighter",
+          matches.winner_id as "winnerId",
+          matches.red_fighter_id as "redFighterId",
+          matches.blue_fighter_id as "blueFighterId",
+          bets.volume as "betAmount",
+          bets.team as "betTeam",
+          bets.payout as "payout",
+          bets.tx_in as "txIn",
+          bets.tx_out as "txOut",
+          bets.invalid_match as "invalidMatch"
+        FROM matches
+        INNER JOIN bets ON matches.id = bets.match_id
+        WHERE matches.id IN (SELECT match_id FROM recent_matches)
+          AND bets.user_id = ${userId[0].id}
+        ORDER BY matches.created_at DESC, bets.created_at DESC
+      `);
 
       // 🔄 TRANSFORMATION : Adapter les données au format attendu
-      recentMatchesData.forEach((matchData) => {
+      recentMatchesData.forEach((matchData: any) => {
         const matchEntry = {
           matchId: matchData.matchId,
           date: matchData.date?.toISOString().split('T')[0] || '',
