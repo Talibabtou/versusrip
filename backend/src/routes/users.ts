@@ -221,7 +221,7 @@ async function getUserStats(
           FROM matches 
           INNER JOIN bets ON matches.id = bets.match_id 
           WHERE bets.user_id = ${userId[0].id}
-          ORDER BY matches.id, matches.created_at DESC
+          ORDER BY matches.created_at DESC, matches.id
           LIMIT 5
         )
         SELECT 
