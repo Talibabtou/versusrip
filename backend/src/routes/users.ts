@@ -215,13 +215,14 @@ async function getUserStats(
       // 🚀 REQUÊTE ULTRA-OPTIMISÉE : 1 seule requête avec CTE pour récupérer les 5 derniers matchIds distincts + tous leurs paris
       const recentMatchesData = await db.execute(sql`
         WITH recent_matches AS (
-          SELECT DISTINCT ON (matches.id) 
+          SELECT 
             matches.id as match_id,
             matches.created_at as match_date
           FROM matches 
           INNER JOIN bets ON matches.id = bets.match_id 
           WHERE bets.user_id = ${userId[0].id}
-          ORDER BY matches.created_at DESC, matches.id
+          GROUP BY matches.id, matches.created_at
+          ORDER BY matches.created_at DESC
           LIMIT 5
         )
         SELECT 
