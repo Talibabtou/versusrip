@@ -538,7 +538,7 @@ export const Leaderboard = memo(function Leaderboard({
               >
                 {/* Refund Header - Date + Status */}
                 <div className="flex items-center justify-center mb-3 pb-2 border-b border-gray-700/50">
-                  <div className="bg-orange-900/30 text-orange-400 text-xs px-3 py-1 rounded font-semibold">
+                  <div className="text-orange-400 text-xs font-semibold">
                     REFUND
                   </div>
                 </div>
