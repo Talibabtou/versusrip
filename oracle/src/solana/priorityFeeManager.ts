@@ -44,9 +44,7 @@ const DEFAULT_FEES: PriorityFeeCache = {
   lastUpdateSlot: 0,
 };
 
-// Cache expiry time (1 minute)
-const CACHE_EXPIRY_MS = 60_000;
-const UPDATE_INTERVAL_MS = 60_000; // Update every minute
+const UPDATE_INTERVAL_MS = 300_000; // Update every 5 minutes
 
 // QuickNode Priority Fee API interface
 interface QuickNodePriorityFees {
@@ -99,7 +97,7 @@ class PriorityFeeManager {
     const fee = this.cache.fees[type][urgency];
 
     // Log cache status only if cache is stale
-    const isStale = Date.now() - this.cache.timestamp > CACHE_EXPIRY_MS;
+    const isStale = Date.now() - this.cache.timestamp > UPDATE_INTERVAL_MS;
     if (isStale) {
       logger.warn(
         `⚠️ [PRIORITY] Using ${isStale ? 'stale' : 'fresh'} cache: ${fee} microLamports (${type}/${urgency})`,
@@ -117,10 +115,10 @@ class PriorityFeeManager {
   }
 
   /**
-   * Check if cache is stale (> 1 minute old)
+   * Check if cache is stale (> 10 minutes old)
    */
   isCacheStale(): boolean {
-    return Date.now() - this.cache.timestamp > CACHE_EXPIRY_MS;
+    return Date.now() - this.cache.timestamp > UPDATE_INTERVAL_MS;
   }
 
   /**
@@ -178,9 +176,20 @@ class PriorityFeeManager {
         );
       }
     } catch (error) {
-      await logger.warn(`⚠️ [PRIORITY] Cache update failed: ${error}`);
-    } finally {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+
+      // Check if it's a rate limit error (429)
+      if (errorMsg.includes('429') || errorMsg.includes('request limit')) {
+        await logger.warn(
+          `⚠️ [PRIORITY] QuickNode rate limit reached, using fallback fees until next billing cycle`,
+        );
+      } else {
+        await logger.warn(
+          `⚠️ [PRIORITY] Failed to fetch fees (${errorMsg}), using fallback values`,
+        );
+      }
       this.isUpdating = false;
+      return;
     }
   }
 
