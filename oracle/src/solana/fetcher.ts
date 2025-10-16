@@ -8,13 +8,123 @@ import {
 import { RawBet } from '@/types';
 
 const FETCHER_CONFIG = {
-  maxRetries: 3,
-  baseDelay: 100,
-  maxDelay: 1000,
-  backoffMultiplier: 2,
-  batchSize: 15,
+  maxConcurrentBatches: 5,
+  batchSize: 25,
   batchDelay: 50,
+  signatureLimit: 100,
+  maxRetries: 3,
+  baseDelay: 200,
 };
+
+class TokenBucket {
+  private tokens: number;
+  private lastRefill: number;
+
+  constructor(
+    private capacity: number,
+    private refillRate: number,
+  ) {
+    this.tokens = capacity;
+    this.lastRefill = Date.now();
+  }
+
+  async take(count: number = 1): Promise<void> {
+    while (true) {
+      this.refill();
+
+      if (this.tokens >= count) {
+        this.tokens -= count;
+        return;
+      }
+
+      // Wait for tokens to refill
+      const tokensNeeded = count - this.tokens;
+      const waitTime = (tokensNeeded / this.refillRate) * 1000;
+      await sleep(Math.min(waitTime, 100));
+    }
+  }
+
+  private refill(): void {
+    const now = Date.now();
+    const elapsed = (now - this.lastRefill) / 1000;
+    const tokensToAdd = elapsed * this.refillRate;
+
+    this.tokens = Math.min(this.capacity, this.tokens + tokensToAdd);
+    this.lastRefill = now;
+  }
+
+  backoff(factor: number = 2): void {
+    this.tokens = Math.max(0, this.tokens - this.capacity / factor);
+  }
+}
+
+class PerformanceTracker {
+  private responseTimes: number[] = [];
+  private errorCount = 0;
+  private successCount = 0;
+  private last429Time: number | null = null;
+
+  recordSuccess(responseTime: number): void {
+    this.responseTimes.push(responseTime);
+    this.successCount++;
+
+    if (this.responseTimes.length > 50) {
+      this.responseTimes.shift();
+    }
+  }
+
+  recordError(is429: boolean = false): void {
+    this.errorCount++;
+    if (is429) {
+      this.last429Time = Date.now();
+    }
+  }
+
+  shouldBackoff(): boolean {
+    if (this.last429Time && Date.now() - this.last429Time < 5000) {
+      return true;
+    }
+
+    // Back off if error rate > 20%
+    const total = this.errorCount + this.successCount;
+    if (total > 10 && this.errorCount / total > 0.2) {
+      return true;
+    }
+
+    return false;
+  }
+
+  getRecommendedBatchSize(): number {
+    const avgResponseTime = this.getAverageResponseTime();
+    const baseBatchSize = FETCHER_CONFIG.batchSize;
+
+    if (avgResponseTime < 50) {
+      return Math.min(baseBatchSize * 2, 50);
+    } else if (avgResponseTime > 200) {
+      return Math.max(Math.floor(baseBatchSize / 2), 10);
+    }
+
+    return baseBatchSize;
+  }
+
+  private getAverageResponseTime(): number {
+    if (this.responseTimes.length === 0) return 100;
+    return (
+      this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length
+    );
+  }
+
+  reset(): void {
+    this.errorCount = 0;
+    this.successCount = 0;
+  }
+}
+
+const rateLimiter = new TokenBucket(
+  FETCHER_CONFIG.maxConcurrentBatches * 2,
+  FETCHER_CONFIG.maxConcurrentBatches,
+);
+const performanceTracker = new PerformanceTracker();
 
 async function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
@@ -60,7 +170,7 @@ function isRetryableError(error: any): boolean {
     return true;
   }
 
-  // Transaction not found (might be temporary)
+  // Transaction not found
   if (
     errorMsg.includes('not found') ||
     errorMsg.includes('Transaction not found')
@@ -68,7 +178,7 @@ function isRetryableError(error: any): boolean {
     return true;
   }
 
-  // JSON parsing errors (might be corrupted response)
+  // JSON parsing errors
   if (
     errorMsg.includes('JSON') ||
     errorMsg.includes('parse') ||
@@ -80,15 +190,36 @@ function isRetryableError(error: any): boolean {
   return false;
 }
 
+function is429Error(error: any): boolean {
+  const errorMsg = (error as any)?.message || String(error);
+  return (
+    errorMsg.includes('429') ||
+    errorMsg.includes('Too Many Requests') ||
+    errorMsg.includes('rate limit') ||
+    errorMsg.includes('Rate limit')
+  );
+}
+
 async function withFetcherRetry<T>(
   fn: () => Promise<T>,
   retries = FETCHER_CONFIG.maxRetries,
 ): Promise<T> {
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
-      return await fn();
+      const startTime = Date.now();
+      const result = await fn();
+      performanceTracker.recordSuccess(Date.now() - startTime);
+      return result;
     } catch (e) {
       const errorMsg = (e as any)?.message || String(e);
+      const is429 = is429Error(e);
+
+      performanceTracker.recordError(is429);
+
+      if (is429) {
+        console.warn(`🚨 [FETCHER] Rate limit hit! Backing off...`);
+        rateLimiter.backoff(3);
+      }
 
       // If it's the last attempt or not a retryable error, throw
       if (attempt === retries - 1 || !isRetryableError(e)) {
@@ -96,10 +227,12 @@ async function withFetcherRetry<T>(
       }
 
       // Calculate delay with exponential backoff
+      const baseDelay = is429
+        ? FETCHER_CONFIG.baseDelay * 3
+        : FETCHER_CONFIG.baseDelay;
       const delay = Math.min(
-        FETCHER_CONFIG.baseDelay *
-          Math.pow(FETCHER_CONFIG.backoffMultiplier, attempt),
-        FETCHER_CONFIG.maxDelay,
+        baseDelay * Math.pow(2, attempt),
+        is429 ? 5000 : 2000,
       );
 
       console.log(
@@ -114,56 +247,95 @@ async function withFetcherRetry<T>(
   throw new Error(`Operation failed after ${retries} retries`);
 }
 
-async function batchProcessTransactions(
+async function batchProcessTransactionsParallel(
   connection: Connection,
   signatures: { signature: string; slot: number }[],
 ): Promise<(VersionedTransactionResponse | null)[]> {
-  const results: (VersionedTransactionResponse | null)[] = [];
-  const batchSize = FETCHER_CONFIG.batchSize;
+  const results: (VersionedTransactionResponse | null)[] = new Array(
+    signatures.length,
+  );
+  const batchSize = performanceTracker.getRecommendedBatchSize();
 
+  console.log(
+    `📦 [FETCHER] Processing ${signatures.length} transactions in batches of ${batchSize}`,
+  );
+
+  // Create batches
+  const batches: Array<{ signature: string; slot: number; index: number }[]> =
+    [];
   for (let i = 0; i < signatures.length; i += batchSize) {
-    const batch = signatures.slice(i, i + batchSize);
+    const batch = signatures.slice(i, i + batchSize).map((sig, idx) => ({
+      ...sig,
+      index: i + idx,
+    }));
+    batches.push(batch);
+  }
 
-    try {
-      const batchResults = await Promise.allSettled(
-        batch.map(async (sig) => {
-          return await withFetcherRetry(async () => {
-            return await connection.getTransaction(sig.signature, {
-              maxSupportedTransactionVersion: 0,
+  // Process batches with controlled concurrency
+  const concurrency = performanceTracker.shouldBackoff()
+    ? Math.max(1, Math.floor(FETCHER_CONFIG.maxConcurrentBatches / 2))
+    : FETCHER_CONFIG.maxConcurrentBatches;
+
+  console.log(`🔄 [FETCHER] Using concurrency: ${concurrency}`);
+
+  for (let i = 0; i < batches.length; i += concurrency) {
+    const batchGroup = batches.slice(i, i + concurrency);
+
+    // Wait for rate limiter tokens
+    await rateLimiter.take(batchGroup.length);
+
+    // Process batches in parallel
+    const batchPromises = batchGroup.map(async (batch) => {
+      try {
+        const batchResults = await Promise.allSettled(
+          batch.map(async (sig) => {
+            return await withFetcherRetry(async () => {
+              return await connection.getTransaction(sig.signature, {
+                maxSupportedTransactionVersion: 0,
+                commitment: 'confirmed',
+              });
             });
-          });
-        }),
-      );
-
-      const processedResults = batchResults.map((result, index) => {
-        if (result.status === 'fulfilled') {
-          return result.value;
-        } else {
-          const error = result.reason;
-          console.error(
-            `❌ [FETCHER] Transaction failed: ${(error as any)?.message || String(error)}`,
-          );
-          return null;
-        }
-      });
-
-      results.push(...processedResults);
-
-      if (i + batchSize < signatures.length) {
-        const adaptiveDelay = Math.min(
-          FETCHER_CONFIG.batchDelay,
-          batch.length * 5,
+          }),
         );
-        await sleep(adaptiveDelay);
+
+        // Assign results to correct indices
+        batchResults.forEach((result, idx) => {
+          if (result.status === 'fulfilled') {
+            results[batch[idx].index] = result.value;
+          } else {
+            results[batch[idx].index] = null;
+            const error = result.reason;
+            console.error(
+              `❌ [FETCHER] Transaction failed: ${(error as any)?.message || String(error)}`,
+            );
+          }
+        });
+      } catch (error) {
+        console.error(
+          `❌ [FETCHER] Batch processing failed: ${(error as any)?.message || String(error)}`,
+        );
+        // Fill with nulls for failed batch
+        batch.forEach((sig) => {
+          results[sig.index] = null;
+        });
       }
-    } catch (error) {
-      console.error(
-        `❌ [FETCHER] Batch processing failed: ${(error as any)?.message || String(error)}`,
-      );
-      // Add nulls for the failed batch
-      results.push(...new Array(batch.length).fill(null));
+    });
+
+    await Promise.allSettled(batchPromises);
+
+    // Adaptive delay between batch groups
+    if (i + concurrency < batches.length) {
+      const delay = performanceTracker.shouldBackoff()
+        ? FETCHER_CONFIG.batchDelay * 3
+        : FETCHER_CONFIG.batchDelay;
+      await sleep(delay);
     }
   }
+
+  const successCount = results.filter((r) => r !== null).length;
+  console.log(
+    `✅ [FETCHER] Retrieved ${successCount}/${signatures.length} transactions`,
+  );
 
   return results;
 }
@@ -178,15 +350,22 @@ export async function fetchTransactionsWithinBlocks(
   const oracleWallet = oracleKeypair.publicKey;
   let signatures: { signature: string; slot: number }[] = [];
   let before: string | undefined = undefined;
-  const limit = 50;
+  const limit = FETCHER_CONFIG.signatureLimit;
 
   let batchCount = 0;
-  const maxBatches = 10;
+  const maxBatches = 20;
+
+  console.log(
+    `🔍 [FETCHER] Fetching signatures from slot ${startSlot} to ${endSlot}`,
+  );
 
   while (batchCount < maxBatches) {
     batchCount++;
 
     try {
+      // Rate limit signature fetching
+      await rateLimiter.take(1);
+
       const fetched = await withFetcherRetry(async () => {
         return await connection.getSignaturesForAddress(oracleWallet, {
           before,
@@ -205,11 +384,13 @@ export async function fetchTransactionsWithinBlocks(
       before = fetched[fetched.length - 1].signature;
 
       // ✅ Add buffer to ensure we don't miss boundary signatures
-      if (fetched[fetched.length - 1].slot < startSlot - 5) {
+      if (fetched[fetched.length - 1].slot < startSlot - 10) {
         break;
       }
 
-      await sleep(50);
+      // Adaptive delay based on performance
+      const delay = performanceTracker.shouldBackoff() ? 150 : 25;
+      await sleep(delay);
     } catch (error) {
       console.error(
         `❌ [FETCHER] Failed to fetch signatures batch ${batchCount}: ${(error as any)?.message || String(error)}`,
@@ -223,11 +404,18 @@ export async function fetchTransactionsWithinBlocks(
     (s) => s.slot >= startSlot && s.slot <= endSlot,
   );
 
+  console.log(
+    `📝 [FETCHER] Found ${relevantSignatures.length} signatures in target slot range`,
+  );
+
   if (relevantSignatures.length === 0) {
     return [];
   }
 
-  const txs = await batchProcessTransactions(connection, relevantSignatures);
+  const txs = await batchProcessTransactionsParallel(
+    connection,
+    relevantSignatures,
+  );
 
   const filtered = txs
     .filter((tx): tx is VersionedTransactionResponse => Boolean(tx))
@@ -298,6 +486,10 @@ export async function fetchTransactionsWithinBlocks(
       continue;
     }
   }
+
+  console.log(
+    `🎯 [FETCHER] Extracted ${bets.length} valid bets from ${filtered.length} transactions`,
+  );
 
   return bets;
 }

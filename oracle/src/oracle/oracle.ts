@@ -174,7 +174,7 @@ export class Oracle {
 
   async processBets(): Promise<number> {
     const openSlot = this.state.blockSlots[0];
-    const closeSlot = ((await getCurrentSlot(this.connection)) || 0) + 20;
+    const closeSlot = ((await getCurrentSlot(this.connection)) || 0) + 50;
     this.state.setBlockSlot(1, closeSlot);
 
     if (!openSlot || !closeSlot) {
