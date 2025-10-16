@@ -194,6 +194,7 @@ class PriorityFeeManager {
       const rpcUrl = (connection as any)._rpcEndpoint;
 
       if (!rpcUrl || !rpcUrl.includes('quiknode')) {
+        await logger.warn('⚠️ [PRIORITY] Not using QuickNode RPC');
         return null;
       }
 
@@ -206,24 +207,28 @@ class PriorityFeeManager {
           method: 'qn_estimatePriorityFees',
           params: {
             last_n_blocks: 100,
-            account: this.programId,
             api_version: 2,
           },
         }),
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
       }
 
       const data = await response.json();
 
       if (data.error) {
-        throw new Error(`QuickNode API error: ${data.error.message}`);
+        throw new Error(`QuickNode API error: ${JSON.stringify(data.error)}`);
       }
 
       return data.result;
     } catch (error) {
+      // Better error logging
+      await logger.error(
+        `❌ [PRIORITY] QuickNode fetch failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
       return null;
     }
   }
