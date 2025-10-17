@@ -226,7 +226,7 @@ async function handleBetsLocked(context: MatchContext): Promise<void> {
     await logger.info('🚪 Gate closed - no more bets accepted');
 
     // Wait a bit for gate closure to propagate
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await new Promise((resolve) => setTimeout(resolve, 5000));
 
     // Process bets from blockchain
     await logger.info('🔍 [FETCH] About to process bets from blockchain');

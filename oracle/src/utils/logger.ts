@@ -119,24 +119,13 @@ export function createConsoleLogger() {
         console.log(`   💰 Total: ${(redVolume + blueVolume).toFixed(4)} SOL`);
 
         if (state.bettingRatio) {
-          console.log(`   Ratio: ${state.bettingRatio.toFixed(2)}:1`);
+          console.log(`   Ratio: ${state.bettingRatio.toFixed(2)}`);
         }
 
         if (state.invalid !== undefined) {
           console.log(`   Invalid: ${state.invalid ? 'YES' : 'NO'}`);
         }
 
-        // Show individual bets (detailed view)
-        if (state.bets.length <= 15) {
-          console.log(`   Details:`);
-          for (const bet of state.bets) {
-            console.log(
-              `      ${bet.user_address.slice(0, 8)}... → ${
-                bet.team
-              }: ${bet.initial_amount_bet.toFixed(4)} SOL`,
-            );
-          }
-        }
       } else {
         console.log(`   Bets: 0`);
       }

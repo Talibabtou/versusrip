@@ -257,7 +257,7 @@ async function batchProcessTransactionsParallel(
   const batchSize = performanceTracker.getRecommendedBatchSize();
 
   console.log(
-    `📦 [FETCHER] Processing ${signatures.length} transactions in batches of ${batchSize}`,
+    `📦 [FETCHER] Checking ${signatures.length} transactions for bet deposits (batches of ${batchSize})`,
   );
 
   // Create batches
@@ -334,7 +334,7 @@ async function batchProcessTransactionsParallel(
 
   const successCount = results.filter((r) => r !== null).length;
   console.log(
-    `✅ [FETCHER] Retrieved ${successCount}/${signatures.length} transactions`,
+    `✅ [FETCHER] Retrieved ${successCount}/${signatures.length} transactions for analysis`,
   );
 
   return results;
@@ -487,9 +487,7 @@ export async function fetchTransactionsWithinBlocks(
     }
   }
 
-  console.log(
-    `🎯 [FETCHER] Extracted ${bets.length} valid bets from ${filtered.length} transactions`,
-  );
+  console.log(`🎯 [FETCHER] Found ${bets.length} valid bets`);
 
   return bets;
 }
