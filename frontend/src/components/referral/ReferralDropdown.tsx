@@ -322,9 +322,24 @@ export function ReferralDropdown() {
       {/* Referral Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:text-purple-400 transition-colors duration-200 cursor-pointer"
+        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-300 hover:text-purple-400 transition-colors duration-200 cursor-pointer group"
       >
-        <span className="text-lg">🤝</span>
+        <div className="relative w-6 h-6">
+          <img
+            src="/icons/gift-14-svgrepo-com.svg"
+            alt="Referral"
+            className="w-6 h-6 filter brightness-0 invert transition-opacity duration-200 group-hover:opacity-0"
+          />
+          <img
+            src="/icons/gift-14-svgrepo-com.svg"
+            alt="Referral"
+            className="w-6 h-6 filter brightness-0 invert absolute top-0 left-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            style={{
+              filter:
+                'brightness(0) invert(1) sepia(1) saturate(4) hue-rotate(220deg) brightness(0.8)',
+            }}
+          />
+        </div>
         <span>Referral</span>
         <svg
           className={`w-4 h-4 transition-transform duration-200 ${
