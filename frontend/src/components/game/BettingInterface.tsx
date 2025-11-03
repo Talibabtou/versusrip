@@ -727,8 +727,8 @@ export function BettingInterface() {
             </div>
 
             {/* Bet Amount Input - Center */}
-            <div className="flex flex-col items-center space-y-3">
-              <label className="text-sm font-bold text-white uppercase tracking-wider drop-shadow-lg whitespace-nowrap flex items-center gap-2">
+            <div className="flex flex-col items-center pt-1">
+              <label className="text-sm font-bold text-white uppercase tracking-wider drop-shadow-lg whitespace-nowrap flex items-center gap-2 mb-4">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="16"
@@ -750,7 +750,7 @@ export function BettingInterface() {
                 </svg>
                 <span>Bet Amount</span>
               </label>
-              <div className="relative">
+              <div className="relative mt-3">
                 <input
                   type="text"
                   value={betAmount}
@@ -767,10 +767,30 @@ export function BettingInterface() {
                 />
                 <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 pointer-events-none opacity-50"></div>
               </div>
-              <span className="text-xs text-gray-400 font-mono">SOL</span>
+              <span className="text-xs text-gray-400 font-mono mt-2">SOL</span>
               {betAmount && !isValidBetAmount() && (
-                <p className="text-red-400 text-xs">Min: 0.01 SOL</p>
+                <p className="text-red-400 text-xs mt-1">Min: 0.01 SOL</p>
               )}
+
+              {/* Random Team Button */}
+              <button
+                onClick={() => {
+                  const randomTeam = Math.random() < 0.5 ? 'red' : 'blue';
+                  setSelectedTeam(randomTeam);
+                }}
+                disabled={!isValidBetAmount()}
+                className={`
+                  px-3 py-1.5 text-xs border rounded-lg font-mono transition-all duration-150 cursor-pointer mt-2
+                  transform active:scale-95 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/30
+                  ${
+                    !isValidBetAmount()
+                      ? 'opacity-50 cursor-not-allowed bg-gray-700/30 border-gray-600/30 text-gray-500'
+                      : 'bg-gradient-to-r from-purple-600/60 to-pink-600/60 border-purple-400/70 text-purple-100 hover:bg-gradient-to-r hover:from-purple-500/80 hover:to-pink-500/80 hover:border-purple-300 hover:text-white active:bg-gradient-to-r active:from-purple-700/90 active:to-pink-700/90'
+                  }
+                `}
+              >
+                🎲 Random
+              </button>
             </div>
 
             {/* Blue Team Button */}
@@ -837,7 +857,7 @@ export function BettingInterface() {
               </span>
             </div>
             <div className="flex justify-center gap-3">
-              {['0.1', '0.5', '1.0', '5.0'].map((amount) => (
+              {['0.01', '0.05', '0.1', '0.25', '0.5', '1'].map((amount) => (
                 <button
                   key={amount}
                   onClick={() => handleQuickAmountSelect(amount)}

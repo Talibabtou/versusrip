@@ -1027,7 +1027,7 @@ export const Leaderboard = memo(function Leaderboard({
         <div className="h-full w-2 flex items-center justify-center">
           <button
             onClick={onToggle}
-            className="w-10 h-10 flex items-center justify-center hover:scale-110 transition-transform group ml-15 z-50 relative cursor-pointer"
+            className="px-3 py-3 flex items-center justify-center hover:scale-110 transition-transform group ml-15 z-50 relative cursor-pointer bg-gray-800/60 rounded-lg backdrop-blur-sm"
           >
             <div className="flex items-center">
               <svg

@@ -264,6 +264,24 @@ export function OddsDisplay() {
                   {formatVolume(mockVolumes.blue)}
                 </span>
               </div>
+
+              {/* Total Match Stats */}
+              <div className="border-t border-gray-600/30 pt-2 mt-3">
+                <div className="flex justify-between items-center text-xs">
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-400">Total Volume:</span>
+                    <span className="text-white font-mono font-semibold">
+                      {formatVolume(mockVolumes.red + mockVolumes.blue)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-400">Total Bets:</span>
+                    <span className="text-white font-mono font-semibold">
+                      {currentMatchVolumes?.nbBet || 0}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}

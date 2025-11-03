@@ -102,10 +102,14 @@ export const useMatchResolution = () => {
               }),
             );
 
-            // Déclencher les notifications pour les refunds
-            refunds.forEach((result) => {
-              notifyRefundReceived(result.amount, result.transactionHash);
-            });
+            // 🎯 SOLUTION : Une seule notification au lieu de plusieurs
+            const totalRefund = refunds.reduce(
+              (sum, result) => sum + result.amount,
+              0,
+            );
+            const firstRefundTxHash = refunds[0]?.transactionHash;
+
+            notifyRefundReceived(totalRefund, firstRefundTxHash);
           }
 
           if (payouts.length > 0) {
@@ -116,10 +120,14 @@ export const useMatchResolution = () => {
               }),
             );
 
-            // Déclencher les notifications pour les payouts
-            payouts.forEach((result) => {
-              notifyPayoutReceived(result.payout, result.transactionHash);
-            });
+            // 🎯 SOLUTION : Une seule notification au lieu de plusieurs
+            const totalPayout = payouts.reduce(
+              (sum, result) => sum + result.payout,
+              0,
+            );
+            const firstTxHash = payouts[0]?.transactionHash;
+
+            notifyPayoutReceived(totalPayout, firstTxHash);
           }
         }
       } catch (error) {
