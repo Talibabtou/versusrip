@@ -385,13 +385,25 @@ export async function fetchTransactionsWithinBlocks(
     relevantSignatures,
   );
 
-  const filtered = txs
-    .filter((tx): tx is VersionedTransactionResponse => Boolean(tx))
-    .filter((tx) => tx.transaction && tx.meta);
+  // Map transactions to their signatures for deduplication
+  const txWithSignatures: Array<{
+    tx: VersionedTransactionResponse;
+    signature: string;
+  }> = [];
+
+  for (let i = 0; i < txs.length; i++) {
+    const tx = txs[i];
+    if (tx && tx.transaction && tx.meta) {
+      txWithSignatures.push({
+        tx,
+        signature: relevantSignatures[i].signature,
+      });
+    }
+  }
 
   const bets: RawBet[] = [];
 
-  for (const tx of filtered) {
+  for (const { tx, signature } of txWithSignatures) {
     try {
       const message = tx.transaction.message;
       const accountKeys =
@@ -454,6 +466,7 @@ export async function fetchTransactionsWithinBlocks(
           1e9,
         team: memoData.color,
         referrer_address: memoData.referrerWallet ?? null,
+        tx_signature: signature,
       });
     } catch (error) {
       continue;

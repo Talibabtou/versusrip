@@ -8,6 +8,7 @@ export interface RawBet {
   initial_amount_bet: number;
   team: Team;
   referrer_address: string | null;
+  tx_signature: string;
 }
 
 export interface ComputedBet extends RawBet {

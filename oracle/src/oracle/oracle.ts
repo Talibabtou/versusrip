@@ -199,14 +199,17 @@ export class Oracle {
         return 0;
       }
 
-      // Deduplicate bets by user address, bet ID, and team
+      // Deduplicate bets by transaction signature (each transaction is unique)
+      // This prevents losing legitimate separate bets from same user/team
       const uniqueBets = new Map<string, RawBet>();
       for (const bet of raw) {
-        const key = `${bet.user_address}-${bet.bet_id}-${bet.team}`;
+        const key = bet.tx_signature;
         if (!uniqueBets.has(key)) {
           uniqueBets.set(key, bet);
         } else {
-          await this.logger.warn(`Duplicate bet detected: ${key}`);
+          await this.logger.warn(
+            `Duplicate transaction detected: ${key} (user: ${bet.user_address}, team: ${bet.team})`,
+          );
         }
       }
 

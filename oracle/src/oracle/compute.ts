@@ -1,6 +1,7 @@
 import {
   ComputedBet,
   MatchValidationResult,
+  RawBet,
   RateValidationResult,
   ReferralValidationResult,
 } from '@/types';
@@ -139,18 +140,13 @@ function validateRates(bets: ComputedBet[]): RateValidationResult {
  * @returns Tuple of [processed bets, isInvalid flag]
  */
 export function computeBets(
-  raw: {
-    initial_amount_bet: number;
-    team: 'red' | 'blue';
-    referrer_address: string | null;
-    user_address: string;
-    bet_id: string | null;
-  }[],
+  raw: RawBet[],
 ): [ComputedBet[], boolean] {
   if (!raw || raw.length === 0) {
     return [[], false];
   }
 
+  // Preserve all bet fields including tx_signature for backend tracking
   let bets: ComputedBet[] = raw.map((r) => ({
     ...r,
     amount_bet: r.initial_amount_bet,
