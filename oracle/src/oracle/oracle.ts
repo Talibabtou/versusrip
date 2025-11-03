@@ -303,6 +303,15 @@ export class Oracle {
             txResults[bet.user_address],
             bet.user_address,
           );
+          // Clear any unresolved bets for this user (already resolved)
+          this.state.markBetResolved(bet.bet_id || bet.tx_signature, {
+            betId: bet.bet_id || bet.tx_signature,
+            userAddress: bet.user_address,
+            resolutionType: 'payout',
+            amount: bet.payout,
+            transactionHash: txResults[bet.user_address],
+            success: true,
+          });
         } else if (bet.payout && bet.payout > 0) {
           this.state.addUnresolvedBet(bet, 'wins', 'Payout transaction failed');
         }
@@ -344,6 +353,15 @@ export class Oracle {
             txResults[bet.user_address],
             bet.user_address,
           );
+          // Clear any unresolved bets for this user (already resolved)
+          this.state.markBetResolved(bet.bet_id || bet.tx_signature, {
+            betId: bet.bet_id || bet.tx_signature,
+            userAddress: bet.user_address,
+            resolutionType: 'refund',
+            amount: bet.initial_amount_bet,
+            transactionHash: txResults[bet.user_address],
+            success: true,
+          });
         } else {
           this.state.addUnresolvedBet(
             bet,
@@ -420,124 +438,93 @@ export class Oracle {
 
   /**
    * Processes unresolved bets from previous matches by priority
+   * Batches all unresolved bets together in single transaction
+   * Skips bets that were already successfully resolved in current match
    */
   async processUnresolvedBets(): Promise<void> {
     if (!this.state.hasUnresolvedBets()) return;
+
+    // Get all bet resolutions from current match to avoid reprocessing
+    // Check both current bets (if match not reset yet) and bet resolutions
+    const resolvedUserAddresses = new Set<string>();
+    const currentBets = this.state.bets || [];
+    for (const bet of currentBets) {
+      if (bet.valid_hash) {
+        resolvedUserAddresses.add(bet.user_address);
+      }
+    }
+    // Also check bet resolutions (after resetForNewMatch, currentBets is cleared)
+    const recentResolutions = this.state.betResolutions.filter(
+      (r) => r.success && Date.now() - r.timestamp.getTime() < 60000, // Within last minute
+    );
+    for (const resolution of recentResolutions) {
+      resolvedUserAddresses.add(resolution.userAddress);
+    }
 
     // Process by priority: wins > locked > open
     const winsBets = this.state.getUnresolvedBetsForPhase('wins');
     const lockedBets = this.state.getUnresolvedBetsForPhase('locked');
     const openBets = this.state.getUnresolvedBetsForPhase('open');
 
-    let successCount = 0;
+    // Filter out bets that were already resolved in current match
+    // Track original phase for each bet
+    const winsToProcess = winsBets
+      .filter((ub) => !resolvedUserAddresses.has(ub.bet.user_address))
+      .map((ub) => ({ bet: ub.bet, phase: 'wins' as const }));
+    const lockedToProcess = lockedBets
+      .filter((ub) => !resolvedUserAddresses.has(ub.bet.user_address))
+      .map((ub) => ({ bet: ub.bet, phase: 'locked' as const }));
+    const openToProcess = openBets
+      .filter((ub) => !resolvedUserAddresses.has(ub.bet.user_address))
+      .map((ub) => ({ bet: ub.bet, phase: 'locked' as const })); // Open bets treated as locked
 
-    for (const unresolvedBet of winsBets) {
-      try {
-        await this.processUnresolvedPayout(unresolvedBet.bet);
-        successCount++;
-      } catch (error) {
-        await this.logger.error(`Failed unresolved payout: ${error}`);
-      }
-    }
+    const totalToProcess =
+      winsToProcess.length + lockedToProcess.length + openToProcess.length;
+    const skipped =
+      winsBets.length + lockedBets.length + openBets.length - totalToProcess;
 
-    for (const unresolvedBet of [...lockedBets, ...openBets]) {
-      try {
-        await this.processUnresolvedRefund(unresolvedBet.bet);
-        successCount++;
-      } catch (error) {
-        await this.logger.error(`Failed unresolved refund: ${error}`);
-      }
-    }
-
-    const totalUnresolved =
-      winsBets.length + lockedBets.length + openBets.length;
-    if (successCount < totalUnresolved) {
-      await this.logger.warn(
-        `Processed ${successCount}/${totalUnresolved} unresolved bets`,
+    if (skipped > 0) {
+      await this.logger.info(
+        `Skipped ${skipped} unresolved bets (already resolved in current match)`,
       );
     }
-  }
 
-  /**
-   * Processes unresolved payout attempt (refunds as fallback)
-   * @param bet - Bet that failed payout
-   */
-  private async processUnresolvedPayout(bet: ComputedBet): Promise<void> {
+    if (totalToProcess === 0) {
+      return;
+    }
+
+    // Batch process all unresolved bets together
+    // All bets: refund (wins = failed payouts fallback, locked/open = invalid/incomplete)
+    const allRefundBetsWithPhase = [
+      ...winsToProcess,
+      ...lockedToProcess,
+      ...openToProcess,
+    ];
+
     try {
-      if (this.isDevelopmentMode) {
-        this.state.markBetResolved(bet.bet_id || 'unknown', {
-          betId: bet.bet_id || 'unknown',
-          userAddress: bet.user_address,
-          resolutionType: 'refund',
-          amount: bet.initial_amount_bet,
-          transactionHash: `mock_unresolved_payout_${Date.now()}`,
-          success: true,
-        });
-        return;
-      }
-
-      // Refund failed payout attempts
-      const refundBet = {
+      const allRefundBets = allRefundBetsWithPhase.map(({ bet }) => ({
         ...bet,
         payout: bet.initial_amount_bet,
         house_fee: 0,
-      };
-      const payoutIns = parsePayouts([refundBet], this.config.houseWallet, 0);
+      }));
 
-      const txResults = await processTransfers(
-        this.connection,
-        this.keypair,
-        payoutIns,
-        'refund',
-      );
-
-      if (txResults[bet.user_address]) {
-        this.state.markBetResolved(bet.bet_id || 'unknown', {
-          betId: bet.bet_id || 'unknown',
-          userAddress: bet.user_address,
-          resolutionType: 'refund',
-          amount: bet.initial_amount_bet,
-          transactionHash: txResults[bet.user_address],
-          success: true,
-        });
-      } else {
-        throw new Error('Transaction failed');
-      }
-    } catch (error) {
-      this.state.addUnresolvedBet(
-        bet,
-        'wins',
-        `Unresolved payout failed: ${error}`,
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Processes unresolved refund attempt
-   * @param bet - Bet that failed refund
-   */
-  private async processUnresolvedRefund(bet: ComputedBet): Promise<void> {
-    try {
       if (this.isDevelopmentMode) {
-        this.state.markBetResolved(bet.bet_id || 'unknown', {
-          betId: bet.bet_id || 'unknown',
-          userAddress: bet.user_address,
-          resolutionType: 'refund',
-          amount: bet.initial_amount_bet,
-          transactionHash: `mock_unresolved_refund_${Date.now()}`,
-          success: true,
-        });
+        // Mark all as resolved in dev mode
+        for (const { bet } of allRefundBetsWithPhase) {
+          this.state.markBetResolved(bet.bet_id || bet.tx_signature, {
+            betId: bet.bet_id || bet.tx_signature,
+            userAddress: bet.user_address,
+            resolutionType: 'refund',
+            amount: bet.initial_amount_bet,
+            transactionHash: `mock_unresolved_batch_${Date.now()}`,
+            success: true,
+          });
+        }
         return;
       }
 
-      const refundBet = {
-        ...bet,
-        payout: bet.initial_amount_bet,
-        house_fee: 0,
-      };
-      const refundIns = parseRefunds([refundBet]);
-
+      // Batch all refunds in single transaction
+      const refundIns = parseRefunds(allRefundBets);
       const txResults = await processTransfers(
         this.connection,
         this.keypair,
@@ -545,25 +532,53 @@ export class Oracle {
         'refund',
       );
 
-      if (txResults[bet.user_address]) {
-        this.state.markBetResolved(bet.bet_id || 'unknown', {
-          betId: bet.bet_id || 'unknown',
-          userAddress: bet.user_address,
-          resolutionType: 'refund',
-          amount: bet.initial_amount_bet,
-          transactionHash: txResults[bet.user_address],
-          success: true,
-        });
+      // Mark resolved bets and track failures
+      let successCount = 0;
+      for (let i = 0; i < allRefundBets.length; i++) {
+        const bet = allRefundBets[i];
+        const { phase } = allRefundBetsWithPhase[i];
+
+        if (txResults[bet.user_address]) {
+          this.state.markBetResolved(bet.bet_id || bet.tx_signature, {
+            betId: bet.bet_id || bet.tx_signature,
+            userAddress: bet.user_address,
+            resolutionType: 'refund',
+            amount: bet.initial_amount_bet,
+            transactionHash: txResults[bet.user_address],
+            success: true,
+          });
+          successCount++;
+        } else {
+          // Keep as unresolved for retry with original phase
+          this.state.addUnresolvedBet(
+            bet,
+            phase,
+            'Unresolved batch refund failed',
+          );
+        }
+      }
+
+      if (successCount < totalToProcess) {
+        await this.logger.warn(
+          `Processed ${successCount}/${totalToProcess} unresolved bets in batch`,
+        );
       } else {
-        throw new Error('Transaction failed');
+        await this.logger.info(
+          `Successfully processed ${successCount} unresolved bets in batch`,
+        );
       }
     } catch (error) {
-      this.state.addUnresolvedBet(
-        bet,
-        'locked',
-        `Unresolved refund failed: ${error}`,
+      await this.logger.error(
+        `Failed to process unresolved bets batch: ${error}`,
       );
-      throw error;
+      // Re-add all bets as unresolved for retry with original phase
+      for (const { bet, phase } of allRefundBetsWithPhase) {
+        this.state.addUnresolvedBet(
+          bet,
+          phase,
+          `Batch processing failed: ${error}`,
+        );
+      }
     }
   }
 

@@ -1,8 +1,8 @@
 import {
   ComputedBet,
   MatchValidationResult,
-  RawBet,
   RateValidationResult,
+  RawBet,
   ReferralValidationResult,
 } from '@/types';
 
@@ -139,9 +139,7 @@ function validateRates(bets: ComputedBet[]): RateValidationResult {
  * @param raw - Array of raw bet data from blockchain transactions
  * @returns Tuple of [processed bets, isInvalid flag]
  */
-export function computeBets(
-  raw: RawBet[],
-): [ComputedBet[], boolean] {
+export function computeBets(raw: RawBet[]): [ComputedBet[], boolean] {
   if (!raw || raw.length === 0) {
     return [[], false];
   }

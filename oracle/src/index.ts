@@ -153,6 +153,11 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
         await context.processQueue();
       }
 
+      // Clear bets after successful match completion (payouts already sent)
+      if (oracle.getCurrentBetCount() > 0) {
+        await oracle['state'].resetForNewMatch();
+      }
+
       context.reset();
     }
   } catch (error) {
@@ -172,13 +177,29 @@ async function handleBetsOpen(context: MatchContext): Promise<void> {
     const currentBetCount = oracle.getCurrentBetCount();
     const unresolvedSummary = oracle.unresolvedBetsSummary;
 
-    // Protection: Refund bets from incomplete match
-    if (currentBetCount > 0) {
+    // Protection: Only refund if coming from 'Bets are locked' phase (incomplete match)
+    // After successful match ('wins!' phase), bets were already paid out and cleared
+    // Check if bets are already processed (have valid_hash)
+    const currentBets = oracle['state'].bets || [];
+    const alreadyProcessed = currentBets.every(
+      (bet) =>
+        bet.valid_hash || (bet.payout === 0 && bet.initial_amount_bet === 0),
+    );
+
+    // Only refund if:
+    // 1. Coming from 'Bets are locked' phase (incomplete match)
+    // 2. Bets haven't been processed yet (no valid_hash)
+    // 3. Not already in unresolved bets list
+    if (
+      currentBetCount > 0 &&
+      context.currentPhase === 'Bets are locked' &&
+      !alreadyProcessed &&
+      unresolvedSummary.count === 0
+    ) {
       await logger.warn(
         `Refunding ${currentBetCount} bets from incomplete match`,
       );
 
-      const currentBets = oracle['state'].bets || [];
       for (const bet of currentBets) {
         oracle['state'].addUnresolvedBet(
           bet,
@@ -190,7 +211,8 @@ async function handleBetsOpen(context: MatchContext): Promise<void> {
       await oracle.processRefunds();
     }
 
-    // Process unresolved bets from previous matches
+    // Process unresolved bets from previous matches (only those not yet resolved)
+    // Filter out bets that already have valid_hash (already successfully processed)
     if (unresolvedSummary.count > 0) {
       await logger.info(
         `Processing ${unresolvedSummary.count} unresolved bets (${unresolvedSummary.volume.toFixed(3)} SOL)`,
