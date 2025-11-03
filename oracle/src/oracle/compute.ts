@@ -1,5 +1,4 @@
 import {
-  // BetProtectionResult, // DISABLED: No more protection logic
   ComputedBet,
   MatchValidationResult,
   RateValidationResult,
@@ -9,8 +8,12 @@ import {
 const HOUSE_FEE_RATE = 0.04;
 const HOUSE_FEE_RATE_REFERRER = 0.02;
 const REFERRAL_FEE_RATE = 0.01;
-// const MAX_BETTING_RATIO = 10 // DISABLED: No more protection logic
 
+/**
+ * Checks if both teams have bets
+ * @param bets - Array of bets to check
+ * @returns true if both red and blue teams have bets
+ */
 export function bothTeamsBet(bets: ComputedBet[] | null): boolean {
   if (!bets || bets.length === 0) return false;
   const totals = bets.reduce(
@@ -23,6 +26,11 @@ export function bothTeamsBet(bets: ComputedBet[] | null): boolean {
   return Boolean((totals['red'] || 0) > 0 && (totals['blue'] || 0) > 0);
 }
 
+/**
+ * Calculates house fee based on referrer status
+ * @param row - Computed bet with payout information
+ * @returns House fee amount
+ */
 function calculateHouseFee(row: ComputedBet): number {
   const houseRate = row.referrer_address
     ? HOUSE_FEE_RATE_REFERRER
@@ -30,6 +38,11 @@ function calculateHouseFee(row: ComputedBet): number {
   return (row.payout || 0) * houseRate;
 }
 
+/**
+ * Applies referral royalty deduction to bet amount
+ * @param row - Bet to process
+ * @returns Bet with referral royalty applied
+ */
 function applyRefRoyalty(row: ComputedBet): ComputedBet {
   if (row.referrer_address) {
     const refRoyalty = row.initial_amount_bet * REFERRAL_FEE_RATE;
@@ -42,6 +55,11 @@ function applyRefRoyalty(row: ComputedBet): ComputedBet {
   return row;
 }
 
+/**
+ * Validates that match has bets from both teams
+ * @param bets - Array of bets to validate
+ * @returns Validation result with match status
+ */
 function validateMatch(bets: ComputedBet[]): MatchValidationResult {
   if (!bets || bets.length === 0) {
     return {
@@ -74,6 +92,11 @@ function validateMatch(bets: ComputedBet[]): MatchValidationResult {
   };
 }
 
+/**
+ * Validates and counts referral usage in bets
+ * @param bets - Array of bets to analyze
+ * @returns Referral validation statistics
+ */
 function validateReferrals(bets: ComputedBet[]): ReferralValidationResult {
   const referrals = bets.filter((b) => b.referrer_address);
   const totalReferralFees = referrals.reduce(
@@ -88,6 +111,11 @@ function validateReferrals(bets: ComputedBet[]): ReferralValidationResult {
   };
 }
 
+/**
+ * Validates betting rate distribution across teams
+ * @param bets - Array of bets to analyze
+ * @returns Rate validation with min/max rates
+ */
 function validateRates(bets: ComputedBet[]): RateValidationResult {
   const teamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) teamTotals[b.team] += b.initial_amount_bet;
@@ -105,79 +133,11 @@ function validateRates(bets: ComputedBet[]): RateValidationResult {
   };
 }
 
-// DISABLED: No more protection logic
-/*
-function applyUserProtection(bets: ComputedBet[]): BetProtectionResult {
-  const teamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 }
-  for (const b of bets) teamTotals[b.team] += b.initial_amount_bet
-
-  const totalPool = teamTotals.red + teamTotals.blue
-  const originalRatio = Math.max(
-    teamTotals.red / teamTotals.blue,
-    teamTotals.blue / teamTotals.red,
-  )
-
-  if (originalRatio <= MAX_BETTING_RATIO) {
-    return {
-      bets,
-      refunds: [],
-      wasProtected: false,
-      originalRatio,
-      finalRatio: originalRatio,
-    }
-  }
-
-  const [excessTeam, excessAmount] =
-    teamTotals.red > teamTotals.blue
-      ? ['red', teamTotals.red]
-      : ['blue', teamTotals.blue]
-
-  const otherTeam = excessTeam === 'red' ? 'blue' : 'red'
-  const otherAmount = teamTotals[otherTeam]
-
-  const targetExcessAmount = otherAmount * MAX_BETTING_RATIO
-  const excessToRefund = excessAmount - targetExcessAmount
-
-  const refunds: RefundInstruction[] = []
-  const excessBets = bets.filter((b) => b.team === excessTeam)
-  const totalExcessBets = excessBets.reduce(
-    (sum, b) => sum + b.initial_amount_bet,
-    0,
-  )
-
-  for (const bet of excessBets) {
-    const refundProportion = bet.initial_amount_bet / totalExcessBets
-    const refundAmount = excessToRefund * refundProportion
-
-    if (refundAmount > 0) {
-      refunds.push({
-        walletAddress: bet.user_address,
-        numSOL: refundAmount,
-        reason: 'bet_protection',
-      })
-
-      bet.initial_amount_bet -= refundAmount
-    }
-  }
-
-  const newTeamTotals: Record<'red' | 'blue', number> = { red: 0, blue: 0 }
-  for (const b of bets) newTeamTotals[b.team] += b.initial_amount_bet
-
-  const finalRatio = Math.max(
-    newTeamTotals.red / newTeamTotals.blue,
-    newTeamTotals.blue / newTeamTotals.red,
-  )
-
-  return {
-    bets,
-    refunds,
-    wasProtected: true,
-    originalRatio,
-    finalRatio,
-  }
-}
-*/
-
+/**
+ * Computes bet data from raw transaction data
+ * @param raw - Array of raw bet data from blockchain transactions
+ * @returns Tuple of [processed bets, isInvalid flag]
+ */
 export function computeBets(
   raw: {
     initial_amount_bet: number;
@@ -196,15 +156,13 @@ export function computeBets(
     amount_bet: r.initial_amount_bet,
   }));
 
+  // If only one team has bets, mark as invalid (all bets refunded)
   if (!bothTeamsBet(bets)) {
     bets = bets.map((b) => ({ ...b, payout: b.initial_amount_bet }));
     return [bets, true];
   }
 
-  // DISABLED: Commented out to avoid interference with base logic
-  // const protectionResult = applyUserProtection(bets)
-  // bets = protectionResult.bets
-
+  // Calculate contribution rates for each bet within their team
   const totals: Record<'red' | 'blue', number> = { red: 0, blue: 0 };
   for (const b of bets) totals[b.team] += b.initial_amount_bet;
 
@@ -213,11 +171,19 @@ export function computeBets(
     contribution_rate: b.initial_amount_bet / totals[b.team],
   }));
 
+  // Apply referral royalty deductions
   bets = bets.map(applyRefRoyalty);
 
   return [bets, false];
 }
 
+/**
+ * Computes payout amounts for each bet based on winner
+ * @param bets - Array of bets to compute payouts for
+ * @param winningTeam - Team that won the match
+ * @param isInvalid - Whether match is invalid (all refunds)
+ * @returns Bets with payout amounts calculated
+ */
 function computePayouts(
   bets: ComputedBet[],
   winningTeam: 'red' | 'blue' | null,
@@ -253,6 +219,13 @@ function computePayouts(
   return bets;
 }
 
+/**
+ * Computes payouts with full validation suite
+ * @param bets - Array of bets to process
+ * @param winningTeam - Team that won the match
+ * @param isInvalid - Whether match is invalid
+ * @returns Processed bets with validation results
+ */
 export function computePayoutsWithValidation(
   bets: ComputedBet[],
   winningTeam: 'red' | 'blue' | null,
@@ -264,18 +237,12 @@ export function computePayoutsWithValidation(
     referrals: ReferralValidationResult;
     rates: RateValidationResult;
   };
-  // protection?: BetProtectionResult // DISABLED: No more protection logic
 } {
   const matchValidation = validateMatch(bets);
   const referralValidation = validateReferrals(bets);
   const rateValidation = validateRates(bets);
 
-  // DISABLED: Commented out to avoid interference with base logic
-  // const protectionResult = applyUserProtection(bets)
-  // const protectedBets = protectionResult.bets
-  const protectedBets = bets;
-
-  const computedBets = computePayouts(protectedBets, winningTeam, isInvalid);
+  const computedBets = computePayouts(bets, winningTeam, isInvalid);
 
   return {
     bets: computedBets,
@@ -284,6 +251,5 @@ export function computePayoutsWithValidation(
       referrals: referralValidation,
       rates: rateValidation,
     },
-    // protection: protectionResult.wasProtected ? protectionResult : undefined, // DISABLED: No more protection logic
   };
 }

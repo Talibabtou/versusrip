@@ -1,6 +1,7 @@
 import {
   ComputeBudgetProgram,
   Connection,
+  Keypair,
   PublicKey,
   TransactionInstruction,
   TransactionMessage,
@@ -27,12 +28,19 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Retries gate operations with exponential backoff
+ * @param operation - Operation to retry (receives attempt number)
+ * @param operationName - Name for logging
+ * @param maxRetries - Maximum retry attempts
+ * @returns Result of successful operation
+ */
 async function withGateRetry<T>(
   operation: (attempt: number) => Promise<T>,
   operationName: string,
   maxRetries = GATE_RETRY_CONFIG.maxRetries,
 ): Promise<T> {
-  let lastError: any;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
@@ -64,11 +72,21 @@ async function withGateRetry<T>(
   throw lastError;
 }
 
+/**
+ * Sets the gate state (open/closed) on Solana
+ * @param connection - Solana connection
+ * @param programId - Deposit gate program ID
+ * @param oraclePubkey - Oracle public key
+ * @param signers - Array of keypairs to sign transaction
+ * @param open - true to open gate, false to close
+ * @param priorityOverride - Optional priority fee override
+ * @returns Transaction signature
+ */
 export async function setGateState(
   connection: Connection,
   programId: PublicKey,
   oraclePubkey: PublicKey,
-  signers: any[],
+  signers: Keypair[],
   open: boolean,
   priorityOverride?: number,
 ): Promise<string> {

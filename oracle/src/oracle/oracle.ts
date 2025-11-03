@@ -5,7 +5,7 @@ import { getCurrentSlot } from '@/solana/blocks';
 import { fetchTransactionsWithinBlocks } from '@/solana/fetcher';
 import { setGateState } from '@/solana/gate';
 import { parsePayouts, parseRefunds, processTransfers } from '@/solana/sender';
-import { ComputedBet, OracleConfig } from '@/types';
+import { ComputedBet, OracleConfig, RawBet } from '@/types';
 import { Logger } from '@/utils/logger';
 
 import { computeBets, computePayoutsWithValidation } from './compute';
@@ -13,7 +13,7 @@ import { OracleState } from './state';
 
 /**
  * Oracle - Core betting operations and blockchain interactions
- * This is the core library of functions, not the facade
+ * Manages match lifecycle: gate control, bet processing, payouts/refunds
  */
 export class Oracle {
   private state: OracleState;
@@ -28,38 +28,46 @@ export class Oracle {
     private oracleClient: OracleClient,
   ) {
     this.state = new OracleState();
-    // Check if we're in development mode
     this.isDevelopmentMode =
       process.env.DEV_MODE === 'true' || process.env.DRY_RUN === 'true';
 
     if (this.isDevelopmentMode) {
-      this.logger.info(
-        '🧪 Oracle running in DEVELOPMENT MODE - no real transactions will be executed',
-      );
+      this.logger.info('Development mode - no real transactions');
     }
   }
 
   // ===== STATE MANAGEMENT =====
 
+  /**
+   * Resets Oracle state for a new match while preserving unresolved bets
+   */
   async resetForNewMatch(): Promise<void> {
     this.state.resetForNewMatch();
     this.state.setCurrentPhase('open');
 
-    // ✅ Wait for slot to be set
     const openSlot = await getCurrentSlot(this.connection);
     if (openSlot) {
       this.state.setBlockSlot(0, openSlot);
     }
   }
 
+  /**
+   * Checks if current match is invalid (only one team has bets)
+   */
   get isInvalidMatch(): boolean {
     return this.state.invalid;
   }
 
+  /**
+   * Gets count of bets in current match
+   */
   getCurrentBetCount(): number {
     return this.state.bets?.length || 0;
   }
 
+  /**
+   * Gets summary of unresolved bets from previous matches
+   */
   get unresolvedBetsSummary() {
     return {
       count: this.state.unresolvedBetsCount,
@@ -74,15 +82,13 @@ export class Oracle {
 
   // ===== GATE OPERATIONS =====
 
+  /**
+   * Opens betting gate on Solana to allow new bets
+   */
   async openGate(): Promise<void> {
     if (this.isDevelopmentMode) {
-      await this.logger.info('🧪 [MOCK] Would open betting gate on Solana');
       return;
     }
-
-    await this.logger.info(
-      `🚀 [GATE_OPEN] Starting gate open operation - current phase: ${this.state.currentPhase}`,
-    );
 
     try {
       const txHash = await setGateState(
@@ -94,25 +100,20 @@ export class Oracle {
         this.config.priorityFeeLamports,
       );
       this.state.setTransactionHash('gateOpen', txHash);
-      await this.logger.info(`🚪 Gate opened: ${txHash}`);
-      await this.logger.info(
-        `✅ [GATE_OPEN] Gate open operation completed successfully`,
-      );
+      await this.logger.info(`Gate opened: ${txHash}`);
     } catch (error) {
       await this.handleCriticalError('gate_open', error);
-      await this.logger.error(`❌ [GATE_OPEN] Failed to open gate: ${error}`);
+      await this.logger.error(`Failed to open gate: ${error}`);
     }
   }
 
+  /**
+   * Closes betting gate on Solana to stop accepting bets
+   */
   async closeGate(): Promise<void> {
     if (this.isDevelopmentMode) {
-      await this.logger.info('🧪 [MOCK] Would close betting gate on Solana');
       return;
     }
-
-    await this.logger.info(
-      `🚀 [GATE_CLOSE] Starting gate close operation - current phase: ${this.state.currentPhase}`,
-    );
 
     try {
       const txHash = await setGateState(
@@ -124,24 +125,23 @@ export class Oracle {
         this.config.priorityFeeLamports,
       );
       this.state.setTransactionHash('gateClose', txHash);
-      await this.logger.info(`🚪 Gate closed: ${txHash}`);
-      await this.logger.info(
-        `✅ [GATE_CLOSE] Gate close operation completed successfully`,
-      );
+      await this.logger.info(`Gate closed: ${txHash}`);
     } catch (error) {
       await this.handleCriticalError('gate_close', error);
-      // Don't throw - let the system continue
-      await this.logger.error(`❌ [GATE_CLOSE] Failed to close gate: ${error}`);
+      await this.logger.error(`Failed to close gate: ${error}`);
     }
   }
 
+  /**
+   * Handles gate operation failures with emergency recovery
+   * @param operation - Type of gate operation that failed
+   * @param error - Error that occurred
+   */
   private async handleGateFailure(
     operation: 'open' | 'close',
-    error: any,
+    error: unknown,
   ): Promise<void> {
-    await this.logger.error(
-      `🚨 Critical: Failed to ${operation} gate: ${error}`,
-    );
+    await this.logger.error(`Critical: Failed to ${operation} gate: ${error}`);
 
     try {
       // Emergency recovery with higher priority fee
@@ -155,23 +155,23 @@ export class Oracle {
         emergencyPriorityFee,
       );
 
-      await this.logger.info(
-        `🚑 Emergency gate ${operation} successful: ${txHash}`,
-      );
+      await this.logger.info(`Emergency gate ${operation}: ${txHash}`);
       this.state.setTransactionHash(
         operation === 'open' ? 'gateOpen' : 'gateClose',
         txHash,
       );
     } catch (recoveryError) {
-      await this.logger.error(
-        `❌ Emergency gate recovery failed: ${recoveryError}`,
-      );
+      await this.logger.error(`Emergency recovery failed: ${recoveryError}`);
       throw recoveryError;
     }
   }
 
   // ===== BET PROCESSING =====
 
+  /**
+   * Fetches and processes bets from blockchain between open and close slots
+   * @returns Number of bets processed
+   */
   async processBets(): Promise<number> {
     const openSlot = this.state.blockSlots[0];
     const closeSlot = ((await getCurrentSlot(this.connection)) || 0) + 50;
@@ -184,12 +184,7 @@ export class Oracle {
       return 0;
     }
 
-    await this.logger.info(
-      `🔍 Fetching bets from slot ${openSlot} to ${closeSlot}`,
-    );
-
     try {
-      // Fetch transactions from blockchain
       const raw = await fetchTransactionsWithinBlocks(
         this.connection,
         this.keypair,
@@ -198,37 +193,53 @@ export class Oracle {
         this.programId,
       );
 
-      await this.logger.info(`📝 Found ${raw.length} raw transactions`);
-
       if (raw.length === 0) {
         this.state.setBets([]);
         this.state.setInvalid(false);
         return 0;
       }
 
-      // Compute bets (math in compute.ts)
-      const computed = raw.map((r) => ({
+      // Deduplicate bets by user address, bet ID, and team
+      const uniqueBets = new Map<string, RawBet>();
+      for (const bet of raw) {
+        const key = `${bet.user_address}-${bet.bet_id}-${bet.team}`;
+        if (!uniqueBets.has(key)) {
+          uniqueBets.set(key, bet);
+        } else {
+          await this.logger.warn(`Duplicate bet detected: ${key}`);
+        }
+      }
+
+      const deduplicatedRaw = Array.from(uniqueBets.values());
+      if (deduplicatedRaw.length !== raw.length) {
+        await this.logger.warn(
+          `Deduplicated ${raw.length} → ${deduplicatedRaw.length} bets`,
+        );
+      }
+
+      const computed = deduplicatedRaw.map((r) => ({
         ...r,
         amount_bet: r.initial_amount_bet,
       }));
 
       const [processed, isInvalid] = computeBets(computed);
 
+      // Validation: ensure no bets were lost during computation
+      if (processed.length !== deduplicatedRaw.length) {
+        await this.logger.error(
+          `Bet count mismatch: ${deduplicatedRaw.length} raw → ${processed.length} processed`,
+        );
+        const redCount = processed.filter((b) => b.team === 'red').length;
+        const blueCount = processed.filter((b) => b.team === 'blue').length;
+        await this.logger.error(
+          `Processed: ${redCount} red, ${blueCount} blue`,
+        );
+      }
+
       this.state.setBets(processed);
       this.state.setInvalid(isInvalid);
 
       await this.logger.stateTable(this.state, 'fetch');
-
-      // Check for bet protection (security odds) - partial refunds needed
-      // DISABLED: Commented out to avoid interference with base logic
-      /*
-      if (!isInvalid && this.hasBetProtection()) {
-        await this.logger.warn(
-          '⚖️ Security odds detected - processing partial refunds',
-        )
-        await this.processSecurityRefunds()
-      }
-      */
 
       return processed.length;
     } catch (error) {
@@ -239,27 +250,25 @@ export class Oracle {
 
   // ===== PAYOUT PROCESSING =====
 
+  /**
+   * Processes payouts for winning team bets
+   * @param winner - Team that won the match
+   */
   async processPayouts(winner: 'red' | 'blue'): Promise<void> {
     if (!this.state.bets) {
       throw new Error('No bets to process for payouts');
     }
 
     try {
-      // Compute payouts (math in compute.ts)
-      const {
-        bets: finalized,
-        validation: payoutValidation,
-        // protection: betProtection, // DISABLED: No more protection logic
-      } = computePayoutsWithValidation(
-        this.state.bets,
-        winner,
-        this.state.invalid,
-      );
+      const { bets: finalized, validation: payoutValidation } =
+        computePayoutsWithValidation(
+          this.state.bets,
+          winner,
+          this.state.invalid,
+        );
 
-      // this.state.setBetProtection(betProtection || null) // DISABLED: No more protection logic
       this.state.setPayoutValidation(payoutValidation);
 
-      // Calculate totals
       const totalPayouts = finalized.reduce(
         (sum, bet) => sum + (bet.payout || 0),
         0,
@@ -280,10 +289,9 @@ export class Oracle {
         totalReferralRoyalties,
       });
 
-      // Execute payout transactions
       const txResults = await this.executePayouts(finalized);
 
-      // Update bet results with transaction hashes
+      // Track transaction hashes and mark failed payouts as unresolved
       for (const bet of finalized) {
         if (bet.payout && bet.payout > 0 && txResults[bet.user_address]) {
           bet.valid_hash = txResults[bet.user_address];
@@ -293,7 +301,6 @@ export class Oracle {
             bet.user_address,
           );
         } else if (bet.payout && bet.payout > 0) {
-          // Add to unresolved if payout failed
           this.state.addUnresolvedBet(bet, 'wins', 'Payout transaction failed');
         }
       }
@@ -308,23 +315,24 @@ export class Oracle {
 
   // ===== REFUND PROCESSING =====
 
+  /**
+   * Processes refunds for all bets (invalid match scenario)
+   */
   async processRefunds(): Promise<void> {
     if (!this.state.bets) {
       throw new Error('No bets to refund');
     }
 
     try {
-      // Set all payouts to initial bet amounts (refunds)
       const refundBets = this.state.bets.map((bet) => ({
         ...bet,
         payout: bet.initial_amount_bet,
         house_fee: 0,
       }));
 
-      // Execute refund transactions
       const txResults = await this.executeRefunds(refundBets);
 
-      // Update bet results with transaction hashes
+      // Track transaction hashes and mark failed refunds as unresolved
       for (const bet of refundBets) {
         if (txResults[bet.user_address]) {
           bet.valid_hash = txResults[bet.user_address];
@@ -334,7 +342,6 @@ export class Oracle {
             bet.user_address,
           );
         } else {
-          // Add to unresolved if refund failed
           this.state.addUnresolvedBet(
             bet,
             'locked',
@@ -352,16 +359,15 @@ export class Oracle {
 
   // ===== TRANSACTION EXECUTION =====
 
+  /**
+   * Executes payout transactions on Solana
+   * @param bets - Bets to payout
+   * @returns Map of user address to transaction signature
+   */
   private async executePayouts(
     bets: ComputedBet[],
   ): Promise<Record<string, string>> {
     if (this.isDevelopmentMode) {
-      const totalPayout = bets.reduce((sum, bet) => sum + (bet.payout || 0), 0);
-      await this.logger.info(
-        `🧪 [MOCK] Would execute ${bets.length} payouts totaling ${totalPayout.toFixed(4)} SOL`,
-      );
-
-      // Return mock transaction hashes
       const mockResults: Record<string, string> = {};
       bets.forEach((bet, index) => {
         mockResults[bet.user_address] = `mock_payout_tx_${Date.now()}_${index}`;
@@ -382,19 +388,15 @@ export class Oracle {
     );
   }
 
+  /**
+   * Executes refund transactions on Solana
+   * @param bets - Bets to refund
+   * @returns Map of user address to transaction signature
+   */
   private async executeRefunds(
     bets: ComputedBet[],
   ): Promise<Record<string, string>> {
     if (this.isDevelopmentMode) {
-      const totalRefund = bets.reduce(
-        (sum, bet) => sum + (bet.payout || bet.initial_amount_bet),
-        0,
-      );
-      await this.logger.info(
-        `🧪 [MOCK] Would execute ${bets.length} refunds totaling ${totalRefund.toFixed(4)} SOL`,
-      );
-
-      // Return mock transaction hashes
       const mockResults: Record<string, string> = {};
       bets.forEach((bet, index) => {
         mockResults[bet.user_address] = `mock_refund_tx_${Date.now()}_${index}`;
@@ -413,6 +415,9 @@ export class Oracle {
 
   // ===== UNRESOLVED BET PROCESSING =====
 
+  /**
+   * Processes unresolved bets from previous matches by priority
+   */
   async processUnresolvedBets(): Promise<void> {
     if (!this.state.hasUnresolvedBets()) return;
 
@@ -423,45 +428,40 @@ export class Oracle {
 
     let successCount = 0;
 
-    // Process wins bets (attempt refunds for safety)
     for (const unresolvedBet of winsBets) {
       try {
         await this.processUnresolvedPayout(unresolvedBet.bet);
         successCount++;
       } catch (error) {
-        await this.logger.error(
-          `Failed to process unresolved payout: ${error}`,
-        );
+        await this.logger.error(`Failed unresolved payout: ${error}`);
       }
     }
 
-    // Process locked/open bets (refunds)
     for (const unresolvedBet of [...lockedBets, ...openBets]) {
       try {
         await this.processUnresolvedRefund(unresolvedBet.bet);
         successCount++;
       } catch (error) {
-        await this.logger.error(
-          `Failed to process unresolved refund: ${error}`,
-        );
+        await this.logger.error(`Failed unresolved refund: ${error}`);
       }
     }
 
     const totalUnresolved =
       winsBets.length + lockedBets.length + openBets.length;
-    await this.logger.info(
-      `Processed ${successCount}/${totalUnresolved} unresolved bets`,
-    );
+    if (successCount < totalUnresolved) {
+      await this.logger.warn(
+        `Processed ${successCount}/${totalUnresolved} unresolved bets`,
+      );
+    }
   }
 
+  /**
+   * Processes unresolved payout attempt (refunds as fallback)
+   * @param bet - Bet that failed payout
+   */
   private async processUnresolvedPayout(bet: ComputedBet): Promise<void> {
     try {
       if (this.isDevelopmentMode) {
-        await this.logger.info(
-          `🧪 [MOCK] Would process unresolved payout for ${bet.user_address}: ${bet.initial_amount_bet.toFixed(4)} SOL`,
-        );
-
-        // Mock successful resolution
         this.state.markBetResolved(bet.bet_id || 'unknown', {
           betId: bet.bet_id || 'unknown',
           userAddress: bet.user_address,
@@ -473,7 +473,7 @@ export class Oracle {
         return;
       }
 
-      // Original implementation for production
+      // Refund failed payout attempts
       const refundBet = {
         ...bet,
         payout: bet.initial_amount_bet,
@@ -510,14 +510,13 @@ export class Oracle {
     }
   }
 
+  /**
+   * Processes unresolved refund attempt
+   * @param bet - Bet that failed refund
+   */
   private async processUnresolvedRefund(bet: ComputedBet): Promise<void> {
     try {
       if (this.isDevelopmentMode) {
-        await this.logger.info(
-          `🧪 [MOCK] Would process unresolved refund for ${bet.user_address}: ${bet.initial_amount_bet.toFixed(4)} SOL`,
-        );
-
-        // Mock successful resolution
         this.state.markBetResolved(bet.bet_id || 'unknown', {
           betId: bet.bet_id || 'unknown',
           userAddress: bet.user_address,
@@ -529,7 +528,6 @@ export class Oracle {
         return;
       }
 
-      // Original implementation for production
       const refundBet = {
         ...bet,
         payout: bet.initial_amount_bet,
@@ -568,29 +566,28 @@ export class Oracle {
 
   // ===== BACKEND COMMUNICATION =====
 
+  /**
+   * Sends match results to backend API
+   * @param type - Type of result: 'refund' or 'payout'
+   * @param invalidMatch - Whether the match was invalid
+   */
   async sendResultsToBackend(
     type: 'refund' | 'payout',
     invalidMatch: boolean,
   ): Promise<void> {
     try {
       if (!this.state.bets || this.state.bets.length === 0) {
-        await this.logger.warn(`No bets to send for ${type}`);
         return;
       }
 
       const bets = this.state.bets.map((bet) => ({
         betId: bet.bet_id || 'unknown',
-        payout: bet.payout || 0, // Keep in SOL for backend
+        payout: bet.payout || 0,
         txOut: bet.valid_hash || null,
-        referrerRoyalty: bet.referrer_royalty || 0, // Keep in SOL for backend
+        referrerRoyalty: bet.referrer_royalty || 0,
       }));
 
       await this.oracleClient.sendMatchResults(type, invalidMatch, bets);
-      await this.logger.info(
-        `✅ ${
-          type.charAt(0).toUpperCase() + type.slice(1)
-        } data sent to backend (invalidMatch: ${invalidMatch})`,
-      );
     } catch (error) {
       await this.logger.error(`Failed to send ${type} to backend: ${error}`);
     }
@@ -598,88 +595,40 @@ export class Oracle {
 
   // ===== MAINTENANCE =====
 
+  /**
+   * Performs maintenance tasks (cleanup old data)
+   */
   async performMaintenance(): Promise<void> {
     this.state.cleanupOldData();
   }
 
-  // DISABLED: No more protection logic
-  /*
-  private hasBetProtection(): boolean {
-    // Check if any bets were reduced due to security odds
-    return (
-      this.state.bets?.some(
-        (bet) => bet.initial_amount_bet !== bet.amount_bet,
-      ) || false
-    )
-  }
-
-  private async processSecurityRefunds(): Promise<void> {
-    if (!this.state.bets) return
-
-    try {
-      // Calculate refunds for users who had bets reduced
-      const refundBets = this.state.bets
-        .filter((bet) => bet.initial_amount_bet > bet.amount_bet)
-        .map((bet) => ({
-          ...bet,
-          payout: bet.initial_amount_bet - bet.amount_bet, // Refund the difference
-          house_fee: 0,
-          referrer_royalty: 0,
-        }))
-
-      if (refundBets.length === 0) return
-
-      // Execute partial refund transactions
-      const txResults = await this.executeRefunds(refundBets)
-
-      // Track refund transactions
-      for (const bet of refundBets) {
-        if (txResults[bet.user_address]) {
-          await this.logger.info(
-            `💸 Security refund: ${bet.user_address} → ${bet.payout?.toFixed(
-              6,
-            )} SOL`,
-          )
-        }
-      }
-
-      // Send partial refunds to backend (refund=true, invalidMatch=false)
-      // Create temporary state with only refund bets for backend
-      const originalBets = this.state.bets
-      this.state.setBets(refundBets)
-      await this.sendResultsToBackend('refund', false)
-      this.state.setBets(originalBets) // Restore original bets
-
-      await this.logger.info(
-        '✅ Security odds refunds processed - match continues normally',
-      )
-    } catch (error) {
-      await this.logger.error(`Failed to process security refunds: ${error}`)
-      throw error
-    }
-  }
-  */
-
   // ===== ERROR RECOVERY =====
 
+  /**
+   * Handles critical errors and logs them to state
+   * @param operation - Operation that failed
+   * @param error - Error that occurred
+   * @param context - Optional context data
+   */
   private async handleCriticalError(
     operation: string,
-    error: any,
-    context?: any,
+    error: unknown,
+    context?: unknown,
   ): Promise<void> {
-    await this.logger.error(`🚨 Critical error in ${operation}: ${error}`);
-
+    await this.logger.error(`Critical error in ${operation}: ${error}`);
     this.state.addError(operation, String(error), context);
   }
 
   // ===== HEALTH MONITORING =====
 
+  /**
+   * Performs health check: connection, gate account, backend
+   * @returns true if all checks pass
+   */
   async performHealthCheck(): Promise<boolean> {
     try {
-      // Check connection
       await this.connection.getSlot();
 
-      // Check gate state
       const [gatePDA] = PublicKey.findProgramAddressSync(
         [Buffer.from('deposit_gate')],
         this.programId,
@@ -687,20 +636,19 @@ export class Oracle {
       const gateAccount = await this.connection.getAccountInfo(gatePDA);
 
       if (!gateAccount) {
-        await this.logger.warn('⚠️ Gate account not found');
+        await this.logger.warn('Gate account not found');
         return false;
       }
 
-      // Check backend connection
       const backendTest = await this.oracleClient.testConnection();
       if (!backendTest.success) {
-        await this.logger.warn('⚠️ Backend connection failed');
+        await this.logger.warn('Backend connection failed');
         return false;
       }
 
       return true;
     } catch (error) {
-      await this.logger.error(`❌ Health check failed: ${error}`);
+      await this.logger.error(`Health check failed: ${error}`);
       return false;
     }
   }

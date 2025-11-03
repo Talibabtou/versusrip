@@ -5,7 +5,7 @@ import {
   VersionedTransactionResponse,
 } from '@solana/web3.js';
 
-import { RawBet } from '@/types';
+import { MemoData, RawBet } from '@/types';
 
 const FETCHER_CONFIG = {
   maxConcurrentBatches: 5,
@@ -130,7 +130,12 @@ async function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-function isRetryableError(error: any): boolean {
+/**
+ * Checks if an error is retryable (network/RPC errors)
+ * @param error - Error to check
+ * @returns true if error should be retried
+ */
+function isRetryableError(error: unknown): boolean {
   const errorMsg = (error as any)?.message || String(error);
 
   // Rate limiting errors
@@ -190,7 +195,12 @@ function isRetryableError(error: any): boolean {
   return false;
 }
 
-function is429Error(error: any): boolean {
+/**
+ * Checks if error is a 429 rate limit error
+ * @param error - Error to check
+ * @returns true if error is rate limit
+ */
+function is429Error(error: unknown): boolean {
   const errorMsg = (error as any)?.message || String(error);
   return (
     errorMsg.includes('429') ||
@@ -217,16 +227,13 @@ async function withFetcherRetry<T>(
       performanceTracker.recordError(is429);
 
       if (is429) {
-        console.warn(`🚨 [FETCHER] Rate limit hit! Backing off...`);
         rateLimiter.backoff(3);
       }
 
-      // If it's the last attempt or not a retryable error, throw
       if (attempt === retries - 1 || !isRetryableError(e)) {
         throw e;
       }
 
-      // Calculate delay with exponential backoff
       const baseDelay = is429
         ? FETCHER_CONFIG.baseDelay * 3
         : FETCHER_CONFIG.baseDelay;
@@ -234,11 +241,6 @@ async function withFetcherRetry<T>(
         baseDelay * Math.pow(2, attempt),
         is429 ? 5000 : 2000,
       );
-
-      console.log(
-        `⚠️  [FETCHER] Retryable error (attempt ${attempt + 1}/${retries}): ${errorMsg.slice(0, 100)}...`,
-      );
-      console.log(`⏳ [FETCHER] Waiting ${delay}ms before retry...`);
 
       await sleep(delay);
     }
@@ -256,11 +258,6 @@ async function batchProcessTransactionsParallel(
   );
   const batchSize = performanceTracker.getRecommendedBatchSize();
 
-  console.log(
-    `📦 [FETCHER] Checking ${signatures.length} transactions for bet deposits (batches of ${batchSize})`,
-  );
-
-  // Create batches
   const batches: Array<{ signature: string; slot: number; index: number }[]> =
     [];
   for (let i = 0; i < signatures.length; i += batchSize) {
@@ -271,12 +268,9 @@ async function batchProcessTransactionsParallel(
     batches.push(batch);
   }
 
-  // Process batches with controlled concurrency
   const concurrency = performanceTracker.shouldBackoff()
     ? Math.max(1, Math.floor(FETCHER_CONFIG.maxConcurrentBatches / 2))
     : FETCHER_CONFIG.maxConcurrentBatches;
-
-  console.log(`🔄 [FETCHER] Using concurrency: ${concurrency}`);
 
   for (let i = 0; i < batches.length; i += concurrency) {
     const batchGroup = batches.slice(i, i + concurrency);
@@ -304,17 +298,9 @@ async function batchProcessTransactionsParallel(
             results[batch[idx].index] = result.value;
           } else {
             results[batch[idx].index] = null;
-            const error = result.reason;
-            console.error(
-              `❌ [FETCHER] Transaction failed: ${(error as any)?.message || String(error)}`,
-            );
           }
         });
       } catch (error) {
-        console.error(
-          `❌ [FETCHER] Batch processing failed: ${(error as any)?.message || String(error)}`,
-        );
-        // Fill with nulls for failed batch
         batch.forEach((sig) => {
           results[sig.index] = null;
         });
@@ -331,11 +317,6 @@ async function batchProcessTransactionsParallel(
       await sleep(delay);
     }
   }
-
-  const successCount = results.filter((r) => r !== null).length;
-  console.log(
-    `✅ [FETCHER] Retrieved ${successCount}/${signatures.length} transactions for analysis`,
-  );
 
   return results;
 }
@@ -354,10 +335,6 @@ export async function fetchTransactionsWithinBlocks(
 
   let batchCount = 0;
   const maxBatches = 20;
-
-  console.log(
-    `🔍 [FETCHER] Fetching signatures from slot ${startSlot} to ${endSlot}`,
-  );
 
   while (batchCount < maxBatches) {
     batchCount++;
@@ -383,29 +360,20 @@ export async function fetchTransactionsWithinBlocks(
 
       before = fetched[fetched.length - 1].signature;
 
-      // ✅ Add buffer to ensure we don't miss boundary signatures
+      // Add buffer to ensure we don't miss boundary signatures
       if (fetched[fetched.length - 1].slot < startSlot - 10) {
         break;
       }
 
-      // Adaptive delay based on performance
       const delay = performanceTracker.shouldBackoff() ? 150 : 25;
       await sleep(delay);
     } catch (error) {
-      console.error(
-        `❌ [FETCHER] Failed to fetch signatures batch ${batchCount}: ${(error as any)?.message || String(error)}`,
-      );
-      // Continue with what we have so far
       break;
     }
   }
 
   const relevantSignatures = signatures.filter(
     (s) => s.slot >= startSlot && s.slot <= endSlot,
-  );
-
-  console.log(
-    `📝 [FETCHER] Found ${relevantSignatures.length} signatures in target slot range`,
   );
 
   if (relevantSignatures.length === 0) {
@@ -460,15 +428,23 @@ export async function fetchTransactionsWithinBlocks(
       const memoMatch = memoLog.match(/Memo \(len \d+\): "(.*)"/);
       if (!memoMatch || !memoMatch[1]) continue;
 
-      let memoData: any = null;
+      let memoData: MemoData | null = null;
       try {
         const unescaped = memoMatch[1].replace(/\\"/g, '"');
-        memoData = JSON.parse(unescaped);
+        const parsed = JSON.parse(unescaped);
+        if (
+          parsed &&
+          typeof parsed === 'object' &&
+          (parsed.color === 'red' || parsed.color === 'blue') &&
+          typeof parsed.b_id === 'string'
+        ) {
+          memoData = parsed as MemoData;
+        }
       } catch {
         continue;
       }
 
-      if (!memoData?.color || !memoData?.b_id) continue;
+      if (!memoData) continue;
 
       bets.push({
         bet_id: memoData.b_id,
@@ -480,14 +456,9 @@ export async function fetchTransactionsWithinBlocks(
         referrer_address: memoData.referrerWallet ?? null,
       });
     } catch (error) {
-      console.error(
-        `❌ [FETCHER] Error processing transaction: ${(error as any)?.message || String(error)}`,
-      );
       continue;
     }
   }
-
-  console.log(`🎯 [FETCHER] Found ${bets.length} valid bets`);
 
   return bets;
 }

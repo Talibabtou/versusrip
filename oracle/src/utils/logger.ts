@@ -1,16 +1,45 @@
+import {
+  ComputedBet,
+  MatchResultBet,
+  OracleConfig,
+  PayoutInstruction,
+  PayoutValidation,
+} from '@/types';
+
+/**
+ * Creates a console logger with structured logging methods
+ * @returns Logger instance with all logging methods
+ */
 export function createConsoleLogger() {
   return {
+    /**
+     * Logs an info message
+     * @param msg - Message to log
+     */
     info: async (msg: string) => {
       console.log(`ℹ️  ${msg}`);
     },
+    /**
+     * Logs a warning message
+     * @param msg - Message to log
+     */
     warn: async (msg: string) => {
       console.warn(`⚠️  ${msg}`);
     },
+    /**
+     * Logs an error message
+     * @param msg - Message to log
+     */
     error: async (msg: string) => {
       console.error(`❌ ${msg}`);
     },
 
-    betResults: async (bets: any[], title: string) => {
+    /**
+     * Logs detailed bet results
+     * @param bets - Array of bets to display
+     * @param title - Title for the bet results section
+     */
+    betResults: async (bets: ComputedBet[], title: string) => {
       console.log(` [${title}]`);
       bets.forEach((bet, index) => {
         console.log(`   ${index + 1}. User: ${bet.user_address}`);
@@ -32,7 +61,11 @@ export function createConsoleLogger() {
       });
     },
 
-    payoutValidation: async (validation: any) => {
+    /**
+     * Logs payout validation results
+     * @param validation - Payout validation data
+     */
+    payoutValidation: async (validation: PayoutValidation) => {
       console.log('📊 [COMPUTE] Final payout calculations with validation:');
       console.log(`   Match validation: ${validation.match.isValid}`);
       console.log(
@@ -47,14 +80,30 @@ export function createConsoleLogger() {
       console.log(`   Expected winners: ${validation.match.expectedPayouts}`);
     },
 
-    payoutInstructions: async (instructions: any[], type: string) => {
+    /**
+     * Logs payout instructions
+     * @param instructions - Array of payout instructions
+     * @param type - Type of payout: 'refund' or 'payout'
+     */
+    payoutInstructions: async (
+      instructions: PayoutInstruction[],
+      type: string,
+    ) => {
       console.log(`💰 [PAYOUTS] ${type} payout instructions:`);
       instructions.forEach((ins, index) => {
         console.log(`   ${index + 1}. ${ins.walletAddress}: ${ins.numSOL} SOL`);
       });
     },
 
-    validationInsights: async (validation: any, betCount: number) => {
+    /**
+     * Logs validation insights
+     * @param validation - Payout validation data
+     * @param betCount - Total number of bets
+     */
+    validationInsights: async (
+      validation: PayoutValidation,
+      betCount: number,
+    ) => {
       console.log('🔍 [STORAGE] Storing validation insights:');
       console.log(`   Match validity: ${validation.match.isValid}`);
       console.log(
@@ -64,7 +113,11 @@ export function createConsoleLogger() {
       console.log(`   Total pool size: ${validation.match.totalPool} SOL`);
     },
 
-    config: async (config: any) => {
+    /**
+     * Logs oracle configuration
+     * @param config - Oracle configuration object
+     */
+    config: async (config: OracleConfig) => {
       console.log('🔧 Oracle Configuration:');
       console.log(`   RPC URL: ${config.rpcUrl}`);
       console.log(`   Program ID: ${config.depositGateProgramId}`);
@@ -73,18 +126,40 @@ export function createConsoleLogger() {
       console.log('');
     },
 
-    errorWithContext: async (context: string, error: any) => {
+    /**
+     * Logs error with context
+     * @param context - Context where error occurred
+     * @param error - Error object or message
+     */
+    errorWithContext: async (context: string, error: unknown) => {
       const msg = error instanceof Error ? error.message : String(error);
       console.error(`❌ [${context}] ${msg}`);
     },
 
+    /**
+     * Logs current state table with match information
+     * @param state - Oracle state object
+     * @param stage - Current processing stage
+     */
     stateTable: async (
-      state: any,
+      state: {
+        currentMatch?: { redFighter?: string; blueFighter?: string };
+        currentPhase?: string | null;
+        bets?: ComputedBet[] | null;
+        bettingRatio?: number;
+        invalid?: boolean;
+        matchResult?: {
+          winnerName?: string;
+          totalPayouts?: number;
+          totalHouseFees?: number;
+        } | null;
+        unresolvedBetsCount?: number;
+        totalUnresolvedVolume?: number;
+      },
       stage: 'begin' | 'fetch' | 'compute' | 'match_end' | 'backend',
     ) => {
       console.log(`\n📊 [${stage.toUpperCase()}] State:`);
 
-      // Match info
       if (state.currentMatch?.redFighter || state.currentMatch?.blueFighter) {
         console.log(
           `   Match: ${state.currentMatch.redFighter || 'TBD'} vs ${
@@ -93,19 +168,17 @@ export function createConsoleLogger() {
         );
       }
 
-      // Phase
       console.log(`   Phase: ${state.currentPhase || 'none'}`);
 
-      // Betting stats
       if (state.bets && state.bets.length > 0) {
-        const redBets = state.bets.filter((b: any) => b.team === 'red');
-        const blueBets = state.bets.filter((b: any) => b.team === 'blue');
+        const redBets = state.bets.filter((b) => b.team === 'red');
+        const blueBets = state.bets.filter((b) => b.team === 'blue');
         const redVolume = redBets.reduce(
-          (sum: number, b: any) => sum + b.initial_amount_bet,
+          (sum, b) => sum + b.initial_amount_bet,
           0,
         );
         const blueVolume = blueBets.reduce(
-          (sum: number, b: any) => sum + b.initial_amount_bet,
+          (sum, b) => sum + b.initial_amount_bet,
           0,
         );
 
@@ -125,7 +198,6 @@ export function createConsoleLogger() {
         if (state.invalid !== undefined) {
           console.log(`   Invalid: ${state.invalid ? 'YES' : 'NO'}`);
         }
-
       } else {
         console.log(`   Bets: 0`);
       }
@@ -148,7 +220,7 @@ export function createConsoleLogger() {
       }
 
       // Unresolved bets
-      if (state.unresolvedBetsCount > 0) {
+      if (state.unresolvedBetsCount && state.unresolvedBetsCount > 0) {
         console.log(
           `   ⚠️  Unresolved: ${state.unresolvedBetsCount} bets (${
             state.totalUnresolvedVolume?.toFixed(4) || '0'

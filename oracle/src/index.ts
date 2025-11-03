@@ -5,11 +5,11 @@ import { Oracle } from '@/oracle/oracle';
 import { priorityFeeManager } from '@/solana/priorityFeeManager';
 import { loadKeypairFromEnv } from '@/solana/wallet';
 import { loadConfig } from '@/utils/config';
-import { createConsoleLogger } from '@/utils/logger';
+import { createConsoleLogger, Logger } from '@/utils/logger';
 import { TwitchListener } from '@/utils/twitch';
 
 /**
- * Match Context - Enhanced state management
+ * Match Context - Manages match lifecycle state and sequential operation queue
  */
 class MatchContext {
   public syncTime = false;
@@ -17,11 +17,19 @@ class MatchContext {
   public sequenceQueue: Array<() => Promise<void>> = [];
   private isProcessingQueue = false;
 
+  /**
+   * Creates match context
+   * @param oracle - Oracle instance
+   * @param logger - Logger instance
+   */
   constructor(
     public oracle: Oracle,
-    public logger: any,
+    public logger: Logger,
   ) {}
 
+  /**
+   * Resets context state for new match
+   */
   reset() {
     this.syncTime = false;
     this.currentPhase = null;
@@ -29,44 +37,41 @@ class MatchContext {
     this.isProcessingQueue = false;
   }
 
-  // Add operation to queue for sequential processing
+  /**
+   * Queues an operation for sequential processing
+   * @param operation - Async operation to queue
+   * @param operationName - Name for error logging
+   */
   async queueOperation(
     operation: () => Promise<void>,
     operationName: string,
   ): Promise<void> {
-    await this.logger.info(
-      `📋 [QUEUE] Adding ${operationName} to processing queue`,
-    );
-
     return new Promise((resolve, reject) => {
       this.sequenceQueue.push(async () => {
         try {
-          await this.logger.info(`🔄 [QUEUE] Processing ${operationName}`);
           await operation();
-          await this.logger.info(`✅ [QUEUE] Completed ${operationName}`);
           resolve();
         } catch (error) {
           await this.logger.error(
-            `❌ [QUEUE] Failed ${operationName}: ${error}`,
+            `Queue operation '${operationName}' failed: ${error}`,
           );
           reject(error);
         }
       });
 
-      this.processQueue(); // Trigger queue processing
+      this.processQueue();
     });
   }
 
+  /**
+   * Processes queued operations sequentially
+   */
   public async processQueue(): Promise<void> {
-    // Make public
     if (this.isProcessingQueue || this.sequenceQueue.length === 0) {
       return;
     }
 
     this.isProcessingQueue = true;
-    await this.logger.info(
-      `📊 [QUEUE] Starting queue processing (${this.sequenceQueue.length} items)`,
-    );
 
     while (this.sequenceQueue.length > 0) {
       const operation = this.sequenceQueue.shift();
@@ -74,191 +79,163 @@ class MatchContext {
         try {
           await operation();
         } catch (error) {
-          await this.logger.error(
-            `❌ [QUEUE] Queue operation failed: ${error}`,
-          );
-          // Continue with next operation
+          await this.logger.error(`Queue operation failed: ${error}`);
         }
       }
     }
 
     this.isProcessingQueue = false;
-    await this.logger.info(`📊 [QUEUE] Queue processing completed`);
   }
 }
 
 /**
- * MAIN PHASE HANDLER - Enhanced with proper sequencing
+ * Main phase handler - processes Twitch messages and triggers match lifecycle phases
  */
 async function handlePhase(text: string, context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
-  // 🔍 Enhanced text logging
-  await logger.info(
-    `📝 [RAW] Received Twitch message: "${text.replace(/\r?\n/g, ' ').slice(0, 100)}${text.length > 100 ? '...' : ''}"`,
-  );
-  await logger.info(
-    `📍 [STATE] syncTime: ${context.syncTime}, currentPhase: ${context.currentPhase}`,
-  );
-
   try {
-    // 🟢 BETS OPEN PHASE
     if (text.includes('Bets are OPEN')) {
-      // Ensure we complete any pending operations first
+      // Protection: If previous match never completed, refund bets before starting new match
+      if (context.syncTime && context.currentPhase === 'Bets are locked') {
+        const betCount = oracle.getCurrentBetCount();
+        if (betCount > 0) {
+          await logger.warn(
+            `Previous match incomplete (${betCount} bets) - refunding before new match`,
+          );
+
+          try {
+            await oracle.processRefunds();
+            await oracle.sendResultsToBackend('refund', true);
+          } catch (refundError) {
+            await logger.error(
+              `Failed to refund incomplete match: ${refundError}`,
+            );
+            // Mark bets as unresolved for retry
+            const currentBets = oracle['state'].bets || [];
+            for (const bet of currentBets) {
+              oracle['state'].addUnresolvedBet(
+                bet,
+                'locked',
+                'Match never completed - refund failed',
+              );
+            }
+          }
+        }
+      }
+
       while (context.sequenceQueue.length > 0) {
-        await logger.info(
-          `⏳ [PENDING] Waiting for ${context.sequenceQueue.length} pending operations...`,
-        );
         await context.processQueue();
       }
 
       context.syncTime = true;
-      await logger.info('🟢 === BETS OPEN PHASE ===');
-      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
-
+      await logger.info('🟢 BETS OPEN');
       await handleBetsOpen(context);
       context.currentPhase = 'Bets are OPEN!';
+    } else if (text.includes('Bets are locked') && context.syncTime) {
+      if (context.currentPhase === 'Bets are locked') {
+        return; // Duplicate message
+      }
 
-      await logger.info('✅ Bets open phase completed');
-    }
-
-    // 🔒 BETS LOCKED PHASE
-    else if (text.includes('Bets are locked') && context.syncTime) {
-      await logger.info('🔒 === BETS LOCKED PHASE ===');
-      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
-
+      await logger.info('🔒 BETS LOCKED');
       await handleBetsLocked(context);
       context.currentPhase = 'Bets are locked';
+    } else if (text.includes('wins!') && context.syncTime) {
+      if (context.currentPhase === 'wins!') {
+        return; // Duplicate message
+      }
 
-      await logger.info('✅ Bets locked phase completed');
-    }
-
-    // 🏁 MATCH END PHASE
-    else if (text.includes('wins!') && context.syncTime) {
-      await logger.info('🏁 === MATCH END PHASE ===');
-      await logger.info(`⏰ [TIMING] System time: ${new Date().toISOString()}`);
-
+      await logger.info('🏁 MATCH END');
       await handleMatchEnd(text, context);
       context.currentPhase = 'wins!';
 
-      await logger.info('✅ Match end phase completed');
-
-      // Reset for next match only after all queued operations complete
-      await logger.info(
-        '🔄 [RESET] Waiting for all operations to complete before reset...',
-      );
       while (context.sequenceQueue.length > 0) {
-        await logger.info(
-          `⏳ [RESET] Waiting for ${context.sequenceQueue.length} operations to complete...`,
-        );
         await context.processQueue();
       }
 
-      await logger.info('🔄 [RESET] Resetting context for next match');
       context.reset();
     }
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    await logger.error(`❌ Phase handling failed: ${msg}`);
-    await logger.error(
-      `📊 [ERROR] Error stack: ${error instanceof Error ? error.stack : 'N/A'}`,
-    );
-
-    // Critical error - reset context to prevent stuck state
-    await logger.warn('🚨 [RECOVERY] Resetting context due to critical error');
+    await logger.error(`Phase handling failed: ${error}`);
     context.reset();
     throw error;
   }
 }
 
 /**
- * BETS OPEN HANDLER - Enhanced with proper sequencing
+ * Handles bets open phase: processes unresolved bets, resets state, opens gate
  */
 async function handleBetsOpen(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
-  await logger.info(`🚀 [BETS_OPEN] Starting bets open handler`);
-  await logger.info(
-    `🔍 [BETS_OPEN] Oracle state before reset: phase=${oracle['state'].currentPhase}`,
-  );
-
   try {
-    // Handle unresolved bets from previous match
+    const currentBetCount = oracle.getCurrentBetCount();
     const unresolvedSummary = oracle.unresolvedBetsSummary;
-    if (unresolvedSummary.count > 0) {
+
+    // Protection: Refund bets from incomplete match
+    if (currentBetCount > 0) {
       await logger.warn(
-        `🔄 Processing ${unresolvedSummary.count} unresolved bets from previous match (${unresolvedSummary.volume.toFixed(3)} SOL)`,
+        `Refunding ${currentBetCount} bets from incomplete match`,
       );
-      await oracle.processUnresolvedBets();
-      await logger.info('✅ Unresolved bets processed successfully');
+
+      const currentBets = oracle['state'].bets || [];
+      for (const bet of currentBets) {
+        oracle['state'].addUnresolvedBet(
+          bet,
+          'locked',
+          'Match never completed - no winner received',
+        );
+      }
+
+      await oracle.processRefunds();
     }
 
-    // ✅ Reset for new match and wait for completion
-    await logger.info('🔄 [RESET] Calling oracle.resetForNewMatch()');
-    await oracle.resetForNewMatch();
-    await logger.info('✅ [RESET] oracle.resetForNewMatch() completed');
+    // Process unresolved bets from previous matches
+    if (unresolvedSummary.count > 0) {
+      await logger.info(
+        `Processing ${unresolvedSummary.count} unresolved bets (${unresolvedSummary.volume.toFixed(3)} SOL)`,
+      );
+      await oracle.processUnresolvedBets();
+    }
 
-    // Open gate for new bets - ensure this completes before moving on
-    await logger.info('🚪 [GATE] About to open gate');
+    await oracle.resetForNewMatch();
     await oracle.openGate();
-    await logger.info('🚪 Gate opened - ready for new bets');
   } catch (error) {
-    await logger.error(`❌ [BETS_OPEN] Failed in bets open phase: ${error}`);
-    await logger.error(
-      `📊 [BETS_OPEN] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
-    );
+    await logger.error(`Bets open phase failed: ${error}`);
     throw error;
   }
 }
 
 /**
- * BETS LOCKED HANDLER - Enhanced with proper sequencing
+ * Handles bets locked phase: closes gate, fetches bets from blockchain, validates match
  */
 async function handleBetsLocked(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
-  await logger.info('🚀 [BETS_LOCKED] Starting bets locked handler');
-
   try {
-    // Close gate - ensure this completes before processing bets
-    await logger.info('🚪 [GATE] About to close gate');
     await oracle.closeGate();
-    await logger.info('🚪 Gate closed - no more bets accepted');
+    await new Promise((resolve) => setTimeout(resolve, 5000)); // Allow gate closure to propagate
 
-    // Wait a bit for gate closure to propagate
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-
-    // Process bets from blockchain
-    await logger.info('🔍 [FETCH] About to process bets from blockchain');
     const betsProcessed = await oracle.processBets();
 
     if (betsProcessed === 0) {
-      await logger.info('📭 No bets found in time window');
       return;
     }
 
-    await logger.info(`📊 Processed ${betsProcessed} bets`);
+    await logger.info(`Processed ${betsProcessed} bets`);
 
-    // Check if match is invalid
     if (oracle.isInvalidMatch) {
-      await logger.warn('❌ Invalid match detected - proceeding with refunds');
+      await logger.warn('Invalid match - refunding bets');
       await handleInvalidMatch(context);
-    } else {
-      await logger.info('✅ Valid match - waiting for winner');
     }
   } catch (error) {
-    await logger.error(
-      `❌ [BETS_LOCKED] Failed in bets locked phase: ${error}`,
-    );
-    await logger.error(
-      `📊 [BETS_LOCKED] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
-    );
+    await logger.error(`Bets locked phase failed: ${error}`);
     throw error;
   }
 }
 
 /**
- * MATCH END HANDLER - Enhanced with proper sequencing
+ * Handles match end phase: determines winner, processes payouts, sends results to backend
  */
 async function handleMatchEnd(
   text: string,
@@ -266,120 +243,60 @@ async function handleMatchEnd(
 ): Promise<void> {
   const { oracle, logger } = context;
 
-  await logger.info('🚀 [MATCH_END] Starting match end handler');
-  await logger.info(`🔍 [MATCH_END] Winner text: "${text}"`);
-
   try {
-    // Check if match was already marked as invalid
     if (oracle.isInvalidMatch) {
-      await logger.warn(
-        '❌ Match was already marked as invalid - skipping payout processing',
-      );
-      return;
+      return; // Already handled in locked phase
     }
 
-    // Determine winner
     const winner = determineWinner(text);
     if (!winner) {
-      await logger.warn('❌ No winner determined - treating as invalid match');
+      await logger.warn('No winner determined - treating as invalid match');
       await handleInvalidMatch(context);
       return;
     }
 
-    await logger.info(`🏆 Winner determined: ${winner.toUpperCase()} team`);
-
-    // Check if we have bets to process
     const betCount = oracle.getCurrentBetCount();
     if (betCount === 0) {
-      await logger.info('📭 No bets to process for payouts');
       return;
     }
 
-    // Sequence payout operations properly
     await logger.info(
-      '💰 [SEQUENCE] Starting payout sequence - waiting for completion',
+      `Winner: ${winner.toUpperCase()} team (${betCount} bets)`,
     );
 
-    // Process payouts for valid match - ensure this completes fully
-    await logger.info('💰 About to process payouts');
     await oracle.processPayouts(winner);
-    await logger.info(`💰 Processed payouts for ${betCount} bets`);
-
-    // Wait for payout transactions to complete
-    await logger.info(
-      '⏳ [WAIT] Waiting for payout transactions to finalize...',
-    );
-    await new Promise((resolve) => setTimeout(resolve, 3000)); // Allow time for blockchain finalization
-
-    // Send results to backend - ensure this completes
-    await logger.info('📡 About to send results to backend');
+    await new Promise((resolve) => setTimeout(resolve, 3000)); // Allow transactions to finalize
     await oracle.sendResultsToBackend('payout', false);
-    await logger.info('📡 Payout data sent to backend');
-
-    await logger.info(
-      '✅ [MATCH_END] Match end handler completed successfully',
-    );
   } catch (error) {
-    await logger.error(`❌ [MATCH_END] Failed in match end phase: ${error}`);
-    await logger.error(
-      `📊 [MATCH_END] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
-    );
+    await logger.error(`Match end phase failed: ${error}`);
     throw error;
   }
 }
 
 /**
- * INVALID MATCH HANDLER - Enhanced with proper sequencing
+ * Handles invalid match: refunds all bets and sends results to backend
  */
 async function handleInvalidMatch(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
-  await logger.info('🚀 [INVALID_MATCH] Starting invalid match handler');
-
   try {
-    await logger.info('🚫 === INVALID MATCH - REFUND MODE ===');
-
     const betCount = oracle.getCurrentBetCount();
     if (betCount === 0) {
-      await logger.info('📭 No bets to refund');
       return;
     }
 
-    // Sequence refund operations properly
-    await logger.info(
-      '💸 [SEQUENCE] Starting refund sequence - waiting for completion',
-    );
-
-    // Process refunds - ensure this completes fully
-    await logger.info('💰 About to process refunds');
+    await logger.info(`Refunding ${betCount} bets (invalid match)`);
     await oracle.processRefunds();
-    await logger.info(`💸 Processed refunds for ${betCount} bets`);
-
-    // Wait for refund transactions to complete
-    await logger.info(
-      '⏳ [WAIT] Waiting for refund transactions to finalize...',
-    );
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    // Send refund data to backend - ensure this completes
-    await logger.info('📡 About to send refund data to backend');
+    await new Promise((resolve) => setTimeout(resolve, 2000)); // Allow transactions to finalize
     await oracle.sendResultsToBackend('refund', true);
-    await logger.info('📡 Refund data sent to backend');
-
-    await logger.info('✅ [INVALID_MATCH] Invalid match handled successfully');
   } catch (error) {
-    await logger.error(
-      `❌ [INVALID_MATCH] Failed in invalid match handling: ${error}`,
-    );
-    await logger.error(
-      `📊 [INVALID_MATCH] Error details: ${error instanceof Error ? error.stack : 'N/A'}`,
-    );
+    await logger.error(`Invalid match handling failed: ${error}`);
     throw error;
   }
 }
 
 /**
- * WINNER DETERMINATION - Extract winner from match end text
+ * Extracts winner team from match end message
  */
 function determineWinner(text: string): 'red' | 'blue' | null {
   if (text.includes('Team Red')) return 'red';
@@ -388,7 +305,7 @@ function determineWinner(text: string): 'red' | 'blue' | null {
 }
 
 /**
- * MAIN FUNCTION - Simplified initialization
+ * Main initialization: sets up Oracle, connects to Twitch, starts listening for match phases
  */
 async function main() {
   const config = loadConfig();
@@ -398,7 +315,6 @@ async function main() {
   const keypair = loadKeypairFromEnv();
   const programId = new PublicKey(config.depositGateProgramId);
 
-  // Initialize priority fee manager
   priorityFeeManager.initialize(connection, config.depositGateProgramId);
 
   const oracleClient = new OracleClient({
@@ -408,7 +324,6 @@ async function main() {
 
   await logger.config(config);
 
-  // Initialize Oracle
   const oracle = new Oracle(
     connection,
     keypair,
@@ -418,10 +333,8 @@ async function main() {
     oracleClient,
   );
 
-  // Create match context
   const matchContext = new MatchContext(oracle, logger);
 
-  // Connect to Twitch and listen for phase changes
   const twitch = new TwitchListener(
     config.twitch.wsUrl,
     config.twitch.channel,
@@ -431,11 +344,9 @@ async function main() {
   );
 
   await twitch.start();
-  await logger.info('🚀 Oracle started and listening for Twitch messages');
+  await logger.info('Oracle started');
 
-  // Graceful shutdown
   const shutdown = async () => {
-    console.log('\n🛑 Shutting down Oracle...');
     twitch.stop();
     process.exit(0);
   };
@@ -444,8 +355,7 @@ async function main() {
   process.on('SIGTERM', shutdown);
 }
 
-// Start the Oracle
 main().catch((e) => {
-  console.error('💥 Oracle crashed:', e);
+  console.error('Oracle crashed:', e);
   process.exit(1);
 });

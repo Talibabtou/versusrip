@@ -1,10 +1,10 @@
 import {
   BetResolution,
   ComputedBet,
+  ErrorContext,
   MatchResult,
   MatchStats,
   MatchTiming,
-  // BetProtectionResult, // DISABLED: No more protection logic
   PayoutValidation,
   UnresolvedBet,
 } from '@/types';
@@ -33,7 +33,6 @@ export class OracleState {
 
   private _matchResult: MatchResult | null = null;
 
-  // private _betProtection: BetProtectionResult | null = null // DISABLED: No more protection logic
   private _payoutValidation: PayoutValidation | null = null;
 
   private _transactionHashes: {
@@ -43,12 +42,7 @@ export class OracleState {
     refunds?: Record<string, string>;
   } = {};
 
-  private _errors: Array<{
-    timestamp: Date;
-    phase: string;
-    error: string;
-    context?: any;
-  }> = [];
+  private _errors: ErrorContext[] = [];
 
   private _unresolvedBets: UnresolvedBet[] = [];
   private _betResolutions: BetResolution[] = [];
@@ -79,9 +73,6 @@ export class OracleState {
   get matchResult() {
     return this._matchResult;
   }
-  // get betProtection() { // DISABLED: No more protection logic
-  //   return this._betProtection
-  // }
   get payoutValidation() {
     return this._payoutValidation;
   }
@@ -150,10 +141,6 @@ export class OracleState {
     this._currentMatch = { ...this._currentMatch, ...match };
   }
 
-  // setBetProtection(protection: BetProtectionResult | null) { // DISABLED: No more protection logic
-  //   this._betProtection = protection
-  // }
-
   setPayoutValidation(validation: PayoutValidation | null) {
     this._payoutValidation = validation;
   }
@@ -184,7 +171,7 @@ export class OracleState {
     this._lastProcessedSlot = slot;
   }
 
-  addError(phase: string, error: string, context?: any) {
+  addError(phase: string, error: string, context?: unknown) {
     this._errors.push({
       timestamp: new Date(),
       phase,
@@ -231,6 +218,10 @@ export class OracleState {
   }
 
   // ===== STATE MANAGEMENT =====
+
+  /**
+   * Resets state for new match while preserving unresolved bets and errors
+   */
   resetForNewMatch() {
     const unresolvedBets = [...this._unresolvedBets];
     const betResolutions = [...this._betResolutions];
@@ -244,7 +235,6 @@ export class OracleState {
     this._matchTiming = null;
     this._matchStats = null;
     this._matchResult = null;
-    // this._betProtection = null // DISABLED: No more protection logic
     this._payoutValidation = null;
     this._transactionHashes = {};
 
@@ -361,7 +351,6 @@ export class OracleState {
       currentMatch: this._currentMatch,
       matchStats: this._matchStats,
       matchResult: this._matchResult,
-      // betProtection: this._betProtection, // DISABLED: No more protection logic
       bettingRatio: this.bettingRatio,
       isBettingBalanced: this.isBettingBalanced,
       matchDuration: this.matchDuration,

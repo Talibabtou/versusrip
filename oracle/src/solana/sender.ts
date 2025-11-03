@@ -27,12 +27,19 @@ async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Retries batch operations with exponential backoff
+ * @param operation - Operation to retry
+ * @param operationName - Name for error messages
+ * @param maxRetries - Maximum retry attempts
+ * @returns Result of successful operation
+ */
 async function withBatchRetry<T>(
   operation: () => Promise<T>,
   operationName: string,
   maxRetries = BATCH_RETRY_CONFIG.maxRetries,
 ): Promise<T> {
-  let lastError: any;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
@@ -52,11 +59,6 @@ async function withBatchRetry<T>(
         BATCH_RETRY_CONFIG.maxDelay,
       );
 
-      console.log(
-        `⚠️ [BATCH] ${operationName} attempt ${
-          attempt + 1
-        } failed, retrying in ${delay}ms: ${error}`,
-      );
       await sleep(delay);
     }
   }
@@ -64,6 +66,14 @@ async function withBatchRetry<T>(
   throw lastError;
 }
 
+/**
+ * Processes multiple transfers in batches with retry logic
+ * @param connection - Solana connection
+ * @param keypair - Keypair to sign transactions
+ * @param instructions - Array of transfer instructions
+ * @param type - Type of transfer: 'refund' or 'payout'
+ * @returns Map of recipient address to transaction signature
+ */
 export async function processTransfers(
   connection: Connection,
   keypair: Keypair,
@@ -74,9 +84,7 @@ export async function processTransfers(
     return {};
   }
 
-  console.log(`🔧 Processing ${instructions.length} ${type} transfers`);
-
-  // Group transfers by recipient
+  // Group transfers by recipient to combine multiple transfers to same address
   const groupedTransfers = new Map<string, number>();
   for (const instruction of instructions) {
     const current = groupedTransfers.get(instruction.walletAddress) || 0;
@@ -91,20 +99,12 @@ export async function processTransfers(
     optimizedTransfers.push({ to: recipient, amount: totalAmount });
   }
 
-  console.log(`📊 Grouped into ${optimizedTransfers.length} unique recipients`);
-
-  // Optimal batch size for cost efficiency
   const BATCH_SIZE = 10;
   const results: Record<string, string> = {};
-  const totalBatches = Math.ceil(optimizedTransfers.length / BATCH_SIZE);
 
   for (let i = 0; i < optimizedTransfers.length; i += BATCH_SIZE) {
     const batch = optimizedTransfers.slice(i, i + BATCH_SIZE);
     const batchNumber = Math.floor(i / BATCH_SIZE) + 1;
-
-    console.log(
-      `📦 Processing batch ${batchNumber}/${totalBatches} (${batch.length} transfers)`,
-    );
 
     try {
       const batchResults = await withBatchRetry(
@@ -115,38 +115,35 @@ export async function processTransfers(
             batch,
             type === 'payout' ? 'high' : 'medium',
             batchNumber,
-            totalBatches,
+            Math.ceil(optimizedTransfers.length / BATCH_SIZE),
           ),
         `Batch ${batchNumber}`,
       );
       Object.assign(results, batchResults);
     } catch (error) {
-      console.log(`❌ Batch ${batchNumber} failed after retries: ${error}`);
       for (const transfer of batch) {
         results[transfer.to] = 'FAILED';
       }
     }
 
-    // Optimal delay between batches
     if (i + BATCH_SIZE < optimizedTransfers.length) {
       await sleep(150);
     }
   }
 
-  const successCount = Object.values(results).filter(
-    (sig) => sig !== 'FAILED',
-  ).length;
-  const failCount = Object.values(results).filter(
-    (sig) => sig === 'FAILED',
-  ).length;
-
-  console.log(
-    `✅ Transfer processing complete: ${successCount} successful, ${failCount} failed`,
-  );
-
   return results;
 }
 
+/**
+ * Processes a single batch of transfers
+ * @param connection - Solana connection
+ * @param keypair - Keypair to sign transaction
+ * @param transfers - Array of transfers in this batch
+ * @param urgency - Priority level for fee calculation
+ * @param batchNumber - Current batch number (for logging)
+ * @param totalBatches - Total number of batches
+ * @returns Map of recipient address to transaction signature
+ */
 async function processTransferBatch(
   connection: Connection,
   keypair: Keypair,
@@ -167,7 +164,6 @@ async function processTransferBatch(
     }),
   );
 
-  // Get optimal settings with simulation
   const priorityFee = getOptimalPriorityFee(connection, 'payout', urgency);
   const computeUnits = await estimateComputeUnits(
     connection,
@@ -175,11 +171,6 @@ async function processTransferBatch(
     transfers.length * 2_000 + 15_000,
   );
 
-  console.log(
-    `🔧 [BATCH ${batchNumber}] ${transfers.length} transfers, ${computeUnits} units, ${priorityFee} microLamports`,
-  );
-
-  // Build transaction
   const instructions = [
     ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priorityFee }),
@@ -195,16 +186,11 @@ async function processTransferBatch(
   const transaction = new VersionedTransaction(message);
   transaction.sign([keypair]);
 
-  // Send and confirm
   const signature = await connection.sendTransaction(transaction, {
     maxRetries: 3,
     preflightCommitment: 'processed',
     skipPreflight: false,
   });
-
-  console.log(`📤 [BATCH ${batchNumber}] Transaction sent: ${signature}`);
-
-  console.log(`✅ [BATCH ${batchNumber}] Transfer confirmed: ${signature}`);
 
   const results: Record<string, string> = {};
   for (const transfer of transfers) {
@@ -214,6 +200,13 @@ async function processTransferBatch(
   return results;
 }
 
+/**
+ * Parses bets into payout instructions including house fees and referrer royalties
+ * @param bets - Array of computed bets with payout amounts
+ * @param houseWallet - House wallet address for fee collection
+ * @param priorityFeeLamports - Optional priority fee override
+ * @returns Array of payout instructions
+ */
 export function parsePayouts(
   bets: ComputedBet[],
   houseWallet: string,
@@ -252,6 +245,11 @@ export function parsePayouts(
   return instructions;
 }
 
+/**
+ * Parses bets into refund instructions (returns initial bet amounts)
+ * @param bets - Array of bets to refund
+ * @returns Array of refund instructions
+ */
 export function parseRefunds(bets: ComputedBet[]): PayoutInstruction[] {
   return bets.map((bet) => ({
     walletAddress: bet.user_address,

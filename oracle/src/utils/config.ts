@@ -2,6 +2,11 @@ import 'dotenv/config';
 
 import { OracleConfig } from '@/types';
 
+/**
+ * Loads and validates Oracle configuration from environment variables
+ * @returns Validated Oracle configuration
+ * @throws Error if required environment variables are missing
+ */
 export function loadConfig(): OracleConfig {
   const rpcUrl =
     process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';

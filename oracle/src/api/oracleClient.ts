@@ -1,4 +1,12 @@
-import { BackendConfig } from '@/types';
+import { BackendConfig, MatchResultBet } from '@/types';
+
+export interface SendEventResponse {
+  success: boolean;
+  error?: string;
+  status?: number;
+  type?: string;
+  data?: unknown;
+}
 
 export class OracleClient {
   private config: BackendConfig;
@@ -10,14 +18,15 @@ export class OracleClient {
   /**
    * Sends an event to the backend
    * @param type - The type of event
+   * @param invalidMatch - Whether the match was invalid
    * @param data - The data to send
    * @returns The result of the event
    */
   async sendEvent(
     type: string,
     invalidMatch: boolean,
-    data: any,
-  ): Promise<any> {
+    data: unknown,
+  ): Promise<SendEventResponse> {
     try {
       const response = await fetch(
         `${this.config.baseUrl}/internal/oracle/events`,
@@ -60,17 +69,13 @@ export class OracleClient {
    * @param type - 'refund' for invalid match/refund, 'payout' for valid match
    * @param invalidMatch - true if the match is invalid
    * @param bets - Array of bets with their results
+   * @returns Response from backend
    */
   async sendMatchResults(
     type: 'refund' | 'payout',
     invalidMatch: boolean,
-    bets: Array<{
-      betId: string;
-      payout: number;
-      txOut: string | null;
-      referrerRoyalty: number;
-    }>,
-  ): Promise<any> {
+    bets: MatchResultBet[],
+  ): Promise<SendEventResponse> {
     const data = {
       type,
       invalidMatch,
@@ -83,8 +88,9 @@ export class OracleClient {
 
   /**
    * Tests the connection to the backend
+   * @returns Connection test result
    */
-  async testConnection(): Promise<any> {
+  async testConnection(): Promise<SendEventResponse> {
     try {
       const response = await fetch(
         `${this.config.baseUrl}/internal/oracle/status`,

@@ -1,8 +1,20 @@
 import WebSocket from 'ws';
 
+/**
+ * Listens to Twitch chat messages and filters for match phase announcements
+ */
 export class TwitchListener {
   private ws: WebSocket | null = null;
   private reconnectAttempts = 0;
+
+  /**
+   * Creates a new Twitch listener
+   * @param url - WebSocket URL for Twitch IRC
+   * @param channel - Twitch channel to join
+   * @param targetUserId - User ID to filter messages from
+   * @param targetRoomId - Room ID to filter messages from
+   * @param onMessage - Callback for filtered messages
+   */
   constructor(
     private url: string,
     private channel: string,
@@ -11,10 +23,16 @@ export class TwitchListener {
     private onMessage: (text: string) => Promise<void> | void,
   ) {}
 
+  /**
+   * Starts the Twitch listener and connects to chat
+   */
   async start(): Promise<void> {
     await this.connect();
   }
 
+  /**
+   * Stops the listener and closes connection
+   */
   stop(): void {
     this.ws?.close();
   }

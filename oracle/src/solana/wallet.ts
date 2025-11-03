@@ -2,6 +2,11 @@ import { Keypair } from '@solana/web3.js';
 import fs from 'fs';
 import path from 'path';
 
+/**
+ * Loads keypair from environment variable (Railway) or file path (local)
+ * @returns Loaded keypair
+ * @throws Error if keypair cannot be loaded
+ */
 export function loadKeypairFromEnv(): Keypair {
   // Try to load from environment variable first (Railway)
   const walletJson = process.env.DEPOSIT_GATE_JSON;

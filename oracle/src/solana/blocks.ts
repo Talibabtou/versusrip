@@ -1,5 +1,10 @@
 import { Connection } from '@solana/web3.js';
 
+/**
+ * Gets current Solana slot with retry logic
+ * @param connection - Solana connection
+ * @returns Current slot number or null if failed
+ */
 export async function getCurrentSlot(
   connection: Connection,
 ): Promise<number | null> {

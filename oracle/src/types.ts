@@ -27,13 +27,6 @@ export interface BaseInstruction {
 // Change from interface to type alias
 export type PayoutInstruction = BaseInstruction;
 
-// DISABLED: No more protection logic
-/*
-export interface RefundInstruction extends BaseInstruction {
-  reason: 'bet_protection'
-}
-*/
-
 // Configuration types
 export interface OracleConfig {
   rpcUrl: string;
@@ -118,16 +111,6 @@ export interface UserStats {
   totalGain: number;
   referralGain: number;
 }
-// DISABLED: No more protection logic
-/*
-export interface BetProtectionResult {
-  bets: ComputedBet[]
-  refunds: RefundInstruction[]
-  wasProtected: boolean
-  originalRatio: number
-  finalRatio: number
-}
-*/
 
 export interface MatchStats {
   totalVolume: number;
@@ -150,11 +133,31 @@ export interface MatchTiming {
 
 export interface MatchResult {
   winner: Team | null;
-  winnerName: string;
-  isInvalid: boolean;
+  winnerName?: string;
+  isInvalid?: boolean;
   totalPayouts: number;
   totalHouseFees: number;
   totalReferralRoyalties: number;
+}
+
+export interface MemoData {
+  color: 'red' | 'blue';
+  b_id: string;
+  referrerWallet?: string;
+}
+
+export interface ErrorContext {
+  timestamp: Date;
+  phase: string;
+  error: string;
+  context?: unknown;
+}
+
+export interface MatchResultBet {
+  betId: string;
+  payout: number;
+  txOut: string | null;
+  referrerRoyalty: number;
 }
 
 export interface UnresolvedBet {
