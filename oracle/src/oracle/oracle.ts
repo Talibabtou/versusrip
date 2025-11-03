@@ -199,6 +199,13 @@ export class Oracle {
         return 0;
       }
 
+      // Log raw bets by team for debugging
+      const rawRed = raw.filter((b) => b.team === 'red');
+      const rawBlue = raw.filter((b) => b.team === 'blue');
+      await this.logger.info(
+        `📝 Found ${raw.length} raw transactions (🔴 ${rawRed.length} red, 🔵 ${rawBlue.length} blue)`,
+      );
+
       // Deduplicate bets by transaction signature (each transaction is unique)
       // This prevents losing legitimate separate bets from same user/team
       const uniqueBets = new Map<string, RawBet>();
@@ -214,9 +221,19 @@ export class Oracle {
       }
 
       const deduplicatedRaw = Array.from(uniqueBets.values());
+      const deduplicatedRed = deduplicatedRaw.filter((b) => b.team === 'red');
+      const deduplicatedBlue = deduplicatedRaw.filter((b) => b.team === 'blue');
+
       if (deduplicatedRaw.length !== raw.length) {
         await this.logger.warn(
-          `Deduplicated ${raw.length} → ${deduplicatedRaw.length} bets`,
+          `Deduplicated ${raw.length} → ${deduplicatedRaw.length} bets (🔴 ${rawRed.length}→${deduplicatedRed.length} red, 🔵 ${rawBlue.length}→${deduplicatedBlue.length} blue)`,
+        );
+      }
+
+      // Log before compute for debugging
+      if (deduplicatedRaw.length !== raw.length) {
+        await this.logger.info(
+          `🔍 Before compute: ${deduplicatedRaw.length} bets (🔴 ${deduplicatedRed.length} red, 🔵 ${deduplicatedBlue.length} blue)`,
         );
       }
 
@@ -230,12 +247,12 @@ export class Oracle {
       // Validation: ensure no bets were lost during computation
       if (processed.length !== deduplicatedRaw.length) {
         await this.logger.error(
-          `Bet count mismatch: ${deduplicatedRaw.length} raw → ${processed.length} processed`,
+          `❌ Bet count mismatch: ${deduplicatedRaw.length} raw → ${processed.length} processed`,
         );
         const redCount = processed.filter((b) => b.team === 'red').length;
         const blueCount = processed.filter((b) => b.team === 'blue').length;
         await this.logger.error(
-          `Processed: ${redCount} red, ${blueCount} blue`,
+          `Processed: ${redCount} red, ${blueCount} blue (Expected: ${deduplicatedRed.length} red, ${deduplicatedBlue.length} blue)`,
         );
       }
 
