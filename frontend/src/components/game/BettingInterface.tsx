@@ -856,12 +856,12 @@ export function BettingInterface() {
                 <span>Quick Amounts</span>
               </span>
             </div>
-            <div className="flex justify-center gap-3">
+            <div className="quick-amount-container flex justify-center gap-3">
               {['0.01', '0.05', '0.1', '0.25', '0.5', '1'].map((amount) => (
                 <button
                   key={amount}
                   onClick={() => handleQuickAmountSelect(amount)}
-                  className={`
+                  className={`quick-amount-button
                     px-4 py-2 text-sm border rounded-lg font-mono transition-all duration-200 hover:scale-105 cursor-pointer
                     ${
                       selectedQuickAmount === amount
