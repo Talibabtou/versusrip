@@ -14,7 +14,7 @@ export default function Home() {
   useMatchResolution(); // 🆕 AJOUT : Écouter les résolutions de match + déclencher notifications
 
   return (
-    <div className="min-h-screen h-full bg-black text-white flex flex-col">
+    <div className="min-h-screen h-full bg-black text-white flex flex-col desktop-landscape-no-scroll">
       <Header />
       <GameLayout />
     </div>

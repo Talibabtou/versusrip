@@ -81,8 +81,23 @@ html {
   scrollbar-width: none; /* Firefox */
 }
 
-/* 💻 DESKTOP LANDSCAPE WALLET BUTTON - Match header button heights */
+/* 💻 DESKTOP LANDSCAPE - No scroll global, seulement la section de droite */
 @media (min-width: 1024px) and (orientation: landscape) {
+  /* Empêcher le scroll sur html et body en desktop landscape */
+  html,
+  body {
+    overflow: hidden !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+  }
+
+  /* S'assurer que le conteneur principal prend toute la hauteur */
+  .desktop-landscape-no-scroll {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+  }
+
   .wallet-adapter-button {
     padding-top: 0 !important;
     padding-bottom: 0 !important;

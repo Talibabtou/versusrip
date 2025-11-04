@@ -20,7 +20,7 @@ export function GameLayout() {
   }, []);
 
   return (
-    <main className="flex-1 flex flex-col lg:landscape:flex-row min-h-0 relative">
+    <main className="flex-1 flex flex-col lg:landscape:flex-row min-h-0 relative lg:landscape:overflow-hidden">
       {/* Background GIF - Contextual based on game phase */}
       <BackgroundGif opacity={0.25} />
 
@@ -88,7 +88,7 @@ export function GameLayout() {
 
       {/* Right Side - Game Components (desktop landscape only) */}
       <div className="hidden lg:landscape:block lg:landscape:w-135 lg:landscape:h-full flex-shrink-0">
-        <div className="h-full p-4 space-y-4 overflow-y-auto">
+        <div className="h-full p-4 space-y-4 overflow-y-auto scrollbar-hide">
           <MatchInfo />
           {/* Only show BettingInterface during bet phase */}
           {currentPhase === 'bet' && <BettingInterface />}
