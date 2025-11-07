@@ -277,13 +277,10 @@ export function BettingInterface() {
       });
 
       const amountInLamports = Math.floor(amount * 1e9);
-      const fighterName =
-        team === 'red' ? currentMatch?.redFighter : currentMatch?.blueFighter;
 
       // 1. Create memo message
       const messageData = {
         color: team,
-        fighterName: fighterName,
         referrerWallet: referrerWallet,
         b_id: betId,
       };
