@@ -159,7 +159,7 @@ export function OddsDisplay() {
     if (volume >= 1000) {
       return `${(volume / 1000).toFixed(1)}K SOL`;
     }
-    return `${volume} SOL`;
+    return `${volume.toFixed(3)} SOL`;
   };
 
   useEffect(() => {

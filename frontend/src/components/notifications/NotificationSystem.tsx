@@ -305,50 +305,6 @@ export function NotificationSystem() {
           }
         }
 
-        .notification-arcade {
-          position: relative;
-          overflow: hidden;
-        }
-
-        .notification-payout_received::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: url('/notiffilterpayout.png');
-          background-size: 150px 150px;
-          background-repeat: repeat;
-          filter: opacity(0.6);
-          animation: slideBackground 4s linear infinite;
-          z-index: -1;
-        }
-
-        .notification-refund_received::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: url('/notiffiller.png');
-          background-size: 150px 150px;
-          background-repeat: repeat;
-          filter: opacity(0.6);
-          animation: slideBackground 4s linear infinite;
-          z-index: -1;
-        }
-
-        @keyframes slideBackground {
-          0% {
-            background-position: 0 0;
-          }
-          100% {
-            background-position: 150px 150px;
-          }
-        }
-
         @keyframes glow {
           0% {
             box-shadow:
