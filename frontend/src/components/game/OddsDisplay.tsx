@@ -18,8 +18,8 @@ export function OddsDisplay() {
   const { currentMatchBets } = useUserBets();
 
   // House fee based on referral status
-  const houseFee = referral.hasReferrer ? 0.97 : 0.96; // 3% if has referrer, 4% otherwise
-  const feePercentage = referral.hasReferrer ? 3 : 4;
+  const houseFee = referral.hasReferrer ? 0.96 : 0.95; // 4% if has referrer, 5% otherwise
+  const feePercentage = referral.hasReferrer ? 4 : 5;
 
   // 🔄 NOUVEAU : Calcul des vraies cotes basé sur les volumes réels
   const calculateRealOdds = () => {
@@ -613,11 +613,11 @@ export function OddsDisplay() {
                       <div className="text-xs text-gray-500 italic text-center pt-2 border-t border-gray-600">
                         {referral.hasReferrer ? (
                           <span className="text-green-400">
-                            Formula: Bet × Odds × 0.97 (3% house fee - thanks
+                            Formula: Bet × Odds × 0.96 (4% house fee - thanks
                             for using a ref code!)
                           </span>
                         ) : (
-                          `Formula: Bet × Odds × 0.96 (4% house fee)`
+                          `Formula: Bet × Odds × 0.95 (5% house fee)`
                         )}
                       </div>
                     )}

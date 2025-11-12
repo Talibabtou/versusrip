@@ -517,7 +517,8 @@ export function ReferralDropdown() {
                       </span>
                     </div>
                     <div className="text-xs text-green-400 italic">
-                      🎁 You're enjoying 3% fees instead of 4%!
+                      {' '}
+                      🎁 You're enjoying 4% fees instead of 5%!
                     </div>
                   </div>
                 ) : (

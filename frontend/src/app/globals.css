@@ -82,7 +82,9 @@ html {
 }
 
 /* 💻 DESKTOP LANDSCAPE - No scroll global, seulement la section de droite */
-@media (min-width: 1024px) and (orientation: landscape) {
+/* Utiliser aspect-ratio pour détecter vraiment le format landscape (largeur >= hauteur) */
+/* min-aspect-ratio: 1/1 signifie largeur >= hauteur (landscape) */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
   /* Empêcher le scroll sur html et body en desktop landscape */
   html,
   body {
