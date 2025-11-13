@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useBackgroundGif } from '../../hooks/useBackgroundGif';
@@ -26,10 +26,15 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
         ? 'blue'
         : null;
 
-  // Get user bets for current match
-  const userBets = useSelector((state: RootState) =>
-    state.userBets.userBets.filter((bet) => bet.matchId === currentMatch?.id),
+  // Memoized selector to prevent unnecessary rerenders
+  const allUserBets = useSelector(
+    (state: RootState) => state.userBets.userBets,
   );
+
+  const userBets = useMemo(() => {
+    if (!currentMatch?.id) return [];
+    return allUserBets.filter((bet) => bet.matchId === currentMatch.id);
+  }, [allUserBets, currentMatch?.id]);
 
   // Determine if user has won their bets
   const hasUserWon = (() => {

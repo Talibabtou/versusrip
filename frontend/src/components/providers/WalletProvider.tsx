@@ -21,7 +21,7 @@ interface SolanaWalletProviderProps {
 }
 
 export function SolanaWalletProvider({ children }: SolanaWalletProviderProps) {
-  // 🔄 MODIFIÉ : Use mainnet in production, devnet in development
+  // Use mainnet in production, devnet in development
   const network =
     process.env.NODE_ENV === 'production'
       ? WalletAdapterNetwork.Mainnet

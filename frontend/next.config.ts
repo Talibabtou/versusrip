@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import path from 'path';
 
 const nextConfig: NextConfig = {
   // Suppress non-critical console logs in development
@@ -85,6 +86,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  outputFileTracingRoot: path.resolve(__dirname),
 };
 
 export default nextConfig;
