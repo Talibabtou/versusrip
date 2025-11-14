@@ -20,7 +20,7 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
       autoplay: 'true',
       muted: 'true',
       player: 'popout',
-      quality: 'source',
+      quality: '480p',
       volume: '5',
       time: '0s',
     });
@@ -58,8 +58,8 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
             style={{
               aspectRatio: '4/3',
               maxHeight: '90vh',
-              minWidth: '370px',
-              minHeight: '270px',
+              minWidth: '400px',
+              minHeight: '300px',
             }}
           >
             <iframe
