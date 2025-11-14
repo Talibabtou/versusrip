@@ -22,7 +22,7 @@ const getCSP = (isDev: boolean): string => {
   return baseCSP.join('; ');
 };
 
-export function middleware(request: NextRequest) {
+export function middleware(_request: NextRequest) {
   const response = NextResponse.next();
   const isDev = process.env.NODE_ENV === 'development';
 

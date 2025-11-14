@@ -17,6 +17,14 @@ const eslintConfig = [
       '@typescript-eslint/no-explicit-any': 'warn',
       // Convert unescaped entities errors to warnings
       'react/no-unescaped-entities': 'warn',
+      // Allow unused variables prefixed with underscore (intentional)
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+        },
+      ],
     },
   },
 ];
