@@ -16,13 +16,11 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
     // Clean URL with only documented parameters
     const params = new URLSearchParams({
       channel,
-      enableExtensions: 'true',
       autoplay: 'true',
       muted: 'true',
       player: 'popout',
-      quality: '480p',
+      quality: 'source',
       volume: '5',
-      time: '0s',
     });
 
     // Add parent parameters
@@ -43,7 +41,7 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
 
   if (!isClient) {
     return (
-      <div className="bg-gray-900 rounded-lg flex items-center justify-center w-full h-full min-w-[370px] min-h-[270px]">
+      <div className="bg-gray-900 rounded-lg flex items-center justify-center w-full h-full min-w-[400px] min-h-[300px]">
         <div className="text-gray-400">Loading stream...</div>
       </div>
     );
@@ -60,6 +58,8 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
               maxHeight: '90vh',
               minWidth: '400px',
               minHeight: '300px',
+              visibility: 'visible',
+              display: 'block',
             }}
           >
             <iframe
