@@ -26,8 +26,9 @@ help:
 	@echo "  make frontend-local   - Frontend → Local backend"
 	@echo ""
 	@echo "$(BLUE)Quality:$(NC)"
-	@echo "  make ci               - Run all checks (lint, format, build)"
+	@echo "  make ci               - Run all checks (lint, format, type-check, build)"
 	@echo "  make build            - Test all builds"
+	@echo "  make type-check       - TypeScript type checking for all services"
 	@echo ""
 	@echo "$(BLUE)Utils:$(NC)"
 	@echo "  make install          - Install all dependencies"
@@ -81,16 +82,38 @@ _run-scraper:
 
 ci: install
 	@echo "$(GREEN)🧪 Running all checks...$(NC)"
-	@npm run lint:fix && npm run format
-	@$(MAKE) build
-	@echo "$(GREEN)✅ Ready to push!$(NC)"
+	@echo "$(BLUE)1. Linting...$(NC)"
+	@npm run lint:fix || (echo "$(RED)❌ Linting failed$(NC)" && exit 1)
+	@echo "$(BLUE)2. Formatting...$(NC)"
+	@npm run format || (echo "$(RED)❌ Formatting failed$(NC)" && exit 1)
+	@echo "$(BLUE)3. Type checking...$(NC)"
+	@$(MAKE) type-check || (echo "$(RED)❌ Type checking failed$(NC)" && exit 1)
+	@echo "$(BLUE)4. Building...$(NC)"
+	@$(MAKE) build || (echo "$(RED)❌ Build failed$(NC)" && exit 1)
+	@echo "$(GREEN)✅ All checks passed! Ready to push!$(NC)"
+
+type-check:
+	@echo "$(GREEN)🔍 Type checking all services...$(NC)"
+	@echo "$(BLUE)Checking backend...$(NC)"
+	@cd backend && npm run type-check || (echo "$(RED)❌ Backend type check failed$(NC)" && exit 1)
+	@echo "$(BLUE)Checking oracle...$(NC)"
+	@cd oracle && npx tsc --noEmit || (echo "$(RED)❌ Oracle type check failed$(NC)" && exit 1)
+	@echo "$(BLUE)Checking scraper...$(NC)"
+	@cd scraper && npx tsc --noEmit || (echo "$(RED)❌ Scraper type check failed$(NC)" && exit 1)
+	@echo "$(BLUE)Checking frontend...$(NC)"
+	@cd frontend && npx tsc --noEmit || (echo "$(RED)❌ Frontend type check failed$(NC)" && exit 1)
+	@echo "$(GREEN)✅ All type checks passed!$(NC)"
 
 build: install
 	@echo "$(GREEN)🔨 Testing builds...$(NC)"
-	@for service in $(SERVICES); do \
-		echo "$(BLUE)Building $$service...$(NC)"; \
-		cd $$service && npm run build && cd ..; \
-	done
+	@echo "$(BLUE)Building backend...$(NC)"
+	@cd backend && npm run build || (echo "$(RED)❌ Backend build failed$(NC)" && exit 1)
+	@echo "$(BLUE)Building oracle...$(NC)"
+	@cd oracle && npm run build || (echo "$(RED)❌ Oracle build failed$(NC)" && exit 1)
+	@echo "$(BLUE)Building scraper...$(NC)"
+	@cd scraper && npm run build || (echo "$(RED)❌ Scraper build failed$(NC)" && exit 1)
+	@echo "$(BLUE)Building frontend...$(NC)"
+	@cd frontend && npm run build || (echo "$(RED)❌ Frontend build failed$(NC)" && exit 1)
 	@echo "$(GREEN)✅ All builds successful!$(NC)"
 
 # =============================================================================
@@ -110,4 +133,4 @@ stop:
 	@pkill -f "tsx watch" || true
 	@echo "$(GREEN)✅ Stopped$(NC)"
 
-.PHONY: help install dev frontend-prod frontend-local ci build clean stop
+.PHONY: help install dev frontend-prod frontend-local ci build type-check clean stop

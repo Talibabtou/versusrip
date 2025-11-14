@@ -9,23 +9,8 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // Fix MIME type issues
-  experimental: {
-    // No experimental features enabled
-  },
-
-  // Disable ESLint during builds
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-
-  // Disable TypeScript type checking during builds
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-
-  // Disable strict mode for production builds
-  reactStrictMode: false,
+  // Enable strict mode for better React practices
+  reactStrictMode: true,
 
   // Headers de sécurité
   async headers() {

@@ -7,7 +7,9 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
-    "watch": "tsc --watch"
+    "watch": "tsc --watch",
+    "lint": "cd .. && eslint scraper/src/",
+    "lint:fix": "cd .. && eslint scraper/src/ --fix"
   },
   "dependencies": {
     "dotenv": "^17.2.2",

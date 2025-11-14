@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import {
   ComputeBudgetProgram,
   Connection,
@@ -8,11 +10,9 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 
-import {
-  estimateComputeUnits,
-  getOptimalPriorityFee,
-} from '@/solana/priorityFee';
 import { ComputedBet, PayoutInstruction } from '@/types';
+
+import { estimateComputeUnits, getOptimalPriorityFee } from './priorityFee';
 
 // Batch retry configuration
 const BATCH_RETRY_CONFIG = {
@@ -20,7 +20,6 @@ const BATCH_RETRY_CONFIG = {
   baseDelay: 500,
   maxDelay: 5000,
   backoffMultiplier: 2,
-  urgencyLevels: ['medium', 'high', 'ultra'] as const,
 };
 
 async function sleep(ms: number): Promise<void> {
@@ -113,7 +112,6 @@ export async function processTransfers(
             connection,
             keypair,
             batch,
-            type === 'payout' ? 'high' : 'medium',
             batchNumber,
             Math.ceil(optimizedTransfers.length / BATCH_SIZE),
           ),
@@ -139,7 +137,6 @@ export async function processTransfers(
  * @param connection - Solana connection
  * @param keypair - Keypair to sign transaction
  * @param transfers - Array of transfers in this batch
- * @param urgency - Priority level for fee calculation
  * @param batchNumber - Current batch number (for logging)
  * @param totalBatches - Total number of batches
  * @returns Map of recipient address to transaction signature
@@ -148,7 +145,6 @@ async function processTransferBatch(
   connection: Connection,
   keypair: Keypair,
   transfers: { to: string; amount: number }[],
-  urgency: 'low' | 'medium' | 'high' | 'ultra',
   batchNumber: number,
   totalBatches: number,
 ): Promise<Record<string, string>> {
@@ -164,7 +160,8 @@ async function processTransferBatch(
     }),
   );
 
-  const priorityFee = getOptimalPriorityFee(connection, 'payout', urgency);
+  // Get priority fee (uses recommended from cache, no urgency levels)
+  const priorityFee = await getOptimalPriorityFee(connection, 'payout');
   const computeUnits = await estimateComputeUnits(
     connection,
     transferInstructions,

@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import {
   ComputeBudgetProgram,
   Connection,
@@ -15,17 +17,81 @@ const INSTRUCTION_DISCRIMINATORS = {
   check_gate: [135, 192, 95, 70, 166, 45, 207, 41],
 } as const;
 
-// Smart retry configuration
+// Enhanced retry configuration with faster timeouts
 const GATE_RETRY_CONFIG = {
   maxRetries: 3,
   baseDelay: 100,
   maxDelay: 1000,
   backoffMultiplier: 2,
-  urgencyLevels: ['medium', 'high', 'ultra'] as const,
+  confirmationTimeout: 5_000, // 5 seconds max for confirmation
+  sendTimeout: 10_000, // 10 seconds max for send
 };
 
 async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Confirms transaction with timeout using getSignatureStatus (faster and more reliable)
+ */
+async function confirmTransactionWithTimeout(
+  connection: Connection,
+  signature: string,
+  blockhash: string,
+  lastValidBlockHeight: number,
+  timeoutMs: number = GATE_RETRY_CONFIG.confirmationTimeout,
+): Promise<void> {
+  const maxAttempts = Math.floor(timeoutMs / 500); // Check every half second
+  let attempts = 0;
+  let confirmed = false;
+
+  while (!confirmed && attempts < maxAttempts) {
+    const status = await connection.getSignatureStatus(signature);
+
+    if (status.value) {
+      if (status.value.err) {
+        throw new Error(
+          `Transaction failed: ${JSON.stringify(status.value.err)}`,
+        );
+      }
+
+      if (
+        status.value.confirmationStatus === 'confirmed' ||
+        status.value.confirmationStatus === 'finalized'
+      ) {
+        confirmed = true;
+        break;
+      }
+    }
+
+    await sleep(1000); // Wait 1 second between checks
+    attempts++;
+  }
+
+  if (!confirmed) {
+    throw new Error('Transaction confirmation timeout');
+  }
+}
+
+/**
+ * Sends transaction with timeout
+ */
+async function sendTransactionWithTimeout(
+  connection: Connection,
+  transaction: VersionedTransaction,
+  timeoutMs: number = GATE_RETRY_CONFIG.sendTimeout,
+): Promise<string> {
+  const sendPromise = connection.sendTransaction(transaction, {
+    maxRetries: 3,
+    preflightCommitment: 'processed',
+    skipPreflight: false,
+  });
+
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error('Transaction send timeout')), timeoutMs),
+  );
+
+  return Promise.race([sendPromise, timeoutPromise]);
 }
 
 /**
@@ -93,14 +159,21 @@ export async function setGateState(
   const operationName = open ? 'open gate' : 'close gate';
 
   return withGateRetry(async (attempt) => {
-    // Receive attempt parameter
     const [gatePDA] = PublicKey.findProgramAddressSync(
       [Buffer.from('deposit_gate')],
       programId,
     );
 
-    // Validate gate account
-    const gateAccount = await connection.getAccountInfo(gatePDA);
+    // Validate gate account with timeout
+    const gateAccountPromise = connection.getAccountInfo(gatePDA);
+    const gateAccountTimeout = new Promise<null>((_, reject) =>
+      setTimeout(() => reject(new Error('Gate account fetch timeout')), 5_000),
+    );
+    const gateAccount = await Promise.race([
+      gateAccountPromise,
+      gateAccountTimeout,
+    ]);
+
     if (!gateAccount) {
       throw new Error('Gate account not found');
     }
@@ -136,18 +209,14 @@ export async function setGateState(
     const { blockhash, lastValidBlockHeight } =
       await connection.getLatestBlockhash('confirmed');
 
-    // Use escalating urgency for retries
-    const urgency =
-      GATE_RETRY_CONFIG.urgencyLevels[
-        Math.min(attempt, GATE_RETRY_CONFIG.urgencyLevels.length - 1)
-      ];
+    // Get priority fee (uses recommended from cache, no urgency levels)
     const priorityFee =
-      priorityOverride || getInstantPriorityFee(connection, 'gate', urgency); // Fast instant call!
+      priorityOverride || (await getInstantPriorityFee(connection, 'gate'));
 
     const computeUnits = await estimateComputeUnits(
       connection,
       [gateIx],
-      20_000, // Fallback for gate operations
+      20_000,
     );
 
     // Build transaction
@@ -166,24 +235,21 @@ export async function setGateState(
     const transaction = new VersionedTransaction(message);
     transaction.sign(signers);
 
-    // Send and confirm
-    const signature = await connection.sendTransaction(transaction, {
-      maxRetries: 3,
-      preflightCommitment: 'processed',
-      skipPreflight: false,
-    });
+    // Send with timeout
+    const signature = await sendTransactionWithTimeout(
+      connection,
+      transaction,
+      GATE_RETRY_CONFIG.sendTimeout,
+    );
 
-    const confirmation = await connection.confirmTransaction({
+    // Confirm with timeout
+    await confirmTransactionWithTimeout(
+      connection,
+      signature,
       blockhash,
       lastValidBlockHeight,
-      signature,
-    });
-
-    if (confirmation.value.err) {
-      throw new Error(
-        `Transaction failed: ${JSON.stringify(confirmation.value.err)}`,
-      );
-    }
+      GATE_RETRY_CONFIG.confirmationTimeout,
+    );
 
     return signature;
   }, operationName);

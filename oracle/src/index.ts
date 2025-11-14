@@ -2,7 +2,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 
 import { OracleClient } from '@/api/oracleClient';
 import { Oracle } from '@/oracle/oracle';
-import { priorityFeeManager } from '@/solana/priorityFeeManager';
+import { priorityFeeManager } from '@/solana/priorityFee';
 import { loadKeypairFromEnv } from '@/solana/wallet';
 import { loadConfig } from '@/utils/config';
 import { createConsoleLogger, Logger } from '@/utils/logger';
@@ -337,7 +337,7 @@ async function main() {
   const keypair = loadKeypairFromEnv();
   const programId = new PublicKey(config.depositGateProgramId);
 
-  priorityFeeManager.initialize(connection, config.depositGateProgramId);
+  priorityFeeManager.initialize(connection);
 
   const oracleClient = new OracleClient({
     baseUrl: config.backend.url,

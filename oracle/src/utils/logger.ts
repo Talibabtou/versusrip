@@ -1,6 +1,5 @@
 import {
   ComputedBet,
-  MatchResultBet,
   OracleConfig,
   PayoutInstruction,
   PayoutValidation,
