@@ -10,26 +10,12 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
   const [isClient, setIsClient] = useState(false);
   const [currentDomain, setCurrentDomain] = useState('versus.rip');
 
+  // Memoize the stream URL to prevent recalculation on every render
+  // This is important because URL construction involves string concatenation
   const streamUrl = useMemo(() => {
     if (!isClient) return '';
 
-    // Build URL
-    const params = new URLSearchParams({
-      channel,
-      autoplay: 'true',
-      muted: 'true',
-      player: 'popout',
-      quality: 'source',
-      volume: '5',
-    });
-
-    // Add multiple parent parameters
-    params.append('parent', 'versus.rip');
-    if (currentDomain && currentDomain !== 'versus.rip') {
-      params.append('parent', currentDomain);
-    }
-
-    return `https://player.twitch.tv/?${params.toString()}`;
+    return `https://player.twitch.tv/?channel=${channel}&enableExtensions=true&muted=true&parent=${currentDomain}&player=popout&quality=source&volume=5&autoplay=true&time=0s`;
   }, [channel, currentDomain, isClient]);
 
   useEffect(() => {
@@ -49,15 +35,15 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
 
   return (
     <div className="w-full h-full flex items-center justify-center">
+      {/* 4:3 aspect ratio container - uses full available space */}
       <div className="w-full h-full">
         <div className="relative w-full h-full flex items-center justify-center">
+          {/* 4:3 aspect ratio wrapper - sized to fit within available space */}
           <div
             className="w-full h-full max-w-6xl"
             style={{
               aspectRatio: '4/3',
               maxHeight: '90vh',
-              minWidth: '370px',
-              minHeight: '270px',
             }}
           >
             <iframe
@@ -67,11 +53,6 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
               allowFullScreen
               allow="autoplay; fullscreen"
               className="w-full h-full rounded-lg"
-              style={{
-                visibility: 'visible',
-                display: 'block',
-              }}
-              title={`Twitch stream: ${channel}`}
             />
           </div>
         </div>
