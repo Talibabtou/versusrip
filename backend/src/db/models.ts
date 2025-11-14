@@ -55,6 +55,9 @@ export interface User {
   referrerId?: UUID; // uuid, nullable, foreign key to users.id
   refCount: number; // integer, default 0
 
+  // Jackpot
+  totalJackpot: Numeric; // numeric(12,6), default 0
+
   // Métadonnées
   lastLogin: Timestamp; // timestamp with time zone, default now()
   createdAt: Timestamp; // timestamp with time zone, default now()
@@ -94,6 +97,9 @@ export interface Match {
   volRed: Numeric; // numeric(12,6), default 0
   volBlue: Numeric; // numeric(12,6), default 0
   nbBet: number; // integer, default 0
+
+  // Jackpot
+  jackpotId?: UUID; // uuid, nullable, foreign key to jackpot.id
 
   // Métadonnées
   createdAt: Timestamp; // timestamp with time zone, default now()
@@ -160,6 +166,35 @@ export interface UserAchievement {
 }
 
 // ============================================
+// 🎰 JACKPOT TABLE
+// ============================================
+
+export interface Jackpot {
+  id: UUID;
+  jackpotNumber: number; // integer, not null, unique
+  matchId: UUID; // uuid, not null, foreign key to matches.id
+  amount: Numeric; // numeric(12,6), not null
+  nbUsers: number; // integer, not null, default 0
+  createdAt: Timestamp; // timestamp with time zone, default now()
+}
+
+// ============================================
+// 🎰 JACKPOT DISTRIBUTIONS TABLE
+// ============================================
+
+export interface JackpotDistribution {
+  id: UUID;
+  jackpotId: UUID; // uuid, not null, foreign key to jackpot.id
+  jackpotNumber: number; // integer, not null
+  userId: UUID; // uuid, not null, foreign key to users.id
+  wallet: string; // varchar(44), not null
+  betAmount: Numeric; // numeric(12,6), not null
+  amount: Numeric; // numeric(12,6), not null
+  txOut?: string; // varchar(88), nullable
+  createdAt: Timestamp; // timestamp with time zone, default now()
+}
+
+// ============================================
 // 🔗 INTERFACES AVEC RELATIONS
 // ============================================
 
@@ -168,6 +203,7 @@ export interface UserWithRelations extends User {
   referrals: User[];
   bets: Bet[];
   userAchievements: UserAchievement[];
+  jackpotDistributions: JackpotDistribution[];
 }
 
 export interface FighterWithRelations extends Fighter {
@@ -182,6 +218,7 @@ export interface MatchWithRelations extends Match {
   blueFighter: Fighter;
   winner?: Fighter;
   bets: Bet[];
+  jackpot?: Jackpot;
 }
 
 export interface BetWithRelations extends Bet {
@@ -197,6 +234,16 @@ export interface AchievementWithRelations extends Achievement {
 export interface UserAchievementWithRelations extends UserAchievement {
   user: User;
   achievement: Achievement;
+}
+
+export interface JackpotWithRelations extends Jackpot {
+  match: Match;
+  distributions: JackpotDistribution[];
+}
+
+export interface JackpotDistributionWithRelations extends JackpotDistribution {
+  jackpot: Jackpot;
+  user: User;
 }
 
 // ============================================
@@ -220,3 +267,14 @@ export type UpdateAchievement = Partial<Omit<Achievement, 'id' | 'createdAt'>>;
 
 export type CreateUserAchievement = Omit<UserAchievement, 'createdAt'>;
 export type UpdateUserAchievement = Partial<Omit<UserAchievement, 'createdAt'>>;
+
+export type CreateJackpot = Omit<Jackpot, 'id' | 'createdAt'>;
+export type UpdateJackpot = Partial<Omit<Jackpot, 'id' | 'createdAt'>>;
+
+export type CreateJackpotDistribution = Omit<
+  JackpotDistribution,
+  'id' | 'createdAt'
+>;
+export type UpdateJackpotDistribution = Partial<
+  Omit<JackpotDistribution, 'id' | 'createdAt'>
+>;
