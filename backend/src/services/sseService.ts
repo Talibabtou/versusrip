@@ -181,7 +181,18 @@ export class SSEService {
         currentPhase: this.currentPhase,
         currentMatch: this.currentMatch,
         // 🔄 NOUVEAU : Inclure les stats globales dès la connexion
-        globalStats: this.currentGlobalStats,
+        // 🎰 S'assurer que la balance jackpot est à jour
+        globalStats: this.currentGlobalStats
+          ? {
+              ...this.currentGlobalStats,
+              jackpotBalance: this.jackpotBalance,
+            }
+          : {
+              leaderboard: { volume: [], pnl: [] },
+              recentMatches: [],
+              jackpotBalance: this.jackpotBalance,
+              lastUpdated: new Date().toISOString(),
+            },
       },
     });
 
@@ -483,6 +494,7 @@ export class SSEService {
         this.jackpotBalance = newBalance;
 
         // Diffuser la nouvelle valeur à tous les clients connectés
+        console.log('📤 [SSE] Calling broadcastJackpotBalanceUpdate...');
         this.broadcastJackpotBalanceUpdate();
       } else {
         console.log(`🎰 [SSE] Jackpot balance unchanged: ${newBalance} SOL`);
@@ -501,6 +513,15 @@ export class SSEService {
 
   // 🎰 Diffuser la balance jackpot mise à jour à tous les clients
   private broadcastJackpotBalanceUpdate(): void {
+    // Mettre à jour currentGlobalStats pour les nouveaux clients
+    if (this.currentGlobalStats) {
+      console.log(
+        `🔄 [SSE] Updating currentGlobalStats jackpotBalance to: ${this.jackpotBalance}`,
+      );
+      this.currentGlobalStats.jackpotBalance = this.jackpotBalance;
+      this.currentGlobalStats.lastUpdated = new Date().toISOString();
+    }
+
     const updateEvent = {
       type: 'jackpot_balance_update' as const,
       data: {

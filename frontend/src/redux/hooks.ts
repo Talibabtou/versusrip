@@ -177,6 +177,7 @@ export const useSSE = () => {
               );
             } else if (data.type === 'jackpot_balance_update') {
               // 🎰 Mise à jour de la balance jackpot en temps réel
+              console.log('🎰 [Frontend] Received jackpot_balance_update:', data.data.jackpotBalance);
               dispatch(
                 updateGlobalStats({
                   leaderboard: { volume: [], pnl: [] },
