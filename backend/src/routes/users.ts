@@ -283,7 +283,12 @@ async function getUserStats(
     }
 
     // Récupérer les distributions de jackpot pour cet utilisateur
-    let jackpotDistributions: any[] = [];
+    let jackpotDistributionsData: Array<{
+      jackpotNumber: number;
+      jackpotAmount: number | null;
+      amount: number;
+      txOut: string | null;
+    }> = [];
     if (userId.length > 0) {
       const jackpotResult = await db
         .select({
@@ -298,9 +303,9 @@ async function getUserStats(
         .orderBy(desc(jackpotDistributions.jackpotNumber))
         .limit(10); // Limiter aux 10 derniers jackpots
 
-      jackpotDistributions = jackpotResult.map(jp => ({
-        jackpotNumber: jp.jackpotNumber,
-        jackpotAmount: parseFloat(jp.jackpotAmount?.toString() || '0'),
+      jackpotDistributionsData = jackpotResult.map(jp => ({
+        jackpotNumber: Number(jp.jackpotNumber),
+        jackpotAmount: jp.jackpotAmount ? parseFloat(jp.jackpotAmount.toString()) : null,
         amount: parseFloat(jp.amount.toString()),
         txOut: jp.txOut,
       }));
@@ -321,7 +326,7 @@ async function getUserStats(
       referrerCode: referrerCode, // Nouveau champ : le refCode du parrain
       refCount: user.refCount || 0,
       referralGain: parseFloat(user.referralGain?.toString() || '0'),
-      jackpotDistributions,
+      jackpotDistributions: jackpotDistributionsData,
       recentMatches,
     };
 

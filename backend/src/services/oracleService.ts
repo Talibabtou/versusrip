@@ -730,11 +730,11 @@ class OracleService {
       const jackpotNumber = Number(lastJackpot[0]?.jackpotNumber) || 1;
 
       const eventData = {
-        type: 'jackpot_won',
+        type: 'jackpot_won' as const,
         data: {
           matchId: result.matchId,
           jackpotNumber: jackpotNumber,
-          jackpotAmount: result.jackpotAmount,
+          jackpotAmount: result.jackpotAmount || 0,
           winnerCount: result.distributions?.length || 0,
           winners: result.distributions?.map((d) => ({
             wallet: d.wallet,
