@@ -416,6 +416,7 @@ export class Oracle {
     const payoutIns = parsePayouts(
       bets,
       this.config.houseWallet,
+      this.config.jackpotWallet,
       this.config.priorityFeeLamports,
     );
     return await processTransfers(

@@ -92,13 +92,31 @@ export interface MatchResolutionEvent {
   };
 }
 
+// 🎰 NOUVEAU : Jackpot event pour les jackpots gagnés
+export interface JackpotEvent {
+  type: 'jackpot_won';
+  data: {
+    matchId: string;
+    jackpotNumber: number;
+    jackpotAmount: number;
+    winnerCount: number;
+    winners: Array<{
+      wallet: string;
+      amount: number;
+      txOut: string;
+    }>;
+    timestamp: string;
+  };
+}
+
 // SSE event union type
 export type SSEEvent =
   | PhaseUpdateEvent
   | ConnectionEstablishedEvent
   | UserCountUpdateEvent
   | VolumeUpdateEvent
-  | MatchResolutionEvent;
+  | MatchResolutionEvent
+  | JackpotEvent;
 
 // Scraper message format (what scraper sends to backend)
 export interface ScraperPhaseMessage {
@@ -135,5 +153,6 @@ export interface GlobalStats {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
+  jackpotBalance: number;
   lastUpdated: string;
 }

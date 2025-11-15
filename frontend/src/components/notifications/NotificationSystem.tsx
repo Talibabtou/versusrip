@@ -84,10 +84,11 @@ export function NotificationSystem() {
         {notifications.map((notification, index) => {
           const config = NOTIFICATION_TYPES[notification.type];
 
-          // 🎮 STYLE ARCADE pour refund et payout
+          // 🎮 STYLE ARCADE pour refund, payout et jackpot
           const isArcadeStyle =
             notification.type === 'refund_received' ||
-            notification.type === 'payout_received';
+            notification.type === 'payout_received' ||
+            notification.type === 'jackpot_won';
 
           return (
             <div
@@ -115,28 +116,36 @@ export function NotificationSystem() {
                   background:
                     'linear-gradient(45deg, rgba(0,0,0,0.9), rgba(26,26,26,0.9))',
                   color:
-                    notification.type === 'payout_received'
+                    notification.type === 'jackpot_won'
+                      ? '#FFD700' // Gold
+                      : notification.type === 'payout_received'
                       ? '#3BD825'
                       : '#2596be',
                   border: `2px solid ${
-                    notification.type === 'payout_received'
+                    notification.type === 'jackpot_won'
+                      ? '#FFD700' // Gold
+                      : notification.type === 'payout_received'
                       ? '#3BD825'
                       : '#2596be'
                   }`,
                   boxShadow: `0 0 10px ${
-                    notification.type === 'payout_received'
+                    notification.type === 'jackpot_won'
+                      ? '#FFD700' // Gold
+                      : notification.type === 'payout_received'
                       ? '#3BD825'
                       : '#2596be'
                   }`,
                   fontFamily: "'Orbitron', sans-serif",
-                  height: '150px',
+                  height: notification.type === 'jackpot_won' ? '160px' : '150px',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'center',
                   alignItems: 'center',
                   position: 'relative',
                   '--glow-color':
-                    notification.type === 'payout_received'
+                    notification.type === 'jackpot_won'
+                      ? '#FFD700' // Gold
+                      : notification.type === 'payout_received'
                       ? '#3BD825'
                       : '#2596be',
                 }),
@@ -153,7 +162,9 @@ export function NotificationSystem() {
                       fontWeight: 'bold',
                     }}
                   >
-                    {notification.type === 'payout_received'
+                    {notification.type === 'jackpot_won'
+                      ? '🎰 JACKPOT WON! 🎰'
+                      : notification.type === 'payout_received'
                       ? 'Payout Received'
                       : 'Refund Received'}
                   </h3>
@@ -186,7 +197,9 @@ export function NotificationSystem() {
                         rel="noopener noreferrer"
                         style={{
                           color:
-                            notification.type === 'payout_received'
+                            notification.type === 'jackpot_won'
+                              ? '#FFD700'
+                              : notification.type === 'payout_received'
                               ? '#3BD825'
                               : '#2596be',
                           textDecoration: 'underline',
@@ -207,7 +220,9 @@ export function NotificationSystem() {
                       background: 'none',
                       border: 'none',
                       color:
-                        notification.type === 'payout_received'
+                        notification.type === 'jackpot_won'
+                          ? '#FFD700'
+                          : notification.type === 'payout_received'
                           ? '#3BD825'
                           : '#2596be',
                       fontSize: '20px',
@@ -216,7 +231,9 @@ export function NotificationSystem() {
                     }}
                     onMouseEnter={(e) =>
                       (e.currentTarget.style.textShadow = `0 0 5px ${
-                        notification.type === 'payout_received'
+                        notification.type === 'jackpot_won'
+                          ? '#FFD700'
+                          : notification.type === 'payout_received'
                           ? '#3BD825'
                           : '#2596be'
                       }`)

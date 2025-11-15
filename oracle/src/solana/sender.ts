@@ -198,18 +198,32 @@ async function processTransferBatch(
 }
 
 /**
- * Parses bets into payout instructions including house fees and referrer royalties
+ * Parses bets into payout instructions including house fees, jackpot funding, and referrer royalties
  * @param bets - Array of computed bets with payout amounts
  * @param houseWallet - House wallet address for fee collection
+ * @param jackpotWallet - Jackpot wallet address for 1% funding
  * @param priorityFeeLamports - Optional priority fee override
  * @returns Array of payout instructions
  */
 export function parsePayouts(
   bets: ComputedBet[],
   houseWallet: string,
+  jackpotWallet: string,
   priorityFeeLamports = 0,
 ): PayoutInstruction[] {
   const instructions: PayoutInstruction[] = [];
+
+  // Calculate jackpot amount (1% of total payouts, same as house fees)
+  const totalPayouts = bets.reduce((sum, bet) => sum + (bet.payout || 0), 0);
+  const jackpotAmount = Number((totalPayouts * 0.01).toFixed(6));
+
+  // Add jackpot transfer if amount > 0
+  if (jackpotAmount > 0) {
+    instructions.push({
+      walletAddress: jackpotWallet,
+      numSOL: jackpotAmount,
+    });
+  }
 
   const totalHouseFees = bets.reduce(
     (sum, bet) => sum + (bet.house_fee || 0),

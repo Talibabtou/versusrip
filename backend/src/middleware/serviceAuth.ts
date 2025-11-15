@@ -11,6 +11,7 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 const SERVICE_TOKENS = {
   ORACLE: process.env.ORACLE_API_KEY || 'oracle_dev_default_token',
   SCRAPER: process.env.SCRAPER_API_KEY || 'scraper_dev_default_token',
+  JACKPOT: process.env.JACKPOT_TOKEN || 'jackpot_dev_default_token',
 } as const;
 
 type ServiceType = keyof typeof SERVICE_TOKENS;
@@ -88,6 +89,11 @@ export const oracleAuth = createServiceAuth('ORACLE');
  * Middleware pré-configuré pour le Scraper
  */
 export const scraperAuth = createServiceAuth('SCRAPER');
+
+/**
+ * Middleware pré-configuré pour le Jackpot
+ */
+export const jackpotAuth = createServiceAuth('JACKPOT');
 
 /**
  * Fonction utilitaire pour vérifier qu'un service est authentifié

@@ -26,6 +26,14 @@ export const NOTIFICATION_TYPES = {
     title: '',
     duration: 6000,
   },
+  jackpot_won: {
+    icon: '🎰',
+    bgColor: 'bg-gradient-to-r from-yellow-600/95 to-orange-600/95',
+    borderColor: 'border-yellow-400',
+    textColor: 'text-yellow-100',
+    title: '',
+    duration: 12000, // Plus long pour les jackpots
+  },
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
@@ -90,6 +98,9 @@ export const notificationSlice = createSlice({
             break;
           case 'wallet_connected':
             message = 'Wallet connected';
+            break;
+          case 'jackpot_won':
+            message = `Jackpot won${amount ? ` - ${amount.toFixed(4)} SOL` : ''}`;
             break;
         }
       }

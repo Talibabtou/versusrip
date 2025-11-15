@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { AppDispatch, RootState } from '@/redux';
@@ -39,6 +39,23 @@ interface MatchResolutionEvent {
   };
 }
 
+// Interface pour les événements jackpot
+interface JackpotEvent {
+  type: 'jackpot_won';
+  data: {
+    matchId: string;
+    jackpotNumber: number;
+    jackpotAmount: number;
+    winnerCount: number;
+    winners: Array<{
+      wallet: string;
+      amount: number;
+      txOut: string;
+    }>;
+    timestamp: string;
+  };
+}
+
 /**
  * Hook SSE pour écouter les événements de résolution de match (refund/payout)
  * Filtre automatiquement les résultats pour l'utilisateur connecté
@@ -54,23 +71,55 @@ export const useMatchResolution = () => {
   );
 
   // 🆕 AJOUT : Notifications pour les résolutions
-  const { notifyPayoutReceived, notifyRefundReceived } =
+  const { notifyPayoutReceived, notifyRefundReceived, notifyJackpotWon } =
     useSimpleNotifications();
 
   // 🛡️ Protection contre les notifications multiples
   const processedEventsRef = useRef<Set<string>>(new Set());
+
+  // Fonction pour gérer les événements jackpot
+  const handleJackpotEvent = useCallback((jackpotData: JackpotEvent) => {
+    const userWallet = userStats.userStats?.wallet;
+    if (!userWallet) return;
+
+    // Vérifier si l'utilisateur est gagnant
+    const userWinner = jackpotData.data.winners.find(
+      winner => winner.wallet === userWallet
+    );
+
+    if (userWinner) {
+      // 🔔 Notification jackpot pour l'utilisateur gagnant
+      notifyJackpotWon(userWinner.amount, userWinner.txOut);
+
+      console.log('🎰 [useMatchResolution] Jackpot won!', {
+        jackpotNumber: jackpotData.data.jackpotNumber,
+        jackpotAmount: jackpotData.data.jackpotAmount,
+        userAmount: userWinner.amount,
+        txOut: userWinner.txOut,
+      });
+    }
+  }, [userStats.userStats?.wallet, notifyJackpotWon]);
 
   // Fonction pour configurer les handlers d'événements SSE
   const setupEventHandlers = (eventSource: EventSource) => {
     // Gestion des événements
     eventSource.onmessage = (event) => {
       try {
-        const data: MatchResolutionEvent = JSON.parse(event.data);
+        const rawData = JSON.parse(event.data);
 
-        // Vérification que c'est bien un événement de résolution de match
-        if (data.type !== 'match_resolution') {
+        // Gestion des événements jackpot
+        if (rawData.type === 'jackpot_won') {
+          const jackpotData: JackpotEvent = rawData;
+          handleJackpotEvent(jackpotData);
           return;
         }
+
+        // Gestion des événements de résolution de match
+        if (rawData.type !== 'match_resolution') {
+          return;
+        }
+
+        const data: MatchResolutionEvent = rawData;
 
         // 🛡️ Protection contre les événements dupliqués
         const eventKey = `${data.data?.matchId}-${data.type}-${Date.now()}`;
@@ -194,6 +243,7 @@ export const useMatchResolution = () => {
     dispatch,
     notifyPayoutReceived,
     notifyRefundReceived,
+    handleJackpotEvent,
   ]);
 
   // Cleanup state when wallet disconnects

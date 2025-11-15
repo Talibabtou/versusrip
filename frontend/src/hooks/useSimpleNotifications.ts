@@ -72,6 +72,13 @@ export function useSimpleNotifications() {
     [addNotification],
   );
 
+  const notifyJackpotWon = useCallback(
+    (amount: number, txHash?: string) => {
+      return addNotification('jackpot_won', { amount, txHash });
+    },
+    [addNotification],
+  );
+
   return {
     addNotification,
     removeNotification,
@@ -79,5 +86,6 @@ export function useSimpleNotifications() {
     notifyWalletConnected,
     notifyPayoutReceived,
     notifyRefundReceived,
+    notifyJackpotWon,
   };
 }

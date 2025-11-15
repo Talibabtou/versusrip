@@ -54,6 +54,7 @@ export interface GlobalStats {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
+  jackpotBalance: number;
   lastUpdated: string;
 }
 

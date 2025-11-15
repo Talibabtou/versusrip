@@ -6,7 +6,7 @@ import { JackpotConfig } from '@/types';
 export function loadConfig(): JackpotConfig {
   const port = parseInt(process.env.PORT || '3003', 10);
   const backendUrl = process.env.BACKEND_URL;
-  const backendToken = process.env.BACKEND_TOKEN;
+  const backendToken = process.env.JACKPOT_TOKEN;
   const rpcUrl = process.env.SOLANA_RPC_URL;
   const walletPrivateKey = process.env.JACKPOT_WALLET_PRIVATE_KEY;
 
@@ -14,7 +14,7 @@ export function loadConfig(): JackpotConfig {
     throw new Error('BACKEND_URL environment variable is required');
   }
   if (!backendToken) {
-    throw new Error('BACKEND_TOKEN environment variable is required');
+    throw new Error('JACKPOT_TOKEN environment variable is required');
   }
   if (!rpcUrl) {
     throw new Error('SOLANA_RPC_URL environment variable is required');
@@ -40,4 +40,3 @@ export function loadConfig(): JackpotConfig {
     },
   };
 }
-

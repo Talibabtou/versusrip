@@ -24,6 +24,7 @@ export interface GlobalStatsState {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }> | null;
+  jackpotBalance: number | null;
   lastUpdated: string | null;
   isLoading: boolean;
   error: string | null;
@@ -32,6 +33,7 @@ export interface GlobalStatsState {
 const initialState: GlobalStatsState = {
   leaderboard: null,
   recentMatches: null,
+  jackpotBalance: null,
   lastUpdated: null,
   isLoading: false,
   error: null,
@@ -45,6 +47,7 @@ export const globalStatsSlice = createSlice({
     updateGlobalStats: (state, action: PayloadAction<GlobalStats>) => {
       state.leaderboard = action.payload.leaderboard;
       state.recentMatches = action.payload.recentMatches;
+      state.jackpotBalance = action.payload.jackpotBalance;
       state.lastUpdated = action.payload.lastUpdated;
       state.error = null;
     },
@@ -53,6 +56,7 @@ export const globalStatsSlice = createSlice({
     resetGlobalStats: (state) => {
       state.leaderboard = null;
       state.recentMatches = null;
+      state.jackpotBalance = null;
       state.lastUpdated = null;
       state.error = null;
       //console.log("🔄 Global stats reset for new match");
@@ -86,6 +90,8 @@ export const selectRecentMatches = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.recentMatches;
 export const selectLeaderboard = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.leaderboard;
+export const selectJackpotBalance = (state: { globalStats: GlobalStatsState }) =>
+  state.globalStats.jackpotBalance;
 export const selectGlobalStatsLoading = (state: {
   globalStats: GlobalStatsState;
 }) => state.globalStats.isLoading;

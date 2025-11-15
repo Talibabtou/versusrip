@@ -33,6 +33,7 @@ export interface OracleConfig {
   rpcUrl: string;
   depositGateProgramId: string;
   houseWallet: string;
+  jackpotWallet: string;
   priorityFeeLamports?: number;
   backend: {
     url: string;

@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { oracleAuth } from '../middleware/serviceAuth';
+import { oracleAuth, jackpotAuth } from '../middleware/serviceAuth';
 import { oracleService } from '../services/oracleService';
 
 // Interface pour les événements Oracle
@@ -9,6 +9,19 @@ interface OracleEventRequest {
   invalidMatch?: boolean;
   data: any;
   timestamp?: number;
+}
+
+// Interface pour les résultats jackpot
+interface JackpotResultRequest {
+  triggered: boolean;
+  matchId: string;
+  jackpotAmount?: number;
+  distributions?: Array<{
+    wallet: string;
+    amount: number;
+    txOut: string;
+  }>;
+  timestamp: number;
 }
 
 // Route pour recevoir les événements JSON de l'oracle
@@ -50,6 +63,38 @@ async function receiveOracleEvent(
   }
 }
 
+// Route pour recevoir les résultats jackpot du worker
+async function receiveJackpotResult(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  try {
+    const result = request.body as JackpotResultRequest;
+
+    console.log(`🎰 [Jackpot] Result received:`, {
+      triggered: result.triggered,
+      matchId: result.matchId,
+      jackpotAmount: result.jackpotAmount,
+      distributionsCount: result.distributions?.length || 0,
+    });
+
+    // Traiter le résultat jackpot
+    await oracleService.processJackpotResult(result);
+
+    return {
+      success: true,
+      message: `Jackpot result processed: ${result.triggered ? 'TRIGGERED' : 'NOT_TRIGGERED'}`,
+      timestamp: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error('❌ [Jackpot] Erreur traitement résultat:', error);
+    return reply.status(500).send({
+      success: false,
+      error: 'Erreur traitement résultat jackpot',
+    });
+  }
+}
+
 // Route de test pour vérifier que le service fonctionne
 async function testOracle(request: FastifyRequest, reply: FastifyReply) {
   try {
@@ -81,6 +126,15 @@ export async function oracleRoutes(fastify: FastifyInstance) {
       preHandler: oracleAuth,
     },
     receiveOracleEvent,
+  );
+
+  // 🎰 Route pour recevoir les résultats jackpot (SÉCURISÉE)
+  fastify.post(
+    '/api/internal/jackpot/result',
+    {
+      preHandler: jackpotAuth, // Auth spécifique au jackpot
+    },
+    receiveJackpotResult,
   );
 
   // 🧪 Route de test pour vérifier le service (SÉCURISÉE)
