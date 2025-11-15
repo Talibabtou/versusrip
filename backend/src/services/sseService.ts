@@ -24,6 +24,7 @@ export class SSEService {
     //console.log("🧹 SSE service initialized, cleared any existing connections");
 
     // 🎰 Initialiser la balance jackpot
+    console.log('🎰 [SSE] Initializing jackpot balance...');
     this.refreshJackpotBalance();
 
     // 🎰 Démarrer le refresh périodique de la balance jackpot (toutes les 5 minutes)
@@ -442,28 +443,36 @@ export class SSEService {
 
   // 🎰 Récupérer la balance jackpot (avec cache)
   private async refreshJackpotBalance(): Promise<void> {
+    const now = Date.now();
+    const CACHE_DURATION = 30 * 1000; // 30 secondes de cache
+
+    // Si on a une valeur récente, ne pas refetch
+    if (
+      this.jackpotBalanceLastFetch > 0 &&
+      now - this.jackpotBalanceLastFetch < CACHE_DURATION
+    ) {
+      return;
+    }
+
+    // Déclarer les variables pour qu'elles soient accessibles dans catch
+    const rpcUrl =
+      process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+    const jackpotWallet = new PublicKey(
+      'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
+    );
+
     try {
-      const now = Date.now();
-      const CACHE_DURATION = 30 * 1000; // 30 secondes de cache
-
-      // Si on a une valeur récente, ne pas refetch
-      if (
-        this.jackpotBalanceLastFetch > 0 &&
-        now - this.jackpotBalanceLastFetch < CACHE_DURATION
-      ) {
-        return;
-      }
-
-      const rpcUrl =
-        process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
       const connection = new Connection(rpcUrl);
-      const jackpotWallet = new PublicKey(
-        'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
-      );
 
-      console.log(`🎰 [SSE] Refreshing jackpot balance from RPC...`);
+      console.log(
+        `🎰 [SSE] Refreshing jackpot balance from RPC (${rpcUrl})...`,
+      );
       const balance = await connection.getBalance(jackpotWallet);
       const newBalance = balance / LAMPORTS_PER_SOL;
+
+      console.log(
+        `🎰 [SSE] Raw balance: ${balance} lamports = ${newBalance} SOL`,
+      );
 
       // Mettre à jour seulement si la valeur a changé
       if (Math.abs(newBalance - this.jackpotBalance) > 0.000001) {
@@ -475,11 +484,18 @@ export class SSEService {
 
         // Diffuser la nouvelle valeur à tous les clients connectés
         this.broadcastJackpotBalanceUpdate();
+      } else {
+        console.log(`🎰 [SSE] Jackpot balance unchanged: ${newBalance} SOL`);
       }
 
       this.jackpotBalanceLastFetch = now;
     } catch (error) {
-      console.error('❌ [SSE] Failed to refresh jackpot balance:', error);
+      console.error(
+        '❌ [SSE] Failed to refresh jackpot balance:',
+        error instanceof Error ? error.message : String(error),
+      );
+      console.error('❌ [SSE] RPC URL used:', rpcUrl);
+      console.error('❌ [SSE] Wallet checked:', jackpotWallet.toString());
     }
   }
 
