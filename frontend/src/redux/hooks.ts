@@ -175,6 +175,16 @@ export const useSSE = () => {
                   nbBet: data.data.nbBet,
                 }),
               );
+            } else if (data.type === 'jackpot_balance_update') {
+              // 🎰 Mise à jour de la balance jackpot en temps réel
+              dispatch(
+                updateGlobalStats({
+                  leaderboard: { volume: [], pnl: [] },
+                  recentMatches: [],
+                  jackpotBalance: data.data.jackpotBalance,
+                  lastUpdated: data.data.timestamp,
+                }),
+              );
             } else if (data.type === 'user_count_update') {
               // Update connected users count
               if (data.data.connectedUsers !== undefined) {

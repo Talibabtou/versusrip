@@ -109,9 +109,37 @@ export interface VolumeUpdateEvent {
   };
 }
 
+// 🎰 NOUVEAU : Jackpot event pour les jackpots gagnés
+export interface JackpotEvent {
+  type: 'jackpot_won';
+  data: {
+    matchId: string;
+    jackpotNumber: number;
+    jackpotAmount: number;
+    winnerCount: number;
+    winners: Array<{
+      wallet: string;
+      amount: number;
+      txOut: string;
+    }>;
+    timestamp: string;
+  };
+}
+
+// 🎰 NOUVEAU : Mise à jour de la balance jackpot
+export interface JackpotBalanceUpdateEvent {
+  type: 'jackpot_balance_update';
+  data: {
+    jackpotBalance: number;
+    timestamp: string;
+  };
+}
+
 // SSE event union type
 export type SSEEvent =
   | PhaseUpdateEvent
   | ConnectionEstablishedEvent
   | UserCountUpdateEvent
-  | VolumeUpdateEvent;
+  | VolumeUpdateEvent
+  | JackpotEvent
+  | JackpotBalanceUpdateEvent;

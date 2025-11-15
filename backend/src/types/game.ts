@@ -109,6 +109,15 @@ export interface JackpotEvent {
   };
 }
 
+// 🎰 NOUVEAU : Mise à jour de la balance jackpot
+export interface JackpotBalanceUpdateEvent {
+  type: 'jackpot_balance_update';
+  data: {
+    jackpotBalance: number;
+    timestamp: string;
+  };
+}
+
 // SSE event union type
 export type SSEEvent =
   | PhaseUpdateEvent
@@ -116,7 +125,8 @@ export type SSEEvent =
   | UserCountUpdateEvent
   | VolumeUpdateEvent
   | MatchResolutionEvent
-  | JackpotEvent;
+  | JackpotEvent
+  | JackpotBalanceUpdateEvent;
 
 // Scraper message format (what scraper sends to backend)
 export interface ScraperPhaseMessage {

@@ -13,12 +13,21 @@ export class SSEService {
   private currentPhase: GamePhase | null = null;
   private currentMatch: any = null;
   private currentGlobalStats: any = null; // Stats globales (leaderboard + match history)
+  private jackpotBalance: number = 0; // 🎰 Balance jackpot en cache global
+  private jackpotBalanceLastFetch: number = 0; // Timestamp dernière récupération
+  private jackpotBalanceRefreshInterval: NodeJS.Timeout | null = null; // Interval pour refresh périodique
 
   constructor() {
     this.startHeartbeat();
     // Clean up any existing connections on startup
     this.clients.clear();
     //console.log("🧹 SSE service initialized, cleared any existing connections");
+
+    // 🎰 Initialiser la balance jackpot
+    this.refreshJackpotBalance();
+
+    // 🎰 Démarrer le refresh périodique de la balance jackpot (toutes les 5 minutes)
+    this.startJackpotBalanceRefresh();
   }
 
   // Add a new SSE client connection
@@ -117,21 +126,11 @@ export class SSEService {
           }),
         );
 
-        // 🎰 Récupérer la balance du wallet jackpot
-        let jackpotBalance = 0;
-        try {
-          const connection = new Connection(
-            process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
-          );
-          const jackpotWallet = new PublicKey(
-            'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
-          );
-          const balance = await connection.getBalance(jackpotWallet);
-          jackpotBalance = balance / LAMPORTS_PER_SOL;
-        } catch (error) {
-          console.warn('⚠️ [SSE] Failed to fetch jackpot balance:', error);
-          jackpotBalance = 0;
-        }
+        // 🎰 Utiliser la balance jackpot globale (pas de fetch individuel)
+        const jackpotBalance = this.jackpotBalance;
+        console.log(
+          `🎰 [SSE] Using cached jackpot balance: ${jackpotBalance} SOL`,
+        );
 
         // Construire l'objet complet comme dans stats.ts
         this.currentGlobalStats = {
@@ -441,6 +440,92 @@ export class SSEService {
     }
   }
 
+  // 🎰 Récupérer la balance jackpot (avec cache)
+  private async refreshJackpotBalance(): Promise<void> {
+    try {
+      const now = Date.now();
+      const CACHE_DURATION = 30 * 1000; // 30 secondes de cache
+
+      // Si on a une valeur récente, ne pas refetch
+      if (
+        this.jackpotBalanceLastFetch > 0 &&
+        now - this.jackpotBalanceLastFetch < CACHE_DURATION
+      ) {
+        return;
+      }
+
+      const rpcUrl =
+        process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+      const connection = new Connection(rpcUrl);
+      const jackpotWallet = new PublicKey(
+        'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
+      );
+
+      console.log(`🎰 [SSE] Refreshing jackpot balance from RPC...`);
+      const balance = await connection.getBalance(jackpotWallet);
+      const newBalance = balance / LAMPORTS_PER_SOL;
+
+      // Mettre à jour seulement si la valeur a changé
+      if (Math.abs(newBalance - this.jackpotBalance) > 0.000001) {
+        // Tolérance pour les arrondis
+        console.log(
+          `🎰 [SSE] Jackpot balance updated: ${this.jackpotBalance} → ${newBalance} SOL`,
+        );
+        this.jackpotBalance = newBalance;
+
+        // Diffuser la nouvelle valeur à tous les clients connectés
+        this.broadcastJackpotBalanceUpdate();
+      }
+
+      this.jackpotBalanceLastFetch = now;
+    } catch (error) {
+      console.error('❌ [SSE] Failed to refresh jackpot balance:', error);
+    }
+  }
+
+  // 🎰 Diffuser la balance jackpot mise à jour à tous les clients
+  private broadcastJackpotBalanceUpdate(): void {
+    const updateEvent = {
+      type: 'jackpot_balance_update' as const,
+      data: {
+        jackpotBalance: this.jackpotBalance,
+        timestamp: new Date().toISOString(),
+      },
+    };
+
+    console.log(
+      `📡 [SSE] Broadcasting jackpot balance update: ${this.jackpotBalance} SOL`,
+    );
+    this.broadcast(updateEvent);
+  }
+
+  // 🎰 Forcer une mise à jour de la balance (appelée après un match/jackpot)
+  public async forceRefreshJackpotBalance(): Promise<void> {
+    console.log('🔄 [SSE] Force refreshing jackpot balance...');
+    this.jackpotBalanceLastFetch = 0; // Forcer le refresh
+    await this.refreshJackpotBalance();
+  }
+
+  // 🎰 Obtenir la balance jackpot actuelle (pour debug)
+  public getJackpotBalance(): number {
+    return this.jackpotBalance;
+  }
+
+  // 🎰 Démarrer le refresh périodique de la balance jackpot
+  private startJackpotBalanceRefresh(): void {
+    // Refresh toutes les 5 minutes (300 secondes)
+    this.jackpotBalanceRefreshInterval = setInterval(
+      async () => {
+        await this.refreshJackpotBalance();
+      },
+      5 * 60 * 1000,
+    );
+
+    console.log(
+      '🎰 [SSE] Started periodic jackpot balance refresh (every 5 minutes)',
+    );
+  }
+
   // Cleanup
   destroy(): void {
     if (this.heartbeatInterval) {
@@ -451,6 +536,9 @@ export class SSEService {
     }
     if (this.volumeUpdateTimeout) {
       clearTimeout(this.volumeUpdateTimeout);
+    }
+    if (this.jackpotBalanceRefreshInterval) {
+      clearInterval(this.jackpotBalanceRefreshInterval);
     }
     this.clients.clear();
   }

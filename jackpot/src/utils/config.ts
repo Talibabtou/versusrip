@@ -36,7 +36,7 @@ export function loadConfig(): JackpotConfig {
       walletPrivateKey,
     },
     jackpot: {
-      triggerChance: 1 / 300, // 1/300 chance
+      triggerChance: 1, // 100% chance for testing (change back to 1/300 for production)
     },
   };
 }

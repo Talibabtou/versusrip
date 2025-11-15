@@ -580,6 +580,10 @@ class OracleService {
 
       // Envoyer une notification SSE au frontend
       await this.sendJackpotSSEEvent(result);
+
+      // 🎰 Forcer une mise à jour de la balance jackpot après distribution
+      const { sseService } = await import('./sseService');
+      await sseService.forceRefreshJackpotBalance();
     } catch (error) {
       console.error('❌ [Jackpot] Error processing jackpot result:', error);
     }
