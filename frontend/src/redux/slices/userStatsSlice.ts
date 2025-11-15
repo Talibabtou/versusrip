@@ -18,6 +18,13 @@ export interface UserStats {
   referrerCode: string | null;
   refCount: number;
   referralGain: number;
+  totalJackpot: number;
+  jackpotDistributions: Array<{
+    jackpotNumber: number;
+    jackpotAmount?: number;
+    amount: number;
+    txOut?: string;
+  }>;
   recentMatches: Array<{
     matchId: string;
     date: string;

@@ -1,8 +1,8 @@
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { db } from '../config/database';
-import { bets, matches, users } from '../db/schema';
+import { bets, jackpot, jackpotDistributions, matches, users } from '../db/schema';
 import { userStatsCache } from '../services/cacheService';
 
 // Types pour les stats utilisateur
@@ -78,6 +78,7 @@ async function getUserStats(
       .select({
         totalVolume: users.totalVolume,
         totalGain: users.totalGain,
+        totalJackpot: users.totalJackpot,
         nbBet: users.nbBet,
         refCode: users.refCode,
         referrerId: users.referrerId,
@@ -122,6 +123,7 @@ async function getUserStats(
           totalVolume: 0,
           totalGain: 0,
           totalPnL: 0,
+          totalJackpot: 0,
           nbBets: 0,
           winningBets: 0,
           winPercentage: 0,
@@ -130,6 +132,7 @@ async function getUserStats(
           referrerCode: null,
           refCount: 0,
           referralGain: 0,
+          jackpotDistributions: [],
           recentMatches: [],
         };
 
@@ -279,12 +282,37 @@ async function getUserStats(
       });
     }
 
+    // Récupérer les distributions de jackpot pour cet utilisateur
+    let jackpotDistributions: any[] = [];
+    if (userId.length > 0) {
+      const jackpotResult = await db
+        .select({
+          jackpotNumber: jackpot.jackpotNumber,
+          jackpotAmount: jackpot.amount,
+          amount: jackpotDistributions.amount,
+          txOut: jackpotDistributions.txOut,
+        })
+        .from(jackpotDistributions)
+        .innerJoin(jackpot, eq(jackpotDistributions.jackpotId, jackpot.id))
+        .where(eq(jackpotDistributions.userId, userId[0].id))
+        .orderBy(desc(jackpot.jackpotNumber))
+        .limit(10); // Limiter aux 10 derniers jackpots
+
+      jackpotDistributions = jackpotResult.map(jp => ({
+        jackpotNumber: jp.jackpotNumber,
+        jackpotAmount: parseFloat(jp.jackpotAmount?.toString() || '0'),
+        amount: parseFloat(jp.amount.toString()),
+        txOut: jp.txOut,
+      }));
+    }
+
     const result = {
       id: userId[0].id, // Ajout de l'ID utilisateur
       wallet,
       totalVolume,
       totalGain,
       totalPnL,
+      totalJackpot: parseFloat(user.totalJackpot?.toString() || '0'),
       nbBets,
       winningBets,
       winPercentage: Math.round(winPercentage * 100) / 100, // Arrondir à 2 décimales
@@ -293,6 +321,7 @@ async function getUserStats(
       referrerCode: referrerCode, // Nouveau champ : le refCode du parrain
       refCount: user.refCount || 0,
       referralGain: parseFloat(user.referralGain?.toString() || '0'),
+      jackpotDistributions,
       recentMatches,
     };
 
