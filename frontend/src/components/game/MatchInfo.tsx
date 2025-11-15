@@ -1,6 +1,7 @@
+import { useSelector } from 'react-redux';
+
 import { useGameState } from '@/redux/hooks';
 import { selectJackpotBalance } from '@/redux/slices/globalStatsSlice';
-import { useSelector } from 'react-redux';
 import { RootState } from '@/redux/types';
 
 export function MatchInfo() {

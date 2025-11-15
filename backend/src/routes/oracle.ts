@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { oracleAuth, jackpotAuth } from '../middleware/serviceAuth';
+import { jackpotAuth,oracleAuth } from '../middleware/serviceAuth';
 import { oracleService } from '../services/oracleService';
 
 // Interface pour les événements Oracle

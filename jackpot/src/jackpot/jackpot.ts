@@ -1,7 +1,7 @@
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { Connection, Keypair } from '@solana/web3.js';
 
-import { getWalletBalance } from '@/solana/wallet';
 import { sendSolToMultiple } from '@/solana/sender';
+import { getWalletBalance } from '@/solana/wallet';
 import { JackpotCheckRequest, JackpotResult } from '@/types';
 
 export class Jackpot {

@@ -1,5 +1,5 @@
+import { Connection, LAMPORTS_PER_SOL,PublicKey } from '@solana/web3.js';
 import { FastifyReply } from 'fastify';
-import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 
 import { GamePhase, SSEEvent } from '../types/game';
 import { userStatsCache } from './cacheService';
@@ -120,8 +120,12 @@ export class SSEService {
         // 🎰 Récupérer la balance du wallet jackpot
         let jackpotBalance = 0;
         try {
-          const connection = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com');
-          const jackpotWallet = new PublicKey('H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id');
+          const connection = new Connection(
+            process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
+          );
+          const jackpotWallet = new PublicKey(
+            'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
+          );
           const balance = await connection.getBalance(jackpotWallet);
           jackpotBalance = balance / LAMPORTS_PER_SOL;
         } catch (error) {

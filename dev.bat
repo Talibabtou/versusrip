@@ -85,7 +85,6 @@ goto end
 echo Running all checks...
 echo.
 echo 1. Linting...
-cd ..
 call npm run lint:fix
 if errorlevel 1 (
     echo Linting failed!

@@ -1,12 +1,12 @@
-import dotenv from 'dotenv';
 import { Connection } from '@solana/web3.js';
-import Fastify, { FastifyRequest, FastifyReply } from 'fastify';
+import dotenv from 'dotenv';
+import Fastify, { FastifyReply,FastifyRequest } from 'fastify';
 
 import { BackendClient } from '@/api/backendClient';
 import { Jackpot } from '@/jackpot/jackpot';
 import { loadKeypairFromEnv } from '@/solana/wallet';
-import { loadConfig } from '@/utils/config';
 import { JackpotCheckRequest } from '@/types';
+import { loadConfig } from '@/utils/config';
 
 // Load environment variables
 dotenv.config();
