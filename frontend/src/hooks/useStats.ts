@@ -31,6 +31,7 @@ interface StatsData {
     pnl: PnLEntry[];
   };
   recentMatches: RecentMatch[];
+  jackpotBalance: number;
   lastUpdated: string;
 }
 

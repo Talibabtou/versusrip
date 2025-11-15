@@ -1,5 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance } from 'fastify';
+import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 
 import { db } from '../config/database';
 import { fighters, matches, users } from '../db/schema';
@@ -30,6 +31,7 @@ interface CachedStats {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
+  jackpotBalance: number;
   lastUpdated: Date;
 }
 
@@ -131,6 +133,18 @@ class StatsCache {
       }),
     );
 
+    // 🎰 Récupérer la balance du wallet jackpot
+    let jackpotBalance = 0;
+    try {
+      const connection = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com');
+      const jackpotWallet = new PublicKey('H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id');
+      const balance = await connection.getBalance(jackpotWallet);
+      jackpotBalance = balance / LAMPORTS_PER_SOL;
+    } catch (error) {
+      console.warn('⚠️ [Stats] Failed to fetch jackpot balance:', error);
+      jackpotBalance = 0;
+    }
+
     const stats: CachedStats = {
       leaderboard: {
         volume: volumeTop10.map((user, index) => ({
@@ -149,6 +163,7 @@ class StatsCache {
         })),
       },
       recentMatches: matchesWithFighters,
+      jackpotBalance: jackpotBalance,
       lastUpdated: new Date(),
     };
 
@@ -193,7 +208,10 @@ export async function statsRoutes(fastify: FastifyInstance) {
 
       return {
         success: true,
-        data: stats,
+        data: {
+          ...stats,
+          lastUpdated: stats.lastUpdated.toISOString(),
+        },
         cached: isCached,
         timestamp: new Date().toISOString(),
       };
