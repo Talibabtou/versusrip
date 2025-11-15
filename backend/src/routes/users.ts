@@ -2,7 +2,13 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { db } from '../config/database';
-import { bets, jackpot, jackpotDistributions, matches, users } from '../db/schema';
+import {
+  bets,
+  jackpot,
+  jackpotDistributions,
+  matches,
+  users,
+} from '../db/schema';
 import { userStatsCache } from '../services/cacheService';
 
 // Types pour les stats utilisateur
@@ -303,9 +309,11 @@ async function getUserStats(
         .orderBy(desc(jackpotDistributions.jackpotNumber))
         .limit(10); // Limiter aux 10 derniers jackpots
 
-      jackpotDistributionsData = jackpotResult.map(jp => ({
+      jackpotDistributionsData = jackpotResult.map((jp) => ({
         jackpotNumber: Number(jp.jackpotNumber),
-        jackpotAmount: jp.jackpotAmount ? parseFloat(jp.jackpotAmount.toString()) : null,
+        jackpotAmount: jp.jackpotAmount
+          ? parseFloat(jp.jackpotAmount.toString())
+          : null,
         amount: parseFloat(jp.amount.toString()),
         txOut: jp.txOut,
       }));

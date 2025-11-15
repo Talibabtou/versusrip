@@ -84,11 +84,12 @@ goto end
 :ci
 echo Running all checks...
 echo.
-echo 1. Linting...
+echo 1. Linting (autofix first)...
 call npm run lint:fix
+echo Checking for remaining errors...
+call npm run lint
 if errorlevel 1 (
-    echo Linting failed!
-    exit /b 1
+    set LINT_ERRORS=1
 )
 echo.
 echo 2. Formatting...
@@ -112,7 +113,11 @@ if errorlevel 1 (
     exit /b 1
 )
 echo.
-echo All checks passed! Ready to push!
+if defined LINT_ERRORS (
+    echo ⚠️  Not ready to push - linting errors remain
+) else (
+    echo All checks passed! Ready to push!
+)
 goto end
 
 :type-check

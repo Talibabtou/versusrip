@@ -56,9 +56,11 @@ Health check avec balance du wallet.
 Vérifie si le jackpot doit trigger et distribue si oui.
 
 **Headers:**
+
 - `Authorization: Bearer <token>`
 
 **Body:**
+
 ```json
 {
   "matchId": "uuid",
@@ -75,6 +77,7 @@ Vérifie si le jackpot doit trigger et distribue si oui.
 ```
 
 **Response:**
+
 ```json
 {
   "triggered": true,
@@ -90,4 +93,3 @@ Vérifie si le jackpot doit trigger et distribue si oui.
   "timestamp": 1234567890
 }
 ```
-

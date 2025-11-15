@@ -90,8 +90,9 @@ export const selectRecentMatches = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.recentMatches;
 export const selectLeaderboard = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.leaderboard;
-export const selectJackpotBalance = (state: { globalStats: GlobalStatsState }) =>
-  state.globalStats.jackpotBalance;
+export const selectJackpotBalance = (state: {
+  globalStats: GlobalStatsState;
+}) => state.globalStats.jackpotBalance;
 export const selectGlobalStatsLoading = (state: {
   globalStats: GlobalStatsState;
 }) => state.globalStats.isLoading;

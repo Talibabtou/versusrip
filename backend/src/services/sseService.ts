@@ -1,4 +1,4 @@
-import { Connection, LAMPORTS_PER_SOL,PublicKey } from '@solana/web3.js';
+import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { FastifyReply } from 'fastify';
 
 import { GamePhase, SSEEvent } from '../types/game';

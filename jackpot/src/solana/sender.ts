@@ -59,4 +59,3 @@ export async function sendSolToMultiple(
 
   return txSignatures;
 }
-

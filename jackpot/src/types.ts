@@ -46,4 +46,3 @@ export interface JackpotResult {
 export interface JackpotState {
   currentBalance: number; // SOL balance in wallet
 }
-

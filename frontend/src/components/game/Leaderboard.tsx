@@ -369,45 +369,48 @@ export const Leaderboard = memo(function Leaderboard({
         </div>
 
         {/* Jackpot History Section */}
-        {userStats.jackpotDistributions && userStats.jackpotDistributions.length > 0 && (
-          <div className="mt-4">
-            <div className="text-sm font-semibold text-yellow-400 mb-2 flex items-center gap-2">
-              🎰 Jackpot History ({userStats.jackpotDistributions.length})
-            </div>
-            <div className="space-y-2 max-h-32 overflow-y-auto">
-              {userStats.jackpotDistributions.map((jackpot, index) => (
-                <div
-                  key={index}
-                  className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-3"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-yellow-300 text-sm font-semibold">
-                      Jackpot #{jackpot.jackpotNumber}
-                    </span>
-                    <span className="text-yellow-400 font-mono text-sm">
-                      +{jackpot.amount.toFixed(4)} SOL
-                    </span>
-                  </div>
-                  <div className="text-xs text-yellow-200/80 mb-2">
-                    Total Pool: {jackpot.jackpotAmount?.toFixed(4) || 'N/A'} SOL
-                  </div>
-                  {jackpot.txOut && (
-                    <div className="text-xs">
-                      <a
-                        href={`https://solscan.io/tx/${jackpot.txOut}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-yellow-300 hover:text-yellow-200 underline hover:no-underline transition-colors"
-                      >
-                        TX: {jackpot.txOut.slice(0, 8)}...{jackpot.txOut.slice(-8)}
-                      </a>
+        {userStats.jackpotDistributions &&
+          userStats.jackpotDistributions.length > 0 && (
+            <div className="mt-4">
+              <div className="text-sm font-semibold text-yellow-400 mb-2 flex items-center gap-2">
+                🎰 Jackpot History ({userStats.jackpotDistributions.length})
+              </div>
+              <div className="space-y-2 max-h-32 overflow-y-auto">
+                {userStats.jackpotDistributions.map((jackpot, index) => (
+                  <div
+                    key={index}
+                    className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-3"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-yellow-300 text-sm font-semibold">
+                        Jackpot #{jackpot.jackpotNumber}
+                      </span>
+                      <span className="text-yellow-400 font-mono text-sm">
+                        +{jackpot.amount.toFixed(4)} SOL
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    <div className="text-xs text-yellow-200/80 mb-2">
+                      Total Pool: {jackpot.jackpotAmount?.toFixed(4) || 'N/A'}{' '}
+                      SOL
+                    </div>
+                    {jackpot.txOut && (
+                      <div className="text-xs">
+                        <a
+                          href={`https://solscan.io/tx/${jackpot.txOut}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-yellow-300 hover:text-yellow-200 underline hover:no-underline transition-colors"
+                        >
+                          TX: {jackpot.txOut.slice(0, 8)}...
+                          {jackpot.txOut.slice(-8)}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
     );
   };

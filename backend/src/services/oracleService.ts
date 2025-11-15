@@ -736,11 +736,12 @@ class OracleService {
           jackpotNumber: jackpotNumber,
           jackpotAmount: result.jackpotAmount || 0,
           winnerCount: result.distributions?.length || 0,
-          winners: result.distributions?.map((d) => ({
-            wallet: d.wallet,
-            amount: d.amount,
-            txOut: d.txOut,
-          })) || [],
+          winners:
+            result.distributions?.map((d) => ({
+              wallet: d.wallet,
+              amount: d.amount,
+              txOut: d.txOut,
+            })) || [],
           timestamp: new Date(result.timestamp).toISOString(),
         },
       };

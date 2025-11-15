@@ -78,27 +78,30 @@ export const useMatchResolution = () => {
   const processedEventsRef = useRef<Set<string>>(new Set());
 
   // Fonction pour gérer les événements jackpot
-  const handleJackpotEvent = useCallback((jackpotData: JackpotEvent) => {
-    const userWallet = userStats.userStats?.wallet;
-    if (!userWallet) return;
+  const handleJackpotEvent = useCallback(
+    (jackpotData: JackpotEvent) => {
+      const userWallet = userStats.userStats?.wallet;
+      if (!userWallet) return;
 
-    // Vérifier si l'utilisateur est gagnant
-    const userWinner = jackpotData.data.winners.find(
-      winner => winner.wallet === userWallet
-    );
+      // Vérifier si l'utilisateur est gagnant
+      const userWinner = jackpotData.data.winners.find(
+        (winner) => winner.wallet === userWallet,
+      );
 
-    if (userWinner) {
-      // 🔔 Notification jackpot pour l'utilisateur gagnant
-      notifyJackpotWon(userWinner.amount, userWinner.txOut);
+      if (userWinner) {
+        // 🔔 Notification jackpot pour l'utilisateur gagnant
+        notifyJackpotWon(userWinner.amount, userWinner.txOut);
 
-      console.log('🎰 [useMatchResolution] Jackpot won!', {
-        jackpotNumber: jackpotData.data.jackpotNumber,
-        jackpotAmount: jackpotData.data.jackpotAmount,
-        userAmount: userWinner.amount,
-        txOut: userWinner.txOut,
-      });
-    }
-  }, [userStats.userStats?.wallet, notifyJackpotWon]);
+        console.log('🎰 [useMatchResolution] Jackpot won!', {
+          jackpotNumber: jackpotData.data.jackpotNumber,
+          jackpotAmount: jackpotData.data.jackpotAmount,
+          userAmount: userWinner.amount,
+          txOut: userWinner.txOut,
+        });
+      }
+    },
+    [userStats.userStats?.wallet, notifyJackpotWon],
+  );
 
   // Fonction pour configurer les handlers d'événements SSE
   const setupEventHandlers = (eventSource: EventSource) => {

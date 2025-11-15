@@ -1,4 +1,4 @@
-import { Connection, LAMPORTS_PER_SOL,PublicKey } from '@solana/web3.js';
+import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance } from 'fastify';
 
@@ -136,8 +136,12 @@ class StatsCache {
     // 🎰 Récupérer la balance du wallet jackpot
     let jackpotBalance = 0;
     try {
-      const connection = new Connection(process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com');
-      const jackpotWallet = new PublicKey('H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id');
+      const connection = new Connection(
+        process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
+      );
+      const jackpotWallet = new PublicKey(
+        'H7QXuqWyELUEBbYzfyLxWQ6ghvjGgH2acnjFxnmuj2id',
+      );
       const balance = await connection.getBalance(jackpotWallet);
       jackpotBalance = balance / LAMPORTS_PER_SOL;
     } catch (error) {

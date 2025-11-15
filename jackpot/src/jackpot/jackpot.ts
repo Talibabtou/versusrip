@@ -45,10 +45,7 @@ export class Jackpot {
     winners: Array<{ wallet: string; betAmount: number }>,
   ): Array<{ wallet: string; amount: number }> {
     // Calculate total bet amount from winners
-    const totalBetAmount = winners.reduce(
-      (sum, w) => sum + w.betAmount,
-      0,
-    );
+    const totalBetAmount = winners.reduce((sum, w) => sum + w.betAmount, 0);
 
     if (totalBetAmount === 0) {
       throw new Error('Total bet amount is zero');
@@ -64,9 +61,7 @@ export class Jackpot {
   /**
    * Process jackpot check and distribution if triggered
    */
-  async processJackpot(
-    request: JackpotCheckRequest,
-  ): Promise<JackpotResult> {
+  async processJackpot(request: JackpotCheckRequest): Promise<JackpotResult> {
     const { matchId, winners } = request;
 
     // Check if should trigger
@@ -120,4 +115,3 @@ export class Jackpot {
     return result;
   }
 }
-

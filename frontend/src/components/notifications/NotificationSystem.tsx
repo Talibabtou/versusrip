@@ -119,24 +119,25 @@ export function NotificationSystem() {
                     notification.type === 'jackpot_won'
                       ? '#FFD700' // Gold
                       : notification.type === 'payout_received'
-                      ? '#3BD825'
-                      : '#2596be',
+                        ? '#3BD825'
+                        : '#2596be',
                   border: `2px solid ${
                     notification.type === 'jackpot_won'
                       ? '#FFD700' // Gold
                       : notification.type === 'payout_received'
-                      ? '#3BD825'
-                      : '#2596be'
+                        ? '#3BD825'
+                        : '#2596be'
                   }`,
                   boxShadow: `0 0 10px ${
                     notification.type === 'jackpot_won'
                       ? '#FFD700' // Gold
                       : notification.type === 'payout_received'
-                      ? '#3BD825'
-                      : '#2596be'
+                        ? '#3BD825'
+                        : '#2596be'
                   }`,
                   fontFamily: "'Orbitron', sans-serif",
-                  height: notification.type === 'jackpot_won' ? '160px' : '150px',
+                  height:
+                    notification.type === 'jackpot_won' ? '160px' : '150px',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'center',
@@ -146,8 +147,8 @@ export function NotificationSystem() {
                     notification.type === 'jackpot_won'
                       ? '#FFD700' // Gold
                       : notification.type === 'payout_received'
-                      ? '#3BD825'
-                      : '#2596be',
+                        ? '#3BD825'
+                        : '#2596be',
                 }),
               }}
             >
@@ -165,8 +166,8 @@ export function NotificationSystem() {
                     {notification.type === 'jackpot_won'
                       ? '🎰 JACKPOT WON! 🎰'
                       : notification.type === 'payout_received'
-                      ? 'Payout Received'
-                      : 'Refund Received'}
+                        ? 'Payout Received'
+                        : 'Refund Received'}
                   </h3>
                   <div
                     style={{
@@ -200,8 +201,8 @@ export function NotificationSystem() {
                             notification.type === 'jackpot_won'
                               ? '#FFD700'
                               : notification.type === 'payout_received'
-                              ? '#3BD825'
-                              : '#2596be',
+                                ? '#3BD825'
+                                : '#2596be',
                           textDecoration: 'underline',
                           fontFamily: 'monospace',
                         }}
@@ -223,8 +224,8 @@ export function NotificationSystem() {
                         notification.type === 'jackpot_won'
                           ? '#FFD700'
                           : notification.type === 'payout_received'
-                          ? '#3BD825'
-                          : '#2596be',
+                            ? '#3BD825'
+                            : '#2596be',
                       fontSize: '20px',
                       cursor: 'pointer',
                       transition: 'text-shadow 0.3s ease',
@@ -234,8 +235,8 @@ export function NotificationSystem() {
                         notification.type === 'jackpot_won'
                           ? '#FFD700'
                           : notification.type === 'payout_received'
-                          ? '#3BD825'
-                          : '#2596be'
+                            ? '#3BD825'
+                            : '#2596be'
                       }`)
                     }
                     onMouseLeave={(e) =>

@@ -1,6 +1,6 @@
 import { Connection } from '@solana/web3.js';
 import dotenv from 'dotenv';
-import Fastify, { FastifyReply,FastifyRequest } from 'fastify';
+import Fastify, { FastifyReply, FastifyRequest } from 'fastify';
 
 import { BackendClient } from '@/api/backendClient';
 import { Jackpot } from '@/jackpot/jackpot';
@@ -24,11 +24,7 @@ async function main() {
   const wallet = loadKeypairFromEnv();
 
   // Initialize jackpot
-  const jackpot = new Jackpot(
-    connection,
-    wallet,
-    config.jackpot.triggerChance,
-  );
+  const jackpot = new Jackpot(connection, wallet, config.jackpot.triggerChance);
 
   // Initialize backend client
   const backendClient = new BackendClient(config.backend);
@@ -94,9 +90,7 @@ async function main() {
   // Start server
   try {
     await fastify.listen({ port: config.port, host: '0.0.0.0' });
-    logger.info(
-      `🎰 Jackpot worker started on port ${config.port}`,
-    );
+    logger.info(`🎰 Jackpot worker started on port ${config.port}`);
     logger.info(`Wallet: ${wallet.publicKey.toBase58()}`);
     const balance = await jackpot.getBalance();
     logger.info(`Balance: ${balance} SOL`);
@@ -120,4 +114,3 @@ main().catch((error) => {
   console.error('Fatal error:', error);
   process.exit(1);
 });
-

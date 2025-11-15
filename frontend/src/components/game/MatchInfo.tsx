@@ -137,7 +137,10 @@ export function MatchInfo() {
               title="1/300 chance per match"
             >
               <div className="text-base text-white font-bold tracking-wide">
-                JACKPOT: <span className="text-xl font-mono font-bold text-white">{jackpotBalance?.toFixed(4) || '0.0000'} SOL</span>
+                JACKPOT:{' '}
+                <span className="text-xl font-mono font-bold text-white">
+                  {jackpotBalance?.toFixed(4) || '0.0000'} SOL
+                </span>
               </div>
             </div>
           </div>
