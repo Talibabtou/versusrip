@@ -32,6 +32,7 @@ export default [
       'frontend/**/*.{js,jsx,ts,tsx}',
       'oracle/**/*.{js,ts}',
       'scraper/**/*.{js,ts}',
+      'jackpot/**/*.{js,ts}',
     ],
     languageOptions: {
       globals: {
