@@ -52,6 +52,7 @@ export default [
         global: 'readonly',
         NodeJS: 'readonly',
         fetch: 'readonly',
+        AbortController: 'readonly',
       },
     },
   },

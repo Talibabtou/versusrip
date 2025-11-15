@@ -1,6 +1,6 @@
+import { Connection, LAMPORTS_PER_SOL,PublicKey } from '@solana/web3.js';
 import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance } from 'fastify';
-import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 
 import { db } from '../config/database';
 import { fighters, matches, users } from '../db/schema';
