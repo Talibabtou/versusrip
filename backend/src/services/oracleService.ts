@@ -718,13 +718,16 @@ class OracleService {
 
       // Récupérer le dernier numéro de jackpot pour l'événement
       const { db } = await import('./../db/connection');
+      const { jackpot } = await import('./../db/schema');
+      const { desc } = await import('drizzle-orm');
+
       const lastJackpot = await db
-        .select({ jackpotNumber: 'jackpot_number' })
-        .from('jackpot')
-        .orderBy('jackpot_number', 'desc')
+        .select({ jackpotNumber: jackpot.jackpotNumber })
+        .from(jackpot)
+        .orderBy(desc(jackpot.jackpotNumber))
         .limit(1);
 
-      const jackpotNumber = lastJackpot[0]?.jackpotNumber || 1;
+      const jackpotNumber = Number(lastJackpot[0]?.jackpotNumber) || 1;
 
       const eventData = {
         type: 'jackpot_won',

@@ -287,7 +287,7 @@ async function getUserStats(
     if (userId.length > 0) {
       const jackpotResult = await db
         .select({
-          jackpotNumber: jackpot.jackpotNumber,
+          jackpotNumber: jackpotDistributions.jackpotNumber,
           jackpotAmount: jackpot.amount,
           amount: jackpotDistributions.amount,
           txOut: jackpotDistributions.txOut,
@@ -295,7 +295,7 @@ async function getUserStats(
         .from(jackpotDistributions)
         .innerJoin(jackpot, eq(jackpotDistributions.jackpotId, jackpot.id))
         .where(eq(jackpotDistributions.userId, userId[0].id))
-        .orderBy(desc(jackpot.jackpotNumber))
+        .orderBy(desc(jackpotDistributions.jackpotNumber))
         .limit(10); // Limiter aux 10 derniers jackpots
 
       jackpotDistributions = jackpotResult.map(jp => ({
