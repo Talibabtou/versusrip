@@ -53,10 +53,11 @@ export const globalStatsSlice = createSlice({
     },
 
     // Réinitialiser les stats (nouveau match)
+    // 🎰 ATTENTION : Ne pas reset jackpotBalance qui doit être persistante !
     resetGlobalStats: (state) => {
       state.leaderboard = null;
       state.recentMatches = null;
-      state.jackpotBalance = null;
+      // state.jackpotBalance = null; // ← COMMENTÉ : balance persistante !
       state.lastUpdated = null;
       state.error = null;
       //console.log("🔄 Global stats reset for new match");
