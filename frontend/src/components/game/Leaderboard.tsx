@@ -268,7 +268,6 @@ export const Leaderboard = memo(function Leaderboard({
     };
 
     fetchDomains();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats?.leaderboard?.volume, stats?.leaderboard?.pnl]);
 
   // Render functions for each tab

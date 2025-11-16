@@ -25,6 +25,8 @@ const eslintConfig = [
           varsIgnorePattern: '^_',
         },
       ],
+      // Ensure react-hooks rules are available
+      'react-hooks/exhaustive-deps': 'warn',
     },
   },
 ];

@@ -22,24 +22,83 @@ jobs:
           cache: 'npm'
 
       - name: Install root dependencies
-        run: npm install
+        run: npm install --silent
 
       - name: Install service dependencies
         run: |
-          cd backend && npm install
-          cd ../frontend && npm install
-          cd ../oracle && npm install
-          cd ../scraper && npm install
+          echo "Installing dependencies..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo -n "$service... "
+            cd $service && npm install --silent && echo "✓" || (echo "✗" && exit 1)
+            cd ..
+          done
 
       - name: Lint check
         run: |
-          echo "Running autofix..."
-          npm run lint:fix || true
-          echo "Checking for remaining errors..."
-          npm run lint || echo "⚠️ Linting issues found - not ready to push"
+          echo "1. Linting (autofix)..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo "  $service:"
+            cd $service && npm run lint:fix >/dev/null 2>&1 || true
+            cd ..
+          done
+          echo "  Checking remaining issues..."
+          echo ""
+          for service in backend frontend jackpot oracle scraper; do
+            cd $service && npm run lint 2>&1 | grep -v "^>" | grep -v "^$" >/tmp/${service}_lint.log || true
+            cd ..
+          done
+          echo ""
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "❌ ERRORS (Priority)"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          TOTAL_LINT_ERRORS=0
+          for service in backend frontend jackpot oracle scraper; do
+            LINT_LOG="/tmp/${service}_lint.log"
+            SERVICE_ERRORS=$(grep -E "^\s+[0-9]+:[0-9]+\s+error\s|^[0-9]+:[0-9]+\s+Error:" "$LINT_LOG" 2>/dev/null | wc -l | tr -d ' ')
+            if [ -z "$SERVICE_ERRORS" ] || [ "$SERVICE_ERRORS" = "" ]; then SERVICE_ERRORS=0; fi
+            if [ "$SERVICE_ERRORS" -gt 0 ]; then
+              echo ""
+              echo "  [$service] $SERVICE_ERRORS error(s):"
+              grep -E "^/.*\.(ts|tsx|js|jsx)$|^\./.*\.(ts|tsx|js|jsx)$|^\s+[0-9]+:[0-9]+\s+error\s|^[0-9]+:[0-9]+\s+Error:" "$LINT_LOG" 2>/dev/null | sed "s|^|    $service/|"
+              TOTAL_LINT_ERRORS=$((TOTAL_LINT_ERRORS + SERVICE_ERRORS))
+            fi
+          done
+          if [ "$TOTAL_LINT_ERRORS" -eq 0 ]; then
+            echo "  ✓ No errors found"
+          fi
+          echo ""
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "⚠️  WARNINGS"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          TOTAL_LINT_WARNINGS=0
+          for service in backend frontend jackpot oracle scraper; do
+            LINT_LOG="/tmp/${service}_lint.log"
+            SERVICE_WARNINGS=$(grep -E "^\s+[0-9]+:[0-9]+\s+warning\s|^[0-9]+:[0-9]+\s+Warning:" "$LINT_LOG" 2>/dev/null | wc -l | tr -d ' ')
+            if [ -z "$SERVICE_WARNINGS" ] || [ "$SERVICE_WARNINGS" = "" ]; then SERVICE_WARNINGS=0; fi
+            if [ "$SERVICE_WARNINGS" -gt 0 ]; then
+              echo ""
+              echo "  [$service] $SERVICE_WARNINGS warning(s):"
+              grep -E "^/.*\.(ts|tsx|js|jsx)$|^\./.*\.(ts|tsx|js|jsx)$|^\s+[0-9]+:[0-9]+\s+warning\s|^[0-9]+:[0-9]+\s+Warning:" "$LINT_LOG" 2>/dev/null | sed "s|^|    $service/|"
+              TOTAL_LINT_WARNINGS=$((TOTAL_LINT_WARNINGS + SERVICE_WARNINGS))
+            fi
+          done
+          if [ "$TOTAL_LINT_WARNINGS" -eq 0 ]; then
+            echo "  ✓ No warnings found"
+          fi
+          rm -f /tmp/*_lint.log 2>/dev/null
+          if [ "$TOTAL_LINT_ERRORS" -gt 0 ]; then
+            exit 1
+          fi
 
       - name: Format check
-        run: npm run format:check
+        run: |
+          echo "2. Formatting..."
+          if npm run format:check >/dev/null 2>&1; then
+            echo "  ✓ Formatting OK"
+          else
+            echo "  ✗ Formatting failed"
+            exit 1
+          fi
 
   # Build testing
   build-test:
@@ -57,21 +116,22 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd backend && npm install
-          cd ../frontend && npm install
-          cd ../oracle && npm install
-          cd ../scraper && npm install
+          echo "Installing dependencies..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo -n "$service... "
+            cd $service && npm install --silent && echo "✓" || (echo "✗" && exit 1)
+            cd ..
+          done
 
       - name: Test builds
         run: |
-          echo "Building backend..."
-          cd backend && npm run build
-          echo "Building frontend..."
-          cd ../frontend && npm run build
-          echo "Building oracle..."
-          cd ../oracle && npm run build
-          echo "Building scraper..."
-          cd ../scraper && npm run build
+          echo "3. Building..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo -n "  $service... "
+            cd $service && npm run build >/dev/null 2>&1 && echo "✓" || (echo "✗" && cd .. && exit 1)
+            cd ..
+          done
+          echo "  ✓ All builds successful"
 
   # Type checking
   type-check:
@@ -89,14 +149,34 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd backend && npm install
-          cd ../frontend && npm install
-          cd ../oracle && npm install
-          cd ../scraper && npm install
+          echo "Installing dependencies..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo -n "$service... "
+            cd $service && npm install --silent && echo "✓" || (echo "✗" && exit 1)
+            cd ..
+          done
 
       - name: Type check
         run: |
-          cd backend && npm run type-check || echo "No type-check script in backend"
-          cd ../frontend && npm run type-check || echo "No type-check script in frontend"
-          cd ../oracle && npm run type-check || echo "No type-check script in oracle"
-          cd ../scraper && npm run type-check || echo "No type-check script in scraper"
+          echo "4. Type checking..."
+          for service in backend frontend jackpot oracle scraper; do
+            echo -n "  $service... "
+            cd $service
+            if [ "$service" = "backend" ] || [ "$service" = "jackpot" ] || [ "$service" = "oracle" ]; then
+              if npm run type-check >/dev/null 2>&1; then
+                echo "✓"
+              else
+                echo "✗"
+                cd ..
+                exit 1
+              fi
+            elif npx tsc --noEmit >/dev/null 2>&1; then
+              echo "✓"
+            else
+              echo "✗"
+              cd ..
+              exit 1
+            fi
+            cd ..
+          done
+          echo "  ✓ All type checks passed"
