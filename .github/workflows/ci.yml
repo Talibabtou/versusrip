@@ -49,7 +49,7 @@ jobs:
           done
           echo ""
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "❌ ERRORS (Priority)"
+          echo "❌ ERRORS"
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
           TOTAL_LINT_ERRORS=0
           for service in backend frontend jackpot oracle scraper; do

@@ -115,18 +115,18 @@ for %%s in (backend frontend jackpot oracle scraper) do (
 echo   Checking remaining issues...
 echo.
 echo ========================================
-echo ERRORS (Priority)
+echo ERRORS
 echo ========================================
 set TOTAL_LINT_ERRORS=0
 for %%s in (backend frontend jackpot oracle scraper) do (
-    cd %%s && call npm run lint 2>&1 | findstr /V "^>" | findstr /V "^$" >..\%%s_lint.log && cd ..
+    cd %%s && call npm run lint 2>&1 | findstr /V /C:">" | findstr /V /C:"" >..\%%s_lint.log && cd ..
     if exist ..\%%s_lint.log (
-        findstr /R "[0-9][0-9]*:[0-9][0-9]*.*error" ..\%%s_lint.log | findstr /V "warning" >..\%%s_errors.tmp 2>nul
+        findstr /R "[0-9][0-9]*:[0-9][0-9]*.*error" ..\%%s_lint.log | findstr /V /C:"warning" | findstr /V /C:"Warning" >..\%%s_errors.tmp 2>nul
         for /f %%i in ('type ..\%%s_errors.tmp 2^>nul ^| find /c /v ""') do set ERR_COUNT=%%i
         if !ERR_COUNT! gtr 0 (
             echo.
             echo   [%%s] !ERR_COUNT! error(s):
-            type ..\%%s_lint.log | findstr /R "^\./.*\.ts$" /R "^\./.*\.tsx$" /R "^\./.*\.js$" /R "^\./.*\.jsx$" /R "^[A-Za-z]:.*\.ts$" /R "^[A-Za-z]:.*\.tsx$" /R "^[A-Za-z]:.*\.js$" /R "^[A-Za-z]:.*\.jsx$" /R "[0-9][0-9]*:[0-9][0-9]*.*error" /R "[0-9][0-9]*:[0-9][0-9]*.*Error:" | findstr /V "warning" /V "Warning"
+            findstr /R "^\./.*\.ts" "^\./.*\.tsx" "^\./.*\.js" "^\./.*\.jsx" "^[A-Za-z]:.*\.ts" "^[A-Za-z]:.*\.tsx" "^[A-Za-z]:.*\.js" "^[A-Za-z]:.*\.jsx" "[0-9][0-9]*:[0-9][0-9]*.*error" "[0-9][0-9]*:[0-9][0-9]*.*Error:" ..\%%s_lint.log | findstr /V /C:"warning" | findstr /V /C:"Warning"
             set /a TOTAL_LINT_ERRORS+=!ERR_COUNT!
         )
         del ..\%%s_errors.tmp 2>nul
@@ -143,12 +143,12 @@ echo ========================================
 set TOTAL_LINT_WARNINGS=0
 for %%s in (backend frontend jackpot oracle scraper) do (
     if exist ..\%%s_lint.log (
-        findstr /R "[0-9][0-9]*:[0-9][0-9]*.*warning" /R "[0-9][0-9]*:[0-9][0-9]*.*Warning:" /C:"Warning:" ..\%%s_lint.log >..\%%s_warnings.tmp 2>nul
+        findstr /R "[0-9][0-9]*:[0-9][0-9]*.*warning" "[0-9][0-9]*:[0-9][0-9]*.*Warning:" ..\%%s_lint.log >..\%%s_warnings.tmp 2>nul
         for /f %%i in ('type ..\%%s_warnings.tmp 2^>nul ^| find /c /v ""') do set WARN_COUNT=%%i
         if !WARN_COUNT! gtr 0 (
             echo.
             echo   [%%s] !WARN_COUNT! warning(s):
-            type ..\%%s_lint.log | findstr /R "^\./.*\.ts$" /R "^\./.*\.tsx$" /R "^\./.*\.js$" /R "^\./.*\.jsx$" /R "^[A-Za-z]:.*\.ts$" /R "^[A-Za-z]:.*\.tsx$" /R "^[A-Za-z]:.*\.js$" /R "^[A-Za-z]:.*\.jsx$" /R "[0-9][0-9]*:[0-9][0-9]*.*warning" /R "[0-9][0-9]*:[0-9][0-9]*.*Warning:" /C:"Warning:"
+            findstr /R "^\./.*\.ts" "^\./.*\.tsx" "^\./.*\.js" "^\./.*\.jsx" "^[A-Za-z]:.*\.ts" "^[A-Za-z]:.*\.tsx" "^[A-Za-z]:.*\.js" "^[A-Za-z]:.*\.jsx" "[0-9][0-9]*:[0-9][0-9]*.*warning" "[0-9][0-9]*:[0-9][0-9]*.*Warning:" ..\%%s_lint.log
             set /a TOTAL_LINT_WARNINGS+=!WARN_COUNT!
         )
         del ..\%%s_warnings.tmp 2>nul

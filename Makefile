@@ -104,7 +104,7 @@ ci: install
 		cd ..; \
 	done; \
 	echo "$(RED)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
-	echo "$(RED)❌ ERRORS (Priority)$(NC)"; \
+	echo "$(RED)❌ ERRORS$(NC)"; \
 	echo "$(RED)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	for service in $(SERVICES); do \
 		LINT_LOG="/tmp/$${service}_lint.log"; \
