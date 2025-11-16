@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable no-undef */
+
 const SNS_API_BASE = 'https://api.sns.id';
 const BONFIDA_API_BASE = 'https://sns-api.bonfida.com';
 const CACHE_KEY = 'sns_domains';
