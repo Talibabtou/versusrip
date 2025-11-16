@@ -11,6 +11,7 @@
     "lint:fix": "next lint --fix"
   },
   "dependencies": {
+    "@bonfida/spl-name-service": "^3.0.16",
     "@coral-xyz/anchor": "^0.31.1",
     "@reduxjs/toolkit": "^2.9.0",
     "@solana/wallet-adapter-react": "^0.15.39",

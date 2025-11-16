@@ -5,8 +5,10 @@ import { memo, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useAchievements } from '@/hooks/useAchievements';
+import { formatDisplayName } from '@/hooks/useDisplayAddress';
 import { useStats } from '@/hooks/useStats';
 import { RootState } from '@/redux';
+import { fetchSNSDomains, getDisplayDomain } from '@/services/snsService';
 
 interface LeaderboardProps {
   isExpanded: boolean;
@@ -14,18 +16,30 @@ interface LeaderboardProps {
   isMobile: boolean;
 }
 
-interface BetData {
-  b_id: string;
-  team: 'red' | 'blue';
-  volume: number;
-  won: boolean;
-  payout: number | null;
-}
-
 // Helper functions
-const formatWallet = (wallet: string) => `${wallet.slice(0, 7)}...`;
 const formatFighterName = (name: string) =>
   name.length > 10 ? `${name.slice(0, 10)}...` : name;
+
+// Memoized component to display wallet address with SNS support
+const WalletDisplay = memo(function WalletDisplay({
+  wallet,
+  snsDomain,
+}: {
+  wallet: string;
+  snsDomain?: string | null;
+}) {
+  const displayName = formatDisplayName(wallet, snsDomain);
+  const isSNS = !!snsDomain;
+
+  return (
+    <span
+      className={`truncate ${isSNS ? 'text-white font-medium' : 'text-gray-300'}`}
+      title={isSNS ? displayName : wallet}
+    >
+      {displayName}
+    </span>
+  );
+});
 
 // Fonction pour générer une description claire à partir de la clé
 const getAchievementDescription = (key: string): string => {
@@ -130,7 +144,7 @@ const aggregateBetsByColor = (matches: any[]) => {
         bluePayout: 0,
         totalBetAmount: 0,
         totalPayout: 0,
-        bets: [], // Garder tous les bets individuels pour debug
+        bets: [],
       });
     }
 
@@ -176,6 +190,10 @@ export const Leaderboard = memo(function Leaderboard({
     'volume' | 'pnl' | 'user' | 'history' | 'achievements'
   >('volume');
   const [showContent, setShowContent] = useState(false);
+  const [snsDomainsMap, setSnsDomainsMap] = useState<Map<string, string>>(
+    new Map(),
+  );
+  const [snsLoading, setSnsLoading] = useState<boolean>(false);
 
   // Handle close with smooth retracting
   const handleToggle = () => {
@@ -206,6 +224,53 @@ export const Leaderboard = memo(function Leaderboard({
     }
   }, [isExpanded]);
 
+  // Batch fetch SNS domains for all wallets in leaderboard
+  useEffect(() => {
+    if (!stats?.leaderboard || snsLoading) return;
+
+    const allWallets = new Set<string>();
+
+    // Collect all unique wallet addresses from volume and pnl leaderboards
+    if (stats.leaderboard.volume) {
+      stats.leaderboard.volume.forEach((item) => {
+        allWallets.add(item.wallet);
+      });
+    }
+    if (stats.leaderboard.pnl) {
+      stats.leaderboard.pnl.forEach((item) => {
+        allWallets.add(item.wallet);
+      });
+    }
+
+    if (allWallets.size === 0) return;
+
+    const fetchDomains = async () => {
+      setSnsLoading(true);
+      try {
+        // Fetch all domains (includes primary domain fetching)
+        const domainsMap = await fetchSNSDomains(Array.from(allWallets));
+
+        // Convert to Map<string, string> (pubkey -> display domain)
+        const result = new Map<string, string>();
+        domainsMap.forEach((entry, pubkey) => {
+          const displayDomain = getDisplayDomain(entry);
+          if (displayDomain) {
+            result.set(pubkey, displayDomain);
+          }
+        });
+
+        setSnsDomainsMap(result);
+      } catch (error) {
+        console.error('Error batch fetching SNS domains:', error);
+      } finally {
+        setSnsLoading(false);
+      }
+    };
+
+    fetchDomains();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats?.leaderboard?.volume, stats?.leaderboard?.pnl]);
+
   // Render functions for each tab
   const renderVolumeTab = () => (
     <div className="space-y-2">
@@ -230,9 +295,10 @@ export const Leaderboard = memo(function Leaderboard({
             key={index}
             className="grid grid-cols-2 gap-2 p-2 bg-gray-800/50 rounded text-sm hover:bg-gray-800/70 transition-colors"
           >
-            <span className="text-gray-300 truncate">
-              {formatWallet(item.wallet)}
-            </span>
+            <WalletDisplay
+              wallet={item.wallet}
+              snsDomain={snsDomainsMap.get(item.wallet) || null}
+            />
             <span className="text-right text-white font-mono">
               {item.volume.toFixed(2)}
             </span>
@@ -270,9 +336,10 @@ export const Leaderboard = memo(function Leaderboard({
             key={index}
             className="grid grid-cols-2 gap-2 p-2 bg-gray-800/50 rounded text-sm hover:bg-gray-800/70 transition-colors"
           >
-            <span className="text-gray-300 truncate">
-              {formatWallet(item.wallet)}
-            </span>
+            <WalletDisplay
+              wallet={item.wallet}
+              snsDomain={snsDomainsMap.get(item.wallet) || null}
+            />
             <span
               className={`text-right font-mono ${
                 item.pnl >= 0 ? 'text-green-400' : 'text-red-400'
@@ -292,8 +359,6 @@ export const Leaderboard = memo(function Leaderboard({
   );
 
   const renderUserStats = () => {
-    // Debug logs
-
     if (userStatsLoading) {
       return (
         <div className="text-center py-8 text-gray-400">
@@ -550,8 +615,6 @@ export const Leaderboard = memo(function Leaderboard({
   };
 
   const renderHistory = () => {
-    // 🔍 DEBUG : Log des données reçues
-
     if (!userStats?.recentMatches || userStats.recentMatches.length === 0) {
       return (
         <div className="text-center py-8 text-gray-400">

@@ -9,7 +9,7 @@ const getCSP = (isDev: boolean): string => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https:",
-    "connect-src 'self' https://api.versus.rip https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com",
+    "connect-src 'self' https://api.versus.rip https://api.sns.id https://sns-api.bonfida.com https://api.mainnet-beta.solana.com https://api.devnet.solana.com https://*.quiknode.pro https://*.solana.com wss://*.quiknode.pro wss://*.solana.com wss://api.mainnet-beta.solana.com wss://api.devnet.solana.com",
     'frame-src https://player.twitch.tv',
   ];
 
