@@ -85,6 +85,9 @@ async function fetchCompleteGlobalStats() {
     }),
   );
 
+  // 🎰 Utiliser la balance jackpot cachée (pas de fetch RPC supplémentaire)
+  const jackpotBalance = sseService.getJackpotBalance();
+
   // Construire l'objet complet comme dans stats.ts
   return {
     leaderboard: {
@@ -104,6 +107,7 @@ async function fetchCompleteGlobalStats() {
       })),
     },
     recentMatches: matchesWithFighters,
+    jackpotBalance: jackpotBalance, // ✅ Balance cachée à jour
     lastUpdated: new Date().toISOString(),
   };
 }

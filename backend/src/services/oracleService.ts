@@ -374,6 +374,10 @@ class OracleService {
       this.notifyJackpotWorkerIfNeeded(invalidMatch, bets).catch((err) => {
         console.warn('⚠️ [Jackpot] Notification failed (non-critical):', err);
       });
+
+      // 🎰 Mise à jour immédiate de la balance jackpot (après +1% des payouts)
+      const { sseService } = await import('./sseService');
+      await sseService.forceRefreshJackpotBalance();
     } catch (error) {
       console.error('❌ [OracleHTTP] Erreur traitement payout:', error);
     }
