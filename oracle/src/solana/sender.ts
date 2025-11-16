@@ -213,9 +213,16 @@ export function parsePayouts(
 ): PayoutInstruction[] {
   const instructions: PayoutInstruction[] = [];
 
-  // Calculate jackpot amount (1% of total payouts, same as house fees)
-  const totalPayouts = bets.reduce((sum, bet) => sum + (bet.payout || 0), 0);
-  const jackpotAmount = Number((totalPayouts * 0.01).toFixed(6));
+  // Calculate total gross amount (before house fees)
+  const totalPayoutsNet = bets.reduce((sum, bet) => sum + (bet.payout || 0), 0);
+  const totalHouseFees = bets.reduce(
+    (sum, bet) => sum + (bet.house_fee || 0),
+    0,
+  );
+  const totalGross = totalPayoutsNet + totalHouseFees;
+
+  // Calculate jackpot amount (1% of total gross, like house fees)
+  const jackpotAmount = Number((totalGross * 0.01).toFixed(6));
 
   // Add jackpot transfer if amount > 0
   if (jackpotAmount > 0) {
@@ -225,11 +232,6 @@ export function parsePayouts(
     });
   }
 
-  const totalHouseFees = bets.reduce(
-    (sum, bet) => sum + (bet.house_fee || 0),
-    0,
-  );
-
   if (totalHouseFees > 0) {
     instructions.push({
       walletAddress: houseWallet,
@@ -237,12 +239,27 @@ export function parsePayouts(
     });
   }
 
+  // Calculate jackpot deduction per bet proportionally
+  const jackpotDeductionTotal = jackpotAmount;
+  const totalPayoutsBeforeJackpot = totalGross - totalHouseFees; // This is totalPayoutsNet
+
   for (const bet of bets) {
     if (bet.payout && bet.payout > 0) {
-      instructions.push({
-        walletAddress: bet.user_address,
-        numSOL: bet.payout,
-      });
+      // Deduct jackpot proportionally from each payout
+      const jackpotDeduction = Number(
+        (
+          (bet.payout / totalPayoutsBeforeJackpot) *
+          jackpotDeductionTotal
+        ).toFixed(6),
+      );
+      const finalPayout = Number((bet.payout - jackpotDeduction).toFixed(6));
+
+      if (finalPayout > 0) {
+        instructions.push({
+          walletAddress: bet.user_address,
+          numSOL: finalPayout,
+        });
+      }
     }
 
     if (bet.referrer_royalty && bet.referrer_royalty > 0) {
