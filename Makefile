@@ -26,9 +26,10 @@ help:
 	@echo "  make frontend-local   - Frontend → Local backend"
 	@echo ""
 	@echo "$(BLUE)Quality:$(NC)"
-	@echo "  make ci               - Run all checks (lint, format, type-check, build)"
+	@echo "  make ci               - Run all checks (lint, format, dep-check, type-check, build)"
 	@echo "  make build            - Test all builds"
 	@echo "  make type-check       - TypeScript type checking for all services"
+	@echo "  make dep-check        - Find unused/invalid dependencies in all services"
 	@echo ""
 	@echo "$(BLUE)Utils:$(NC)"
 	@echo "  make install          - Install all dependencies"
@@ -89,12 +90,13 @@ _run-scraper:
 ci: install
 	@echo "$(GREEN)🧪 Running all checks...$(NC)"
 	@echo ""
-	@TOTAL_LINT_ERRORS=0; TOTAL_LINT_WARNINGS=0; FORMAT_ERRORS=0; TYPE_ERRORS=0; BUILD_ERRORS=0; \
+	@TOTAL_LINT_ERRORS=0; TOTAL_LINT_WARNINGS=0; FORMAT_ERRORS=0; TYPE_ERRORS=0; BUILD_ERRORS=0; UNUSED_DEPS=0; \
 	echo "$(BLUE)1. Linting (autofix)...$(NC)"; \
 	for service in $(SERVICES); do \
-		echo "  $(BLUE)$$service:$(NC)"; \
+		printf "$(BLUE)  %s...$(NC) " "$$service"; \
 		cd $$service && npm run lint:fix >/dev/null 2>&1 || true; \
 		cd ..; \
+		echo "$(GREEN)✓$(NC)"; \
 	done; \
 	echo "$(BLUE)   Checking remaining issues...$(NC)"; \
 	echo ""; \
@@ -105,7 +107,7 @@ ci: install
 	done; \
 	echo "$(RED)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	echo "$(RED)❌ ERRORS$(NC)"; \
-	echo "$(RED)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
+	echo "$(RED)━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	for service in $(SERVICES); do \
 		LINT_LOG="/tmp/$${service}_lint.log"; \
 		SERVICE_ERRORS=$$(grep -E "^\s+[0-9]+:[0-9]+\s+error\s|^[0-9]+:[0-9]+\s+Error:" "$$LINT_LOG" 2>/dev/null | wc -l | tr -d ' '); \
@@ -123,7 +125,7 @@ ci: install
 	echo ""; \
 	echo "$(YELLOW)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	echo "$(YELLOW)⚠️  WARNINGS$(NC)"; \
-	echo "$(YELLOW)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
+	echo "$(YELLOW)━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	for service in $(SERVICES); do \
 		LINT_LOG="/tmp/$${service}_lint.log"; \
 		SERVICE_WARNINGS=$$(grep -E "^\s+[0-9]+:[0-9]+\s+warning\s|^[0-9]+:[0-9]+\s+Warning:" "$$LINT_LOG" 2>/dev/null | wc -l | tr -d ' '); \
@@ -140,36 +142,101 @@ ci: install
 	fi; \
 	rm -f /tmp/*_lint.log 2>/dev/null; \
 	echo ""; \
-	echo ""; \
 	echo "$(BLUE)2. Formatting...$(NC)"; \
-	if npm run format >/dev/null 2>&1; then \
+	if npm run format:check >/dev/null 2>&1; then \
 		echo "  $(GREEN)✓ Formatting OK$(NC)"; \
 	else \
 		echo "  $(RED)✗ Formatting failed$(NC)"; \
 		FORMAT_ERRORS=1; \
 	fi; \
 	echo ""; \
-	echo "$(BLUE)3. Type checking...$(NC)"; \
-	if $(MAKE) type-check >/tmp/typecheck.log 2>&1; then \
-		echo "  $(GREEN)✓ Type check OK$(NC)"; \
-	else \
-		echo "  $(RED)✗ Type check failed$(NC)"; \
-		cat /tmp/typecheck.log | grep -E "(error|Error)" | head -5 | sed 's/^/    /'; \
-		TYPE_ERRORS=1; \
+	echo "$(BLUE)3. Dependency check...$(NC)"; \
+	for service in $(SERVICES); do \
+		printf "$(BLUE)  %s...$(NC) " "$$service"; \
+		cd $$service && \
+		npx --yes depcheck --json >/tmp/$${service}_depcheck.json 2>/tmp/$${service}_depcheck.err || true; \
+		if [ -s /tmp/$${service}_depcheck.json ]; then \
+			if command -v jq >/dev/null 2>&1; then \
+				UNUSED_DEPS_LIST=$$(jq -r '.dependencies[]?' /tmp/$${service}_depcheck.json 2>/dev/null | tr '\n' ' ' || echo ""); \
+				UNUSED_DEV_LIST=$$(jq -r '.devDependencies[]?' /tmp/$${service}_depcheck.json 2>/dev/null | tr '\n' ' ' || echo ""); \
+			else \
+				UNUSED_DEPS_RAW=$$(sed -n 's/.*"dependencies":\s*\[\([^]]*\)\].*/\1/p' /tmp/$${service}_depcheck.json 2>/dev/null | sed 's/"//g' | sed 's/,/ /g' | xargs || echo ""); \
+				UNUSED_DEV_RAW=$$(sed -n 's/.*"devDependencies":\s*\[\([^]]*\)\].*/\1/p' /tmp/$${service}_depcheck.json 2>/dev/null | sed 's/"//g' | sed 's/,/ /g' | xargs || echo ""); \
+				UNUSED_DEPS_LIST="$$UNUSED_DEPS_RAW"; \
+				UNUSED_DEV_LIST="$$UNUSED_DEV_RAW"; \
+			fi; \
+			UNUSED_COUNT=$$(echo "$$UNUSED_DEPS_LIST $$UNUSED_DEV_LIST" | wc -w | tr -d ' '); \
+			if [ "$$UNUSED_COUNT" -gt 0 ]; then \
+				echo "$(YELLOW)$$UNUSED_COUNT unused package(s)$(NC)"; \
+				if [ -n "$$UNUSED_DEPS_LIST" ] && [ "$$UNUSED_DEPS_LIST" != "" ]; then \
+					echo "    $(YELLOW)Dependencies:$(NC) $$UNUSED_DEPS_LIST"; \
+				fi; \
+				if [ -n "$$UNUSED_DEV_LIST" ] && [ "$$UNUSED_DEV_LIST" != "" ]; then \
+					echo "    $(YELLOW)DevDependencies:$(NC) $$UNUSED_DEV_LIST"; \
+				fi; \
+				UNUSED_DEPS=$$((UNUSED_DEPS + UNUSED_COUNT)); \
+			else \
+				echo "$(GREEN)✓$(NC)"; \
+			fi; \
+		else \
+			ERROR_MSG=$$(cat /tmp/$${service}_depcheck.err 2>/dev/null | head -10 || echo ""); \
+			if [ -n "$$ERROR_MSG" ] && [ "$$ERROR_MSG" != "" ]; then \
+				echo "$(RED)depcheck error$(NC)"; \
+				echo "$$ERROR_MSG" | sed 's/^/    /'; \
+				UNUSED_DEPS=$$((UNUSED_DEPS + 1)); \
+			else \
+				echo "$(GREEN)✓$(NC)"; \
+			fi; \
+		fi; \
+		cd ..; \
+	done; \
+	rm -f /tmp/*_depcheck.* 2>/dev/null; \
+	if [ "$$UNUSED_DEPS" -eq 0 ]; then \
+		echo "  $(GREEN)✓ No unused dependencies$(NC)"; \
 	fi; \
 	echo ""; \
-	echo "$(BLUE)4. Building...$(NC)"; \
-	if $(MAKE) build >/tmp/build.log 2>&1; then \
-		echo "  $(GREEN)✓ Build OK$(NC)"; \
-	else \
-		echo "  $(RED)✗ Build failed$(NC)"; \
-		cat /tmp/build.log | grep -E "(error|Error|failed)" | head -5 | sed 's/^/    /'; \
-		BUILD_ERRORS=1; \
+	echo "$(BLUE)4. Type checking...$(NC)"; \
+	for service in $(SERVICES); do \
+		printf "$(BLUE)  %s...$(NC) " "$$service"; \
+		cd $$service && \
+		if [ "$$service" = "backend" ] || [ "$$service" = "jackpot" ] || [ "$$service" = "oracle" ]; then \
+			if npm run type-check >/dev/null 2>&1; then \
+				echo "$(GREEN)✓$(NC)"; \
+			else \
+				echo "$(RED)✗$(NC)"; \
+				TYPE_ERRORS=1; \
+			fi; \
+		elif npx tsc --noEmit >/dev/null 2>&1; then \
+			echo "$(GREEN)✓$(NC)"; \
+		else \
+			echo "$(RED)✗$(NC)"; \
+			TYPE_ERRORS=1; \
+		fi; \
+		cd ..; \
+	done; \
+	if [ "$$TYPE_ERRORS" -eq 0 ]; then \
+		echo "  $(GREEN)✓ All type checks passed$(NC)"; \
+	fi; \
+	echo ""; \
+	echo "$(BLUE)5. Building...$(NC)"; \
+	for service in $(SERVICES); do \
+		printf "$(BLUE)  %s...$(NC) " "$$service"; \
+		cd $$service && \
+		if npm run build >/dev/null 2>&1; then \
+			echo "$(GREEN)✓$(NC)"; \
+		else \
+			echo "$(RED)✗$(NC)"; \
+			BUILD_ERRORS=1; \
+		fi; \
+		cd ..; \
+	done; \
+	if [ "$$BUILD_ERRORS" -eq 0 ]; then \
+		echo "  $(GREEN)✓ All builds successful$(NC)"; \
 	fi; \
 	echo ""; \
 	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	echo "$(GREEN)📊 SUMMARY$(NC)"; \
-	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
+	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	if [ "$$TOTAL_LINT_ERRORS" -gt 0 ]; then \
 		echo "  $(RED)✗ Errors: $$TOTAL_LINT_ERRORS$(NC)"; \
 	else \
@@ -179,6 +246,11 @@ ci: install
 		echo "  $(YELLOW)⚠ Warnings: $$TOTAL_LINT_WARNINGS$(NC)"; \
 	else \
 		echo "  $(GREEN)✓ Warnings: 0$(NC)"; \
+	fi; \
+	if [ "$$UNUSED_DEPS" -gt 0 ]; then \
+		echo "  $(YELLOW)⚠ Unused Dependencies: $$UNUSED_DEPS$(NC)"; \
+	else \
+		echo "  $(GREEN)✓ Unused Dependencies: 0$(NC)"; \
 	fi; \
 	if [ "$$FORMAT_ERRORS" -eq 0 ]; then \
 		echo "  $(GREEN)✓ Formatting: OK$(NC)"; \
@@ -195,14 +267,62 @@ ci: install
 	else \
 		echo "  $(RED)✗ Build: FAILED$(NC)"; \
 	fi; \
-	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"; \
+	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━$(NC)"; \
 	if [ "$$TOTAL_LINT_ERRORS" -gt 0 ] || [ "$$FORMAT_ERRORS" -gt 0 ] || [ "$$TYPE_ERRORS" -gt 0 ] || [ "$$BUILD_ERRORS" -gt 0 ]; then \
 		echo "$(RED)❌ Not ready to push - errors found$(NC)"; \
 		exit 1; \
-	elif [ "$$TOTAL_LINT_WARNINGS" -gt 0 ]; then \
+	elif [ "$$TOTAL_LINT_WARNINGS" -gt 0 ] || [ "$$UNUSED_DEPS" -gt 0 ]; then \
 		echo "$(YELLOW)⚠️  Ready to push (warnings present)$(NC)"; \
 	else \
 		echo "$(GREEN)✅ All checks passed! Ready to push!$(NC)"; \
+	fi
+
+dep-check:
+	@UNUSED_DEPS=0; \
+	for service in $(SERVICES); do \
+		printf "$(BLUE)  %s...$(NC) " "$$service"; \
+		cd $$service && \
+		npx --yes depcheck --json >/tmp/$${service}_depcheck.json 2>/tmp/$${service}_depcheck.err || true; \
+		if [ -s /tmp/$${service}_depcheck.json ]; then \
+			if command -v jq >/dev/null 2>&1; then \
+				UNUSED_DEPS_LIST=$$(jq -r '.dependencies[]?' /tmp/$${service}_depcheck.json 2>/dev/null | tr '\n' ' ' || echo ""); \
+				UNUSED_DEV_LIST=$$(jq -r '.devDependencies[]?' /tmp/$${service}_depcheck.json 2>/dev/null | tr '\n' ' ' || echo ""); \
+			else \
+				UNUSED_DEPS_RAW=$$(sed -n 's/.*"dependencies":\s*\[\([^]]*\)\].*/\1/p' /tmp/$${service}_depcheck.json 2>/dev/null | sed 's/"//g' | sed 's/,/ /g' | xargs || echo ""); \
+				UNUSED_DEV_RAW=$$(sed -n 's/.*"devDependencies":\s*\[\([^]]*\)\].*/\1/p' /tmp/$${service}_depcheck.json 2>/dev/null | sed 's/"//g' | sed 's/,/ /g' | xargs || echo ""); \
+				UNUSED_DEPS_LIST="$$UNUSED_DEPS_RAW"; \
+				UNUSED_DEV_LIST="$$UNUSED_DEV_RAW"; \
+			fi; \
+			UNUSED_COUNT=$$(echo "$$UNUSED_DEPS_LIST $$UNUSED_DEV_LIST" | wc -w | tr -d ' '); \
+			if [ "$$UNUSED_COUNT" -gt 0 ]; then \
+				echo "$(YELLOW)$$UNUSED_COUNT unused package(s)$(NC)"; \
+				if [ -n "$$UNUSED_DEPS_LIST" ] && [ "$$UNUSED_DEPS_LIST" != "" ]; then \
+					echo "    $(YELLOW)Dependencies:$(NC) $$UNUSED_DEPS_LIST"; \
+				fi; \
+				if [ -n "$$UNUSED_DEV_LIST" ] && [ "$$UNUSED_DEV_LIST" != "" ]; then \
+					echo "    $(YELLOW)DevDependencies:$(NC) $$UNUSED_DEV_LIST"; \
+				fi; \
+				UNUSED_DEPS=$$((UNUSED_DEPS + UNUSED_COUNT)); \
+			else \
+				echo "$(GREEN)✓$(NC)"; \
+			fi; \
+		else \
+			ERROR_MSG=$$(cat /tmp/$${service}_depcheck.err 2>/dev/null | head -10 || echo ""); \
+			if [ -n "$$ERROR_MSG" ] && [ "$$ERROR_MSG" != "" ]; then \
+				echo "$(RED)depcheck error$(NC)"; \
+				echo "$$ERROR_MSG" | sed 's/^/    /'; \
+				UNUSED_DEPS=$$((UNUSED_DEPS + 1)); \
+			else \
+				echo "$(GREEN)✓$(NC)"; \
+			fi; \
+		fi; \
+		cd ..; \
+	done; \
+	rm -f /tmp/*_depcheck.* 2>/dev/null; \
+	if [ "$$UNUSED_DEPS" -eq 0 ]; then \
+		echo "  $(GREEN)✓ No unused dependencies$(NC)"; \
+	else \
+		echo "  $(YELLOW)⚠ Found $$UNUSED_DEPS unused package(s) across all services$(NC)"; \
 	fi
 
 type-check:
@@ -251,4 +371,4 @@ stop:
 	@pkill -f "tsx watch" || true
 	@echo "$(GREEN)✅ Stopped$(NC)"
 
-.PHONY: help install dev frontend-prod frontend-local ci build type-check clean stop
+.PHONY: help install dev frontend-prod frontend-local ci build type-check dep-check clean stop

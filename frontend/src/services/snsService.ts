@@ -1,7 +1,5 @@
 'use client';
 
-/* eslint-disable no-undef */
-
 const SNS_API_BASE = 'https://api.sns.id';
 const BONFIDA_API_BASE = 'https://sns-api.bonfida.com';
 const CACHE_KEY = 'sns_domains';
@@ -22,11 +20,22 @@ interface SNSDomainsResponse {
   [pubkey: string]: string[];
 }
 
+function isLocalStorageAvailable(): boolean {
+  try {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.localStorage !== 'undefined'
+    );
+  } catch {
+    return false;
+  }
+}
+
 function getCache(): SNSDomainsCache {
-  if (typeof window === 'undefined') return {};
+  if (!isLocalStorageAvailable()) return {};
 
   try {
-    const cached = localStorage.getItem(CACHE_KEY);
+    const cached = window.localStorage.getItem(CACHE_KEY);
     if (!cached) return {};
 
     const cache: SNSDomainsCache = JSON.parse(cached);
@@ -40,7 +49,7 @@ function getCache(): SNSDomainsCache {
     }
 
     if (Object.keys(validCache).length !== Object.keys(cache).length) {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(validCache));
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(validCache));
     }
 
     return validCache;
@@ -51,9 +60,9 @@ function getCache(): SNSDomainsCache {
 }
 
 function setCache(cache: SNSDomainsCache): void {
-  if (typeof window === 'undefined') return;
+  if (!isLocalStorageAvailable()) return;
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
   } catch (error) {
     console.error('Error saving SNS cache:', error);
   }

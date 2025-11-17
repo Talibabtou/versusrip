@@ -11,8 +11,6 @@
     "lint:fix": "next lint --fix"
   },
   "dependencies": {
-    "@bonfida/spl-name-service": "^3.0.16",
-    "@coral-xyz/anchor": "^0.31.1",
     "@reduxjs/toolkit": "^2.9.0",
     "@solana/wallet-adapter-react": "^0.15.39",
     "@solana/wallet-adapter-react-ui": "^0.9.39",
@@ -20,13 +18,10 @@
     "@solana/web3.js": "^1.98.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "critters": "^0.0.25",
     "next": "15.5.6",
-    "pino-pretty": "^13.1.2",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "react-redux": "^9.2.0",
-    "redux-persist": "^6.0.0",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {

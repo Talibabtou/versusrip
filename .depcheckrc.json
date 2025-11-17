@@ -1,0 +1,22 @@
+{
+  "ignoreMatches": [
+    "@/*",
+    "@*/**",
+    "@jackpot/*",
+    "@oracle/*",
+    "@solana/*",
+    "@api/*",
+    "@utils/*",
+    "@types"
+  ],
+  "ignores": [
+    "@types/node",
+    "tsconfig-paths",
+    "typescript",
+    "eslint",
+    "eslint-config-next",
+    "@tailwindcss/postcss",
+    "@types/react-dom",
+    "@types/react"
+  ]
+}
