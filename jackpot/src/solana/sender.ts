@@ -1,10 +1,11 @@
 import {
+  ComputeBudgetProgram,
   Connection,
   Keypair,
   PublicKey,
-  sendAndConfirmTransaction,
   SystemProgram,
-  Transaction,
+  TransactionMessage,
+  VersionedTransaction,
 } from '@solana/web3.js';
 
 /**
@@ -23,40 +24,57 @@ export async function sendSolToMultiple(
     throw new Error('No distributions to send');
   }
 
-  // Create a single transaction with all transfer instructions
-  const transaction = new Transaction();
+  // Get recent blockhash (like Oracle)
+  const { blockhash } = await connection.getLatestBlockhash('finalized');
 
-  for (const dist of distributions) {
+  // Create transfer instructions
+  const transferInstructions = distributions.map((dist) => {
     const toPubkey = new PublicKey(dist.wallet);
     const lamports = Math.floor(dist.amount * 1e9); // Convert SOL to lamports
 
-    transaction.add(
-      SystemProgram.transfer({
-        fromPubkey: fromKeypair.publicKey,
-        toPubkey,
-        lamports,
-      }),
-    );
-
     console.log(`📤 Adding transfer: ${dist.amount} SOL to ${dist.wallet}`);
-  }
+
+    return SystemProgram.transfer({
+      fromPubkey: fromKeypair.publicKey,
+      toPubkey,
+      lamports,
+    });
+  });
+
+  // Add compute budget instructions (like Oracle)
+  const computeUnits = 200_000 + distributions.length * 10_000; // Base + per transfer
+  const priorityFee = 1_000; // 0.000001 SOL per compute unit
+
+  const instructions = [
+    ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priorityFee }),
+    ...transferInstructions,
+  ];
+
+  // Create versioned transaction (like Oracle)
+  const message = new TransactionMessage({
+    payerKey: fromKeypair.publicKey,
+    recentBlockhash: blockhash,
+    instructions,
+  }).compileToV0Message();
+
+  const transaction = new VersionedTransaction(message);
+  transaction.sign([fromKeypair]);
 
   try {
-    const signature = await sendAndConfirmTransaction(
-      connection,
-      transaction,
-      [fromKeypair],
-      {
-        commitment: 'confirmed',
-      },
-    );
+    // Send transaction (like Oracle - without confirmation)
+    const signature = await connection.sendTransaction(transaction, {
+      maxRetries: 3,
+      preflightCommitment: 'processed',
+      skipPreflight: false, // Enable preflight to catch errors early
+    });
 
     console.log(
-      `✅ Bulk transaction successful: ${signature} (${distributions.length} transfers)`,
+      `✅ Bulk transaction sent: ${signature} (${distributions.length} transfers)`,
     );
 
     // Log individual transfers for clarity
-    distributions.forEach((dist, index) => {
+    distributions.forEach((dist) => {
       console.log(`  └─ ${dist.amount} SOL → ${dist.wallet.slice(0, 8)}...`);
     });
 
