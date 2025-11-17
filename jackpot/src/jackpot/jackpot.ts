@@ -85,8 +85,8 @@ export class Jackpot {
       };
     }
 
-    // 🔧 FIX : Soustraire les frais de transaction estimés (~0.000005 SOL)
-    const estimatedFees = 0.000005; // 5,000 lamports
+    // 🔧 FIX : Soustraire les frais de transaction estimés (plus conservateur pour bulk)
+    const estimatedFees = 0.00005; // 50,000 lamports (10x plus pour bulk transactions)
     const availableAmount = Math.max(0, balance - estimatedFees);
 
     if (availableAmount <= 0) {
@@ -98,9 +98,19 @@ export class Jackpot {
       };
     }
 
-    // 🏦 Garder 1% comme réserve minimum
-    const reserveAmount = availableAmount * 0.01; // 1% du solde disponible
-    const distributableAmount = Math.max(0, availableAmount - reserveAmount);
+    // 🏦 Garder 1% comme réserve minimum (mais ajuster si solde faible)
+    let reserveAmount = availableAmount * 0.01; // 1% du solde disponible
+    let distributableAmount = Math.max(0, availableAmount - reserveAmount);
+
+    // Si après réserve il reste très peu (< 0.005 SOL), réduire la réserve
+    if (distributableAmount < 0.005) {
+      const originalReserve = reserveAmount;
+      reserveAmount = Math.max(0, availableAmount - 0.005); // Garder minimum 0.005 SOL
+      distributableAmount = Math.max(0, availableAmount - reserveAmount);
+      console.log(
+        `⚠️ Low balance: Reduced reserve from ${originalReserve} to ${reserveAmount} SOL`,
+      );
+    }
 
     if (distributableAmount <= 0) {
       console.warn(
@@ -119,6 +129,7 @@ export class Jackpot {
     const jackpotAmount = distributableAmount - houseFee; // 94% restant pour les joueurs
 
     console.log(`🎰 [Jackpot] Total balance: ${balance} SOL`);
+    console.log(`💸 Estimated fees: ${estimatedFees} SOL`);
     console.log(`🏦 Reserve (1%): ${reserveAmount} SOL`);
     console.log(`🏠 House fee (5%): ${houseFee} SOL`);
     console.log(`🎯 Jackpot pool (94%): ${jackpotAmount} SOL`);
