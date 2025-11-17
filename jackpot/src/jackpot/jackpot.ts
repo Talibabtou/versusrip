@@ -135,12 +135,15 @@ export class Jackpot {
       ...playerDistributions,
     ];
 
-    // Send SOL to winners (incluant house fee)
-    const txSignatures = await sendSolToMultiple(
+    // Send SOL to winners (incluant house fee) in a single bulk transaction
+    const bulkTxSignature = await sendSolToMultiple(
       this.connection,
       this.wallet,
       allDistributions,
     );
+
+    // Create an array with the same signature for all distributions (since it's one bulk TX)
+    const txSignatures = Array(allDistributions.length).fill(bulkTxSignature);
 
     // Format result (seulement les distributions aux gagnants)
     const result: JackpotResult = {

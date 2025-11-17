@@ -917,7 +917,7 @@ class OracleService {
 
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000); // 5s timeout
+      const timeout = setTimeout(() => controller.abort(), 15000); // 15s timeout
 
       const response = await fetch(`${jackpotUrl}/api/check`, {
         method: 'POST',
