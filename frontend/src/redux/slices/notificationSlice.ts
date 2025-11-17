@@ -27,7 +27,7 @@ export const NOTIFICATION_TYPES = {
     duration: 6000,
   },
   jackpot_won: {
-    icon: '🎰',
+    icon: '💎',
     bgColor: 'bg-gradient-to-r from-yellow-600/95 to-orange-600/95',
     borderColor: 'border-yellow-400',
     textColor: 'text-yellow-100',

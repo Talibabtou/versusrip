@@ -164,7 +164,7 @@ export function NotificationSystem() {
                     }}
                   >
                     {notification.type === 'jackpot_won'
-                      ? '🎰 JACKPOT WON! 🎰'
+                      ? '💎 JACKPOT 💎'
                       : notification.type === 'payout_received'
                         ? 'Payout Received'
                         : 'Refund Received'}
