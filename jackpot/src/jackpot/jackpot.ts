@@ -85,31 +85,78 @@ export class Jackpot {
       };
     }
 
-    // Calculate distributions
-    const distributions = this.calculateDistribution(balance, winners);
+    // 🔧 FIX : Soustraire les frais de transaction estimés (~0.000005 SOL)
+    const estimatedFees = 0.000005; // 5,000 lamports
+    const availableAmount = Math.max(0, balance - estimatedFees);
 
-    // Send SOL to winners
+    if (availableAmount <= 0) {
+      console.warn(`⚠️ Jackpot balance too low after fees: ${balance} SOL`);
+      return {
+        triggered: false,
+        matchId,
+        timestamp: Date.now(),
+      };
+    }
+
+    // 🏦 Garder 1% comme réserve minimum
+    const reserveAmount = availableAmount * 0.01; // 1% du solde disponible
+    const distributableAmount = Math.max(0, availableAmount - reserveAmount);
+
+    if (distributableAmount <= 0) {
+      console.warn(
+        `⚠️ Jackpot amount too low after reserve: ${availableAmount} SOL`,
+      );
+      return {
+        triggered: false,
+        matchId,
+        timestamp: Date.now(),
+      };
+    }
+
+    // 🏠 Prélever 5% pour la house (avant répartition aux gagnants)
+    const houseFee = distributableAmount * 0.05; // 5% des fonds distribuables
+    const houseWallet = 'BNqToVas8sJDyHXY7ehyMQNK9pPpdbFq7yrzAj58BEPc';
+    const jackpotAmount = distributableAmount - houseFee; // 94% restant pour les joueurs
+
+    console.log(`🎰 [Jackpot] Total balance: ${balance} SOL`);
+    console.log(`🏦 Reserve (1%): ${reserveAmount} SOL`);
+    console.log(`🏠 House fee (5%): ${houseFee} SOL`);
+    console.log(`🎯 Jackpot pool (94%): ${jackpotAmount} SOL`);
+
+    // Calculate distributions pour les gagnants uniquement
+    const playerDistributions = this.calculateDistribution(
+      jackpotAmount,
+      winners,
+    );
+
+    // Ajouter la distribution house (mais ne sera pas dans le JSON de retour)
+    const allDistributions = [
+      { wallet: houseWallet, amount: houseFee },
+      ...playerDistributions,
+    ];
+
+    // Send SOL to winners (incluant house fee)
     const txSignatures = await sendSolToMultiple(
       this.connection,
       this.wallet,
-      distributions,
+      allDistributions,
     );
 
-    // Format result
+    // Format result (seulement les distributions aux gagnants)
     const result: JackpotResult = {
       triggered: true,
       matchId,
-      jackpotAmount: balance,
-      distributions: distributions.map((dist, index) => ({
+      jackpotAmount: jackpotAmount, // Montant réel distribué aux joueurs (94%)
+      distributions: playerDistributions.map((dist, index) => ({
         wallet: dist.wallet,
         amount: dist.amount,
-        txOut: txSignatures[index],
+        txOut: txSignatures[index + 1], // +1 car la première transaction est pour la house
       })),
       timestamp: Date.now(),
     };
 
     console.log(
-      `🎰 JACKPOT TRIGGERED! Distributed ${balance} SOL to ${distributions.length} winners`,
+      `🎰 JACKPOT TRIGGERED! Total: ${balance} SOL | Reserve: ${reserveAmount} SOL | House: ${houseFee} SOL | Players: ${jackpotAmount} SOL to ${playerDistributions.length} winners`,
     );
 
     return result;

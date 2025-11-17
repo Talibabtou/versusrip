@@ -79,9 +79,29 @@ async function main() {
         return reply.send(result);
       } catch (error) {
         logger.error(`Jackpot processing failed: ${error}`);
+
+        // 🔧 FIX : Ne pas renvoyer 500 si c'est juste un problème de solde insuffisant
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
+        if (
+          errorMessage.includes('insufficient lamports') ||
+          errorMessage.includes('balance too low') ||
+          errorMessage.includes('balance is 0')
+        ) {
+          logger.warn(
+            `🎰 Jackpot skipped due to insufficient balance: ${errorMessage}`,
+          );
+          return reply.send({
+            triggered: false,
+            matchId: body.matchId,
+            timestamp: Date.now(),
+            reason: 'insufficient_balance',
+          });
+        }
+
         return reply.status(500).send({
           error: 'Internal server error',
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessage,
         });
       }
     },
