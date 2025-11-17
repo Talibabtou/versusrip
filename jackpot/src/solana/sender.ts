@@ -41,9 +41,13 @@ export async function sendSolToMultiple(
     });
   });
 
-  // Add compute budget instructions (like Oracle)
-  const computeUnits = 200_000 + distributions.length * 10_000; // Base + per transfer
-  const priorityFee = 1_000; // 0.000001 SOL per compute unit
+  // Add compute budget instructions (conservative values)
+  const computeUnits = 400_000 + distributions.length * 15_000; // More conservative
+  const priorityFee = 10_000; // Higher priority fee (0.00001 SOL per unit)
+
+  console.log(
+    `⚙️ [TX] Compute units: ${computeUnits}, Priority fee: ${priorityFee} microLamports`,
+  );
 
   const instructions = [
     ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
@@ -62,12 +66,22 @@ export async function sendSolToMultiple(
   transaction.sign([fromKeypair]);
 
   try {
-    // Send transaction (like Oracle - without confirmation)
-    const signature = await connection.sendTransaction(transaction, {
-      maxRetries: 3,
-      preflightCommitment: 'processed',
-      skipPreflight: false, // Enable preflight to catch errors early
-    });
+    // Send transaction (try with preflight first, fallback to no preflight)
+    let signature;
+    try {
+      console.log(`🚀 [TX] Attempting with preflight enabled...`);
+      signature = await connection.sendTransaction(transaction, {
+        maxRetries: 3,
+        preflightCommitment: 'processed',
+        skipPreflight: false,
+      });
+    } catch (preflightError) {
+      console.log(`⚠️ [TX] Preflight failed, trying without preflight...`);
+      signature = await connection.sendTransaction(transaction, {
+        maxRetries: 3,
+        skipPreflight: true, // Skip preflight as fallback
+      });
+    }
 
     console.log(
       `✅ Bulk transaction sent: ${signature} (${distributions.length} transfers)`,
@@ -82,22 +96,29 @@ export async function sendSolToMultiple(
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
 
+    console.error(`❌ Transaction failed with error: ${errorMessage}`);
+
     // Check for specific Solana errors
     if (errorMessage.includes('insufficient funds for rent')) {
       console.error(
-        `❌ Transaction failed: One or more recipient accounts don't have enough SOL for rent`,
+        `💰 CAUSE: One or more recipient accounts would have insufficient SOL for rent after transfer`,
       );
       console.error(
-        `💡 Recipients need at least ~0.002 SOL to receive transfers`,
+        `📊 Recipients need at least ~0.00203928 SOL minimum balance`,
       );
       console.error(
-        `📊 Attempted distributions:`,
-        distributions.map(
-          (d) => `${d.amount} SOL → ${d.wallet.slice(0, 8)}...`,
-        ),
+        `🔍 Check these addresses:`,
+        distributions.map((d) => `${d.wallet} (receiving ${d.amount} SOL)`),
+      );
+    } else if (errorMessage.includes('Simulation failed')) {
+      console.error(
+        `💰 CAUSE: Transaction simulation failed on Solana network`,
+      );
+      console.error(
+        `🔍 This could be due to insufficient funds, invalid accounts, or network issues`,
       );
     } else {
-      console.error(`❌ Bulk transaction failed:`, error);
+      console.error(`❌ Unknown transaction error:`, error);
     }
 
     throw error;
