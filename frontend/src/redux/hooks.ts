@@ -3,7 +3,11 @@ import { useDispatch } from 'react-redux';
 
 import { useAutoFetchRateLimit } from '../hooks/useRateLimit';
 import { setConnectionStatus } from './slices/connectionSlice';
-import { resetGlobalStats, updateGlobalStats } from './slices/globalStatsSlice';
+import {
+  resetGlobalStats,
+  updateGlobalStats,
+  updateJackpotBalance,
+} from './slices/globalStatsSlice';
 import { setPhase, updateMatch, updateMatchVolumes } from './slices/matchSlice';
 import { setConnectedUsers } from './slices/usersSlice';
 import type { SSEEvent } from './types';
@@ -182,11 +186,9 @@ export const useSSE = () => {
                 data.data.jackpotBalance,
               );
               dispatch(
-                updateGlobalStats({
-                  leaderboard: { volume: [], pnl: [] },
-                  recentMatches: [],
-                  jackpotBalance: data.data.jackpotBalance,
-                  lastUpdated: data.data.timestamp,
+                updateJackpotBalance({
+                  balance: data.data.jackpotBalance,
+                  timestamp: data.data.timestamp,
                 }),
               );
             } else if (data.type === 'user_count_update') {

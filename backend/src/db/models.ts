@@ -188,7 +188,6 @@ export interface JackpotDistribution {
   jackpotNumber: number; // integer, not null
   userId: UUID; // uuid, not null, foreign key to users.id
   wallet: string; // varchar(44), not null
-  betAmount: Numeric; // numeric(12,6), not null
   amount: Numeric; // numeric(12,6), not null
   txOut?: string; // varchar(88), nullable
   createdAt: Timestamp; // timestamp with time zone, default now()

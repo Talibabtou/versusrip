@@ -63,6 +63,18 @@ export const globalStatsSlice = createSlice({
       //console.log("🔄 Global stats reset for new match");
     },
 
+    // 🎰 Mise à jour spécifique de la balance jackpot (sans affecter autres stats)
+    updateJackpotBalance: (
+      state,
+      action: PayloadAction<{ balance: number; timestamp: string }>,
+    ) => {
+      state.jackpotBalance = action.payload.balance;
+      state.lastUpdated = action.payload.timestamp;
+      console.log(
+        `🎰 [Redux] Jackpot balance updated to ${action.payload.balance} SOL`,
+      );
+    },
+
     // Gérer le loading
     setGlobalStatsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
@@ -78,6 +90,7 @@ export const globalStatsSlice = createSlice({
 export const {
   updateGlobalStats,
   resetGlobalStats,
+  updateJackpotBalance,
   setGlobalStatsLoading,
   setGlobalStatsError,
 } = globalStatsSlice.actions;

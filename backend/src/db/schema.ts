@@ -200,7 +200,6 @@ export const jackpotDistributions = pgTable('jackpot_distributions', {
     .notNull()
     .references(() => users.id),
   wallet: varchar('wallet', { length: 44 }).notNull(),
-  betAmount: numeric('bet_amount', { precision: 12, scale: 6 }).notNull(),
   amount: numeric('amount', { precision: 12, scale: 6 }).notNull(),
   txOut: varchar('tx_out', { length: 88 }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
