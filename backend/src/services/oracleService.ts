@@ -586,12 +586,31 @@ class OracleService {
       await this.sendJackpotSSEEvent(result);
 
       // 🎰 Forcer une mise à jour de la balance jackpot après distribution
-      // Attendre 3 secondes que la transaction Solana soit confirmée
-      console.log('⏳ [Jackpot] Waiting 3 seconds for Solana confirmation...');
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      // Attendre 8 secondes que la transaction Solana soit confirmée
+      console.log('⏳ [Jackpot] Waiting 8 seconds for Solana confirmation...');
+      await new Promise((resolve) => setTimeout(resolve, 8000));
 
       const { sseService } = await import('./sseService');
+      const oldBalance = sseService.getJackpotBalance();
+
       await sseService.forceRefreshJackpotBalance();
+
+      const newBalance = sseService.getJackpotBalance();
+      console.log(
+        `💰 [Jackpot] Balance check: ${oldBalance} SOL → ${newBalance} SOL`,
+      );
+
+      // Si la balance n'a pas changé, attendre encore et refaire un check
+      if (Math.abs(newBalance - oldBalance) < 0.001) {
+        console.log(
+          '⚠️ [Jackpot] Balance unchanged, waiting 5 more seconds...',
+        );
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        await sseService.forceRefreshJackpotBalance();
+
+        const finalBalance = sseService.getJackpotBalance();
+        console.log(`💰 [Jackpot] Final balance: ${finalBalance} SOL`);
+      }
     } catch (error) {
       console.error('❌ [Jackpot] Error processing jackpot result:', error);
     }
