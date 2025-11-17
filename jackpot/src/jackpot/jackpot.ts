@@ -66,6 +66,9 @@ export class Jackpot {
 
     // Check if should trigger
     if (!this.shouldTrigger()) {
+      console.log(
+        `🎰 [Jackpot] Checked for match ${matchId} - No trigger (${Math.round(this.triggerChance * 10000) / 100}% chance)`,
+      );
       return {
         triggered: false,
         matchId,
