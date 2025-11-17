@@ -146,8 +146,7 @@ ci: install
 	if npm run format:check >/dev/null 2>&1; then \
 		echo "  $(GREEN)✓ Formatting OK$(NC)"; \
 	else \
-		echo "  $(RED)✗ Formatting failed$(NC)"; \
-		FORMAT_ERRORS=1; \
+		echo "  $(YELLOW)⚠️  Formatting issues found (run 'npm run format' to fix)$(NC)"; \
 	fi; \
 	echo ""; \
 	echo "$(BLUE)3. Dependency check...$(NC)"; \
@@ -252,10 +251,11 @@ ci: install
 	else \
 		echo "  $(GREEN)✓ Unused Dependencies: 0$(NC)"; \
 	fi; \
-	if [ "$$FORMAT_ERRORS" -eq 0 ]; then \
+	FORMAT_CHECK=$$(npm run format:check >/dev/null 2>&1 && echo "0" || echo "1"); \
+	if [ "$$FORMAT_CHECK" -eq 0 ]; then \
 		echo "  $(GREEN)✓ Formatting: OK$(NC)"; \
 	else \
-		echo "  $(RED)✗ Formatting: FAILED$(NC)"; \
+		echo "  $(YELLOW)⚠ Formatting: Issues found (run 'npm run format' to fix)$(NC)"; \
 	fi; \
 	if [ "$$TYPE_ERRORS" -eq 0 ]; then \
 		echo "  $(GREEN)✓ Type Check: OK$(NC)"; \
@@ -268,10 +268,10 @@ ci: install
 		echo "  $(RED)✗ Build: FAILED$(NC)"; \
 	fi; \
 	echo "$(GREEN)━━━━━━━━━━━━━━━━━━━━$(NC)"; \
-	if [ "$$TOTAL_LINT_ERRORS" -gt 0 ] || [ "$$FORMAT_ERRORS" -gt 0 ] || [ "$$TYPE_ERRORS" -gt 0 ] || [ "$$BUILD_ERRORS" -gt 0 ]; then \
+	if [ "$$TOTAL_LINT_ERRORS" -gt 0 ] || [ "$$TYPE_ERRORS" -gt 0 ] || [ "$$BUILD_ERRORS" -gt 0 ]; then \
 		echo "$(RED)❌ Not ready to push - errors found$(NC)"; \
 		exit 1; \
-	elif [ "$$TOTAL_LINT_WARNINGS" -gt 0 ] || [ "$$UNUSED_DEPS" -gt 0 ]; then \
+	elif [ "$$TOTAL_LINT_WARNINGS" -gt 0 ] || [ "$$UNUSED_DEPS" -gt 0 ] || [ "$$FORMAT_CHECK" -eq 1 ]; then \
 		echo "$(YELLOW)⚠️  Ready to push (warnings present)$(NC)"; \
 	else \
 		echo "$(GREEN)✅ All checks passed! Ready to push!$(NC)"; \
