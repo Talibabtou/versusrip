@@ -130,7 +130,7 @@ export async function oracleRoutes(fastify: FastifyInstance) {
 
   // 🎰 Route pour recevoir les résultats jackpot (SÉCURISÉE)
   fastify.post(
-    '/api/internal/jackpot/result',
+    '/internal/jackpot/result',
     {
       preHandler: jackpotAuth, // Auth spécifique au jackpot
     },

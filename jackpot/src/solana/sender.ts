@@ -66,25 +66,27 @@ export async function sendSolToMultiple(
   transaction.sign([fromKeypair]);
 
   try {
-    // Send transaction (try with preflight first, fallback to no preflight)
-    let signature;
-    try {
-      console.log(`🚀 [TX] Attempting with preflight enabled...`);
-      signature = await connection.sendTransaction(transaction, {
-        maxRetries: 3,
-        preflightCommitment: 'processed',
-        skipPreflight: false,
-      });
-    } catch (preflightError) {
-      console.log(`⚠️ [TX] Preflight failed, trying without preflight...`);
-      signature = await connection.sendTransaction(transaction, {
-        maxRetries: 3,
-        skipPreflight: true, // Skip preflight as fallback
-      });
+    // Send transaction
+    console.log(`🚀 [TX] Sending bulk transaction...`);
+    const signature = await connection.sendTransaction(transaction, {
+      maxRetries: 3,
+      preflightCommitment: 'processed',
+      skipPreflight: false,
+    });
+
+    // Wait for confirmation
+    console.log(`⏳ [TX] Waiting for confirmation...`);
+    const confirmation = await connection.confirmTransaction(
+      signature,
+      'confirmed',
+    );
+
+    if (confirmation.value.err) {
+      throw new Error(`Transaction failed: ${confirmation.value.err}`);
     }
 
     console.log(
-      `✅ Bulk transaction sent: ${signature} (${distributions.length} transfers)`,
+      `✅ Bulk transaction confirmed: ${signature} (${distributions.length} transfers)`,
     );
 
     // Log individual transfers for clarity
