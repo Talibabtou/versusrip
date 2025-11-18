@@ -153,7 +153,9 @@ export function MatchInfo() {
 
                   {/* Amount with golden styling */}
                   <span className="text-lg font-mono font-black bg-gradient-to-r from-yellow-300 via-yellow-200 to-yellow-300 bg-clip-text text-transparent drop-shadow-sm">
-                    {jackpotBalance?.toFixed(4) || '0.0000'}
+                    {jackpotBalance
+                      ? Math.max(0, jackpotBalance - 0.01).toFixed(4)
+                      : '0.0000'}
                   </span>
 
                   {/* SOL label */}

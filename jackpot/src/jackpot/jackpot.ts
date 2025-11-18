@@ -88,12 +88,14 @@ export class Jackpot {
       };
     }
 
-    // 🔧 FIX : Soustraire les frais de transaction estimés (plus conservateur pour bulk)
-    const estimatedFees = 0.00005; // 50,000 lamports (10x plus pour bulk transactions)
-    const availableAmount = Math.max(0, balance - estimatedFees);
+    // 🛡️ PLAFOND DE SÉCURITÉ : Garder minimum 0.01 SOL dans le wallet
+    const securityFloor = 0.01; // 0.01 SOL minimum toujours dans le wallet
+    const availableAmount = Math.max(0, balance - securityFloor);
 
     if (availableAmount <= 0) {
-      console.warn(`⚠️ Jackpot balance too low after fees: ${balance} SOL`);
+      console.warn(
+        `⚠️ Jackpot balance too low (security floor): ${balance} SOL (need > ${securityFloor})`,
+      );
       return {
         triggered: false,
         matchId,
@@ -101,15 +103,30 @@ export class Jackpot {
       };
     }
 
-    // 🏦 Garder 1% comme réserve minimum (mais ajuster si solde faible)
-    let reserveAmount = availableAmount * 0.01; // 1% du solde disponible
-    let distributableAmount = Math.max(0, availableAmount - reserveAmount);
+    // 🔧 FIX : Soustraire les frais de transaction estimés (plus conservateur pour bulk)
+    const estimatedFees = 0.00005; // 50,000 lamports (10x plus pour bulk transactions)
+    const amountAfterFees = Math.max(0, availableAmount - estimatedFees);
+
+    if (amountAfterFees <= 0) {
+      console.warn(
+        `⚠️ Jackpot balance too low after fees: ${availableAmount} SOL`,
+      );
+      return {
+        triggered: false,
+        matchId,
+        timestamp: Date.now(),
+      };
+    }
+
+    // 🏦 Garder 1% comme réserve additionnelle (sur le montant restant après plafond)
+    let reserveAmount = amountAfterFees * 0.01; // 1% du solde disponible après plafond
+    let distributableAmount = Math.max(0, amountAfterFees - reserveAmount);
 
     // Si après réserve il reste très peu (< 0.005 SOL), réduire la réserve
     if (distributableAmount < 0.005) {
       const originalReserve = reserveAmount;
-      reserveAmount = Math.max(0, availableAmount - 0.005); // Garder minimum 0.005 SOL
-      distributableAmount = Math.max(0, availableAmount - reserveAmount);
+      reserveAmount = Math.max(0, amountAfterFees - 0.005); // Garder minimum 0.005 SOL distribuables
+      distributableAmount = Math.max(0, amountAfterFees - reserveAmount);
       console.log(
         `⚠️ Low balance: Reduced reserve from ${originalReserve} to ${reserveAmount} SOL`,
       );
@@ -132,10 +149,14 @@ export class Jackpot {
     const jackpotAmount = distributableAmount - houseFee; // 94% restant pour les joueurs
 
     console.log(`🎰 [Jackpot] Total balance: ${balance} SOL`);
+    console.log(`🛡️ Security floor: ${securityFloor} SOL`);
     console.log(`💸 Estimated fees: ${estimatedFees} SOL`);
     console.log(`🏦 Reserve (1%): ${reserveAmount} SOL`);
     console.log(`🏠 House fee (5%): ${houseFee} SOL`);
     console.log(`🎯 Jackpot pool (94%): ${jackpotAmount} SOL`);
+    console.log(
+      `💰 Wallet remaining: ${balance - (jackpotAmount + houseFee + reserveAmount + securityFloor)} SOL`,
+    );
 
     // Calculate distributions pour les gagnants uniquement
     const playerDistributions = this.calculateDistribution(
