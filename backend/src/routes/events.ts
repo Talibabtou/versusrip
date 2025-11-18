@@ -446,6 +446,12 @@ export async function eventsRoutes(fastify: FastifyInstance) {
             );*/
             await refreshStatsCache();
 
+            // 🎰 FORCE REFRESH JACKPOT : Les bets sont validés, le jackpot peut avoir changé !
+            console.log(
+              '🎰 [PHASE] Match validated - Force refreshing jackpot balance...',
+            );
+            await sseService.forceRefreshJackpotBalance();
+
             // 🔄 NOUVEAU : Envoyer les nouvelles stats au frontend !
             // Récupérer les stats complètes depuis la DB
             const statsData = await fetchCompleteGlobalStats();

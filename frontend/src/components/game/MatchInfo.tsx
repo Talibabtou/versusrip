@@ -131,16 +131,37 @@ export function MatchInfo() {
           )}
 
           {/* JACKPOT Section - Always visible */}
-          <div className="mt-4 pt-3 border-t border-gray-700/50">
+          <div className="mt-3 pt-2 pb-2">
             <div
-              className="text-center cursor-help"
-              title="1/300 chance per match"
+              className="text-center cursor-help group"
+              title="1/300 chance per match - 1% of all volume go straight to the Jackpot"
             >
-              <div className="text-base text-white font-bold tracking-wide">
-                JACKPOT:{' '}
-                <span className="text-xl font-mono font-bold text-white">
-                  {jackpotBalance?.toFixed(4) || '0.0000'} SOL
-                </span>
+              {/* Container horizontal avec glow effect */}
+              <div className="relative inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-500/30 rounded-full backdrop-blur-sm">
+                {/* Glow background */}
+                <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/20 to-orange-400/20 rounded-full blur-sm group-hover:blur-md transition-all duration-300"></div>
+
+                {/* Main content - horizontal */}
+                <div className="relative flex items-center gap-2">
+                  {/* Gem emojis */}
+                  <span className="text-lg animate-pulse">💎</span>
+
+                  {/* Title */}
+                  <span className="text-sm text-yellow-300 font-bold tracking-wider">
+                    JACKPOT
+                  </span>
+
+                  {/* Amount with golden styling */}
+                  <span className="text-lg font-mono font-black bg-gradient-to-r from-yellow-300 via-yellow-200 to-yellow-300 bg-clip-text text-transparent drop-shadow-sm">
+                    {jackpotBalance?.toFixed(4) || '0.0000'}
+                  </span>
+
+                  {/* SOL label */}
+                  <span className="text-yellow-400 text-sm font-bold">SOL</span>
+
+                  {/* Second gem */}
+                  <span className="text-lg animate-pulse">💎</span>
+                </div>
               </div>
             </div>
           </div>
