@@ -25,12 +25,20 @@ interface RecentMatch {
   createdAt: string;
 }
 
+interface GlobalJackpot {
+  jackpotNumber: number;
+  amount: number;
+  nbUsers: number;
+  createdAt: string;
+}
+
 interface StatsData {
   leaderboard: {
     volume: LeaderboardEntry[];
     pnl: PnLEntry[];
   };
   recentMatches: RecentMatch[];
+  globalJackpots: GlobalJackpot[];
   jackpotBalance: number;
   lastUpdated: string;
 }

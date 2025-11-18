@@ -7,7 +7,12 @@ import { useSelector } from 'react-redux';
 import { useAchievements } from '@/hooks/useAchievements';
 import { formatDisplayName } from '@/hooks/useDisplayAddress';
 import { useStats } from '@/hooks/useStats';
-import { RootState } from '@/redux';
+import {
+  RootState,
+  selectGlobalJackpots,
+  selectGlobalStatsError,
+  selectGlobalStatsLoading,
+} from '@/redux';
 import { fetchSNSDomains, getDisplayDomain } from '@/services/snsService';
 
 interface LeaderboardProps {
@@ -183,11 +188,20 @@ export const Leaderboard = memo(function Leaderboard({
   const userStatsLoading = useSelector(
     (state: RootState) => state.userStats.isLoading,
   );
+  const globalJackpots = useSelector(selectGlobalJackpots);
+  const globalJackpotsLoading = useSelector(selectGlobalStatsLoading);
+  const globalJackpotsError = useSelector(selectGlobalStatsError);
   const { achievements, loading: achievementsLoading } = useAchievements(
     publicKey?.toString() || null,
   );
   const [activeTab, setActiveTab] = useState<
-    'volume' | 'pnl' | 'user' | 'history' | 'achievements'
+    | 'volume'
+    | 'pnl'
+    | 'jackpotGlobal'
+    | 'user'
+    | 'myJackpots'
+    | 'history'
+    | 'achievements'
   >('volume');
   const [showContent, setShowContent] = useState(false);
   const [snsDomainsMap, setSnsDomainsMap] = useState<Map<string, string>>(
@@ -357,6 +371,117 @@ export const Leaderboard = memo(function Leaderboard({
     </div>
   );
 
+  const renderJackpotGlobalTab = () => (
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2 text-xs text-gray-400 font-semibold px-2">
+        <span>Jackpot #</span>
+        <span className="text-center">Winners</span>
+        <span className="text-right">Amount (SOL)</span>
+      </div>
+
+      {globalJackpotsLoading ? (
+        <div className="text-center py-8 text-gray-400">
+          <div className="animate-spin text-2xl mb-2">⏳</div>
+          Loading jackpots...
+        </div>
+      ) : globalJackpotsError ? (
+        <div className="text-center py-8 text-red-400">
+          <div className="text-2xl mb-2">❌</div>
+          Error loading jackpots
+        </div>
+      ) : globalJackpots && globalJackpots.length > 0 ? (
+        globalJackpots.map((jackpot, index) => (
+          <div
+            key={jackpot.jackpotNumber}
+            className="grid grid-cols-3 gap-2 p-2 bg-gray-800/50 rounded text-sm hover:bg-gray-800/70 transition-colors"
+          >
+            <span className="text-purple-400 font-mono">
+              #{jackpot.jackpotNumber}
+            </span>
+            <span className="text-center text-white">{jackpot.nbUsers}</span>
+            <span className="text-right text-yellow-400 font-mono">
+              {jackpot.amount.toFixed(4)}
+            </span>
+          </div>
+        ))
+      ) : (
+        <div className="text-center py-8 text-gray-400">
+          <div className="text-2xl mb-2">💎</div>
+          No jackpot history available
+        </div>
+      )}
+    </div>
+  );
+
+  const renderMyJackpots = () => (
+    <div className="space-y-3 relative">
+      {/* Total Jackpot Wins */}
+      <div className="bg-gradient-to-r from-yellow-900/20 to-purple-900/20 border border-yellow-600/30 rounded-lg p-4">
+        <div className="text-sm font-semibold text-yellow-400 mb-2 flex items-center gap-2">
+          💎 Total Jackpot Wins
+        </div>
+        <div className="text-2xl font-bold text-yellow-300">
+          {userStats?.totalJackpot?.toFixed(4) || '0.0000'} SOL
+        </div>
+      </div>
+
+      {/* Jackpot History */}
+      {userStats?.jackpotDistributions &&
+        userStats.jackpotDistributions.length > 0 && (
+          <div>
+            <div className="text-sm font-semibold text-yellow-400 mb-2 flex items-center gap-2">
+              🎰 Jackpot History ({userStats.jackpotDistributions.length})
+            </div>
+            <div className="space-y-2">
+              {userStats.jackpotDistributions.map((jackpot, index) => (
+                <div
+                  key={index}
+                  className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-3 hover:bg-yellow-900/30 transition-colors"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-yellow-300 text-sm font-semibold">
+                      Jackpot #{jackpot.jackpotNumber}
+                    </span>
+                    <span className="text-yellow-400 font-mono text-sm">
+                      +{jackpot.amount.toFixed(4)} SOL
+                    </span>
+                  </div>
+                  <div className="text-xs text-yellow-200/80 mb-2">
+                    Total Pool: {jackpot.jackpotAmount?.toFixed(4) || 'N/A'} SOL
+                  </div>
+                  {jackpot.txOut && (
+                    <div className="text-xs">
+                      <a
+                        href={`https://solscan.io/tx/${jackpot.txOut}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-yellow-300 hover:text-yellow-200 underline hover:no-underline transition-colors"
+                      >
+                        TX: {jackpot.txOut.slice(0, 8)}...
+                        {jackpot.txOut.slice(-8)}
+                      </a>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+      {/* No jackpots message */}
+      {(!userStats?.jackpotDistributions ||
+        userStats.jackpotDistributions.length === 0) && (
+        <div className="text-center py-8 text-gray-400">
+          <div className="text-4xl mb-4">💎</div>
+          <div className="text-lg font-semibold mb-2">No Jackpot Wins Yet</div>
+          <div className="text-sm">
+            Keep betting to have a chance at the jackpot!
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   const renderUserStats = () => {
     if (userStatsLoading) {
       return (
@@ -431,50 +556,6 @@ export const Leaderboard = memo(function Leaderboard({
             {userStats.totalJackpot?.toFixed(4) || '0.0000'} SOL
           </span>
         </div>
-
-        {/* Jackpot History Section */}
-        {userStats.jackpotDistributions &&
-          userStats.jackpotDistributions.length > 0 && (
-            <div className="mt-4">
-              <div className="text-sm font-semibold text-yellow-400 mb-2 flex items-center gap-2">
-                🎰 Jackpot History ({userStats.jackpotDistributions.length})
-              </div>
-              <div className="space-y-2 max-h-32 overflow-y-auto">
-                {userStats.jackpotDistributions.map((jackpot, index) => (
-                  <div
-                    key={index}
-                    className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-3"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-yellow-300 text-sm font-semibold">
-                        Jackpot #{jackpot.jackpotNumber}
-                      </span>
-                      <span className="text-yellow-400 font-mono text-sm">
-                        +{jackpot.amount.toFixed(4)} SOL
-                      </span>
-                    </div>
-                    <div className="text-xs text-yellow-200/80 mb-2">
-                      Total Pool: {jackpot.jackpotAmount?.toFixed(4) || 'N/A'}{' '}
-                      SOL
-                    </div>
-                    {jackpot.txOut && (
-                      <div className="text-xs">
-                        <a
-                          href={`https://solscan.io/tx/${jackpot.txOut}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-yellow-300 hover:text-yellow-200 underline hover:no-underline transition-colors"
-                        >
-                          TX: {jackpot.txOut.slice(0, 8)}...
-                          {jackpot.txOut.slice(-8)}
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
       </div>
     );
   };
@@ -948,10 +1029,12 @@ export const Leaderboard = memo(function Leaderboard({
         {/* Header with tabs */}
         <div className="p-4 border-b border-gray-800">
           <h2 className="text-lg font-semibold mb-3">📊 Stats</h2>
-          <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
+
+          {/* Global tabs - always visible */}
+          <div className="flex bg-gray-800/50 p-1 rounded-lg mb-2">
             <button
               onClick={() => setActiveTab('volume')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === 'volume'
                   ? 'bg-white text-gray-900 shadow-md'
                   : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -961,7 +1044,7 @@ export const Leaderboard = memo(function Leaderboard({
             </button>
             <button
               onClick={() => setActiveTab('pnl')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === 'pnl'
                   ? 'bg-white text-gray-900 shadow-md'
                   : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -969,49 +1052,72 @@ export const Leaderboard = memo(function Leaderboard({
             >
               PnL
             </button>
-            {connected && (
-              <>
-                <div className="w-0.5 h-6 bg-gray-500 mx-2 self-center rounded-full"></div>
-                <button
-                  onClick={() => setActiveTab('user')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'user'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  My Stats
-                </button>
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'history'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  History
-                </button>
-                <button
-                  onClick={() => setActiveTab('achievements')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'achievements'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  🏆
-                </button>
-              </>
-            )}
+            <button
+              onClick={() => setActiveTab('jackpotGlobal')}
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                activeTab === 'jackpotGlobal'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+              }`}
+            >
+              💎 Jackpot
+            </button>
           </div>
+
+          {/* Personal tabs - only when connected */}
+          {connected && (
+            <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
+              <button
+                onClick={() => setActiveTab('user')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'user'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                My Stats
+              </button>
+              <button
+                onClick={() => setActiveTab('myJackpots')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'myJackpots'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                My Jackpots
+              </button>
+              <button
+                onClick={() => setActiveTab('history')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'history'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                History
+              </button>
+              <button
+                onClick={() => setActiveTab('achievements')}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'achievements'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                🏆
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 scrollbar-hide relative">
           {activeTab === 'volume' && renderVolumeTab()}
           {activeTab === 'pnl' && renderPnLTab()}
+          {activeTab === 'jackpotGlobal' && renderJackpotGlobalTab()}
           {activeTab === 'user' && connected && renderUserStats()}
+          {activeTab === 'myJackpots' && connected && renderMyJackpots()}
           {activeTab === 'history' && connected && renderHistory()}
           {activeTab === 'achievements' && connected && renderAchievements()}
         </div>
@@ -1059,10 +1165,11 @@ export const Leaderboard = memo(function Leaderboard({
               ⤶
             </button>
           </div>
-          <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
+          {/* Global tabs - always visible */}
+          <div className="flex bg-gray-800/50 p-1 rounded-lg mb-2">
             <button
               onClick={() => setActiveTab('volume')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === 'volume'
                   ? 'bg-white text-gray-900 shadow-md'
                   : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -1072,7 +1179,7 @@ export const Leaderboard = memo(function Leaderboard({
             </button>
             <button
               onClick={() => setActiveTab('pnl')}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === 'pnl'
                   ? 'bg-white text-gray-900 shadow-md'
                   : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
@@ -1080,42 +1187,63 @@ export const Leaderboard = memo(function Leaderboard({
             >
               PnL
             </button>
-            {connected && (
-              <>
-                <div className="w-0.5 h-6 bg-gray-500 mx-2 self-center rounded-full"></div>
-                <button
-                  onClick={() => setActiveTab('user')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'user'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  My Stats
-                </button>
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'history'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  History
-                </button>
-                <button
-                  onClick={() => setActiveTab('achievements')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                    activeTab === 'achievements'
-                      ? 'bg-white text-gray-900 shadow-md'
-                      : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
-                  }`}
-                >
-                  🏆
-                </button>
-              </>
-            )}
+            <button
+              onClick={() => setActiveTab('jackpotGlobal')}
+              className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                activeTab === 'jackpotGlobal'
+                  ? 'bg-white text-gray-900 shadow-md'
+                  : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+              }`}
+            >
+              💎 Jackpot
+            </button>
           </div>
+
+          {/* Personal tabs - only when connected */}
+          {connected && (
+            <div className="flex gap-1 bg-gray-800/50 p-1 rounded-lg">
+              <button
+                onClick={() => setActiveTab('user')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'user'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                My Stats
+              </button>
+              <button
+                onClick={() => setActiveTab('myJackpots')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'myJackpots'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                My Jackpots
+              </button>
+              <button
+                onClick={() => setActiveTab('history')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'history'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                History
+              </button>
+              <button
+                onClick={() => setActiveTab('achievements')}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  activeTab === 'achievements'
+                    ? 'bg-white text-gray-900 shadow-md'
+                    : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                }`}
+              >
+                🏆
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1128,7 +1256,9 @@ export const Leaderboard = memo(function Leaderboard({
         >
           {activeTab === 'volume' && renderVolumeTab()}
           {activeTab === 'pnl' && renderPnLTab()}
+          {activeTab === 'jackpotGlobal' && renderJackpotGlobalTab()}
           {activeTab === 'user' && connected && renderUserStats()}
+          {activeTab === 'myJackpots' && connected && renderMyJackpots()}
           {activeTab === 'history' && connected && renderHistory()}
           {activeTab === 'achievements' && connected && renderAchievements()}
         </div>

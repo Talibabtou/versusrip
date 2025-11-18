@@ -54,6 +54,12 @@ export interface GlobalStats {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }>;
+  globalJackpots: Array<{
+    jackpotNumber: number;
+    amount: number;
+    nbUsers: number;
+    createdAt: string;
+  }>;
   jackpotBalance: number;
   lastUpdated: string;
 }

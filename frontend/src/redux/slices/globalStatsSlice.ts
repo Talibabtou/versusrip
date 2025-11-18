@@ -24,6 +24,12 @@ export interface GlobalStatsState {
     winner: 'red' | 'blue' | null;
     createdAt: string;
   }> | null;
+  globalJackpots: Array<{
+    jackpotNumber: number;
+    amount: number;
+    nbUsers: number;
+    createdAt: string;
+  }> | null;
   jackpotBalance: number | null;
   lastUpdated: string | null;
   isLoading: boolean;
@@ -33,6 +39,7 @@ export interface GlobalStatsState {
 const initialState: GlobalStatsState = {
   leaderboard: null,
   recentMatches: null,
+  globalJackpots: null,
   jackpotBalance: null,
   lastUpdated: null,
   isLoading: false,
@@ -47,16 +54,18 @@ export const globalStatsSlice = createSlice({
     updateGlobalStats: (state, action: PayloadAction<GlobalStats>) => {
       state.leaderboard = action.payload.leaderboard;
       state.recentMatches = action.payload.recentMatches;
+      state.globalJackpots = action.payload.globalJackpots;
       state.jackpotBalance = action.payload.jackpotBalance;
       state.lastUpdated = action.payload.lastUpdated;
       state.error = null;
     },
 
     // Réinitialiser les stats (nouveau match)
-    // 🎰 ATTENTION : Ne pas reset jackpotBalance qui doit être persistante !
+    // 🎰 ATTENTION : Ne pas reset jackpotBalance et globalJackpots qui doivent être persistants !
     resetGlobalStats: (state) => {
       state.leaderboard = null;
       state.recentMatches = null;
+      // state.globalJackpots = null; // ← COMMENTÉ : données persistantes !
       // state.jackpotBalance = null; // ← COMMENTÉ : balance persistante !
       state.lastUpdated = null;
       state.error = null;
@@ -104,6 +113,9 @@ export const selectRecentMatches = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.recentMatches;
 export const selectLeaderboard = (state: { globalStats: GlobalStatsState }) =>
   state.globalStats.leaderboard;
+export const selectGlobalJackpots = (state: {
+  globalStats: GlobalStatsState;
+}) => state.globalStats.globalJackpots;
 export const selectJackpotBalance = (state: {
   globalStats: GlobalStatsState;
 }) => state.globalStats.jackpotBalance;

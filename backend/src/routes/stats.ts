@@ -3,7 +3,7 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { FastifyInstance } from 'fastify';
 
 import { db } from '../config/database';
-import { fighters, matches, users } from '../db/schema';
+import { fighters, jackpot, matches, users } from '../db/schema';
 
 // ============================================
 // 🏆 STATS SERVICE AVEC CACHE
@@ -29,6 +29,12 @@ interface CachedStats {
     redFighter: string;
     blueFighter: string;
     winner: 'red' | 'blue' | null;
+    createdAt: string;
+  }>;
+  globalJackpots: Array<{
+    jackpotNumber: number;
+    amount: number;
+    nbUsers: number;
     createdAt: string;
   }>;
   jackpotBalance: number;
@@ -133,6 +139,18 @@ class StatsCache {
       }),
     );
 
+    // 4. 15 derniers jackpots globaux
+    const globalJackpots = await db
+      .select({
+        jackpotNumber: jackpot.jackpotNumber,
+        amount: jackpot.amount,
+        nbUsers: jackpot.nbUsers,
+        createdAt: jackpot.createdAt,
+      })
+      .from(jackpot)
+      .orderBy(desc(jackpot.createdAt))
+      .limit(15);
+
     // 🎰 Récupération de la balance jackpot depuis le cache SSE (plus rapide !)
     const { sseService } = await import('../services/sseService');
     const jackpotBalance = sseService.getJackpotBalance();
@@ -155,6 +173,12 @@ class StatsCache {
         })),
       },
       recentMatches: matchesWithFighters,
+      globalJackpots: globalJackpots.map((jackpot) => ({
+        jackpotNumber: jackpot.jackpotNumber,
+        amount: parseFloat(jackpot.amount?.toString() || '0'),
+        nbUsers: jackpot.nbUsers || 0,
+        createdAt: jackpot.createdAt?.toISOString() || new Date().toISOString(),
+      })),
       jackpotBalance: jackpotBalance,
       lastUpdated: new Date(),
     };

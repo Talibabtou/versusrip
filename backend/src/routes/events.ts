@@ -9,7 +9,7 @@ import { refreshStatsCache } from './stats';
 // Helper function pour fetch les stats complètes (comme dans stats.ts)
 async function fetchCompleteGlobalStats() {
   const { db } = await import('../config/database');
-  const { matches, users, fighters } = await import('../db/schema');
+  const { matches, users, fighters, jackpot } = await import('../db/schema');
   const { sql, count, sum, desc, eq } = await import('drizzle-orm');
 
   // 1. TOP 10 Volume (comme dans stats.ts)
@@ -85,6 +85,18 @@ async function fetchCompleteGlobalStats() {
     }),
   );
 
+  // 4. 15 derniers jackpots globaux
+  const globalJackpots = await db
+    .select({
+      jackpotNumber: jackpot.jackpotNumber,
+      amount: jackpot.amount,
+      nbUsers: jackpot.nbUsers,
+      createdAt: jackpot.createdAt,
+    })
+    .from(jackpot)
+    .orderBy(desc(jackpot.createdAt))
+    .limit(15);
+
   // 🎰 Utiliser la balance jackpot cachée (pas de fetch RPC supplémentaire)
   const jackpotBalance = sseService.getJackpotBalance();
 
@@ -107,6 +119,12 @@ async function fetchCompleteGlobalStats() {
       })),
     },
     recentMatches: matchesWithFighters,
+    globalJackpots: globalJackpots.map((jackpot) => ({
+      jackpotNumber: jackpot.jackpotNumber,
+      amount: parseFloat(jackpot.amount?.toString() || '0'),
+      nbUsers: jackpot.nbUsers || 0,
+      createdAt: jackpot.createdAt?.toISOString() || new Date().toISOString(),
+    })),
     jackpotBalance: jackpotBalance, // ✅ Balance cachée à jour
     lastUpdated: new Date().toISOString(),
   };
