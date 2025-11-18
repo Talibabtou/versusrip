@@ -11,10 +11,32 @@ import {
   selectNotifications,
 } from '@/redux/slices/notificationSlice';
 
+// 🎉 GIFs de célébration pour les jackpots
+const CELEBRATION_GIFS = [
+  '/gifs/celebration/peepoparty.gif',
+  '/gifs/celebration/pepe-chunky.gif',
+  '/gifs/celebration/pepe-costume.gif',
+  '/gifs/celebration/pepe-hack-hack.gif',
+  '/gifs/celebration/pepe-hat.gif',
+  '/gifs/celebration/pepe-kiss.gif',
+  '/gifs/celebration/pepe-money.gif',
+  '/gifs/celebration/pepe-wizard.gif',
+  '/gifs/celebration/pepe.gif',
+  '/gifs/celebration/pepeagain.gif',
+  '/gifs/celebration/terry.gif',
+];
+
 export function NotificationSystem() {
   const dispatch = useDispatch<AppDispatch>();
   const notifications = useSelector(selectNotifications);
   const timeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  // 🎉 Fonction pour obtenir la même GIF deux fois pour la symétrie
+  const getRandomCelebrationGif = () => {
+    const randomIndex = Math.floor(Math.random() * CELEBRATION_GIFS.length);
+    const selectedGif = CELEBRATION_GIFS[randomIndex];
+    return [selectedGif, selectedGif]; // Même GIF deux fois pour la symétrie
+  };
 
   // Clear all notifications on page change
   useEffect(() => {
@@ -89,6 +111,12 @@ export function NotificationSystem() {
             notification.type === 'refund_received' ||
             notification.type === 'payout_received' ||
             notification.type === 'jackpot_won';
+
+          // 🎉 GIFs pour les jackpots (même GIF deux fois pour la symétrie)
+          const celebrationGifs =
+            notification.type === 'jackpot_won'
+              ? getRandomCelebrationGif()
+              : null;
 
           return (
             <div
@@ -177,10 +205,12 @@ export function NotificationSystem() {
                       textAlign: 'center',
                     }}
                   >
-                    {notification.message.replace(
-                      /^(Payout received - |Refund received - )/,
-                      '',
-                    )}
+                    {notification.type === 'jackpot_won'
+                      ? notification.message.replace('Jackpot won - ', '') // Juste le montant pour les jackpots
+                      : notification.message.replace(
+                          /^(Payout received - |Refund received - )/,
+                          '',
+                        )}
                   </div>
                   {notification.txHash && (
                     <div
@@ -245,6 +275,41 @@ export function NotificationSystem() {
                   >
                     ✕
                   </button>
+
+                  {/* 🎉 GIFs de célébration pour les jackpots */}
+                  {celebrationGifs && (
+                    <>
+                      <img
+                        src={celebrationGifs[0]}
+                        alt="Celebration"
+                        style={{
+                          position: 'absolute',
+                          bottom: '8px',
+                          left: '8px',
+                          width: '48px',
+                          height: '48px',
+                          objectFit: 'contain',
+                          borderRadius: '4px',
+                          zIndex: 10,
+                        }}
+                      />
+                      <img
+                        src={celebrationGifs[1]}
+                        alt="Celebration"
+                        style={{
+                          position: 'absolute',
+                          bottom: '8px',
+                          right: '8px',
+                          width: '48px',
+                          height: '48px',
+                          objectFit: 'contain',
+                          borderRadius: '4px',
+                          zIndex: 10,
+                          transform: 'scaleX(-1)', // 🔄 Symétrie horizontale pour la droite
+                        }}
+                      />
+                    </>
+                  )}
                 </>
               ) : (
                 // 📱 STYLE NORMAL pour les autres notifications
