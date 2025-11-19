@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { logger } from '@/lib/logger';
 import { AppDispatch, RootState } from '@/redux';
 import { useUserStats } from '@/redux/hooks/specialized';
 import {
@@ -91,13 +92,6 @@ export const useMatchResolution = () => {
       if (userWinner) {
         // 🔔 Notification jackpot pour l'utilisateur gagnant
         notifyJackpotWon(userWinner.amount, userWinner.txOut);
-
-        console.log('🎰 [useMatchResolution] Jackpot won!', {
-          jackpotNumber: jackpotData.data.jackpotNumber,
-          jackpotAmount: jackpotData.data.jackpotAmount,
-          userAmount: userWinner.amount,
-          txOut: userWinner.txOut,
-        });
       }
     },
     [userStats.userStats?.wallet, notifyJackpotWon],
@@ -183,10 +177,10 @@ export const useMatchResolution = () => {
           }
         }
       } catch (error) {
-        console.error(
-          '❌ [useMatchResolution] Error parsing SSE event:',
-          error,
-        );
+        logger.error('Error parsing SSE event in useMatchResolution', error, {
+          component: 'useMatchResolution',
+          action: 'onmessage',
+        });
         // ✅ IMPROVEMENT: Don't let error block the script
         // Error is logged but script continues
       }
@@ -194,7 +188,10 @@ export const useMatchResolution = () => {
 
     // Error handling
     eventSource.onerror = (error) => {
-      console.error('❌ SSE Error:', error);
+      logger.error('SSE Error in useMatchResolution', error, {
+        component: 'useMatchResolution',
+        action: 'onerror',
+      });
 
       // 1. Close current connection to avoid memory leaks
       if (eventSourceRef.current) {
@@ -204,7 +201,6 @@ export const useMatchResolution = () => {
 
       // 2. Schedule automatic reconnection
       setTimeout(() => {
-        console.log('🔄 Attempting SSE reconnection...');
         // Restart SSE connection by recreating EventSource
         const newEventSource = new EventSource(
           `${
@@ -255,7 +251,6 @@ export const useMatchResolution = () => {
       !userStats?.userStats?.wallet &&
       matchResolution.userResults.length > 0
     ) {
-      //console.log("🔌 Wallet disconnected, cleaning up match results");
       dispatch(clearResolution());
     }
   }, [
@@ -282,8 +277,6 @@ function filterUserResults(
 
   // Process refunds
   if (event.refunds && event.refunds.length > 0) {
-    //console.log(`   🔍 Processing ${event.refunds.length} refunds...`);
-
     event.refunds.forEach(
       (refund: {
         betId: string;
@@ -296,7 +289,6 @@ function filterUserResults(
       }) => {
         // ✅ FIXED: Direct verification with userWallet from backend
         if (refund.userWallet === userWallet) {
-          //console.log(`       ✅ MATCH ! Adding refund for user`);
           userResults.push({
             betId: refund.betId,
             userId: refund.userId,
@@ -315,8 +307,6 @@ function filterUserResults(
 
   // Process payouts
   if (event.payouts && event.payouts.length > 0) {
-    //console.log(`   🔍 Processing ${event.payouts.length} payouts...`);
-
     event.payouts.forEach(
       (payout: {
         betId: string;
@@ -328,13 +318,8 @@ function filterUserResults(
         transactionHash: string;
         referrerRoyalty?: number;
       }) => {
-        /*console.log(
-          `     🔍 Payout ${payout.betId}: userWallet=${payout.userWallet}, target=${userWallet}`
-        );*/
-
         // ✅ FIXED: Direct verification with userWallet from backend
         if (payout.userWallet === userWallet) {
-          //console.log(`       ✅ MATCH ! Adding payout for user`);
           userResults.push({
             betId: payout.betId,
             userId: payout.userId,
@@ -344,8 +329,6 @@ function filterUserResults(
             transactionHash: payout.transactionHash,
             referrerRoyalty: payout.referrerRoyalty || 0,
           });
-        } else {
-          console.log(`       ❌ No match - skip`);
         }
       },
     );

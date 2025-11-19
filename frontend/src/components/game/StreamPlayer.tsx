@@ -66,7 +66,6 @@ export function StreamPlayer({ channel = 'saltybet' }: StreamPlayerProps) {
               src={streamUrl}
               width="100%"
               height="100%"
-              allowFullScreen
               allow="autoplay; fullscreen"
               className="w-full h-full rounded-lg"
               style={{

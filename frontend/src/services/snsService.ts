@@ -1,71 +1,37 @@
 'use client';
 
+import { snsCacheStorage, type SNSDomainsCache } from '@/lib/storage';
+
 const SNS_API_BASE = 'https://api.sns.id';
 const BONFIDA_API_BASE = 'https://sns-api.bonfida.com';
-const CACHE_KEY = 'sns_domains';
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
-
-interface SNSDomainEntry {
-  wallet: string;
-  primary: string | null;
-  domains: string[];
-  timestamp: number;
-}
-
-interface SNSDomainsCache {
-  [wallet: string]: SNSDomainEntry;
-}
 
 interface SNSDomainsResponse {
   [pubkey: string]: string[];
 }
 
-function isLocalStorageAvailable(): boolean {
-  try {
-    return (
-      typeof window !== 'undefined' &&
-      typeof window.localStorage !== 'undefined'
-    );
-  } catch {
-    return false;
-  }
-}
-
 function getCache(): SNSDomainsCache {
-  if (!isLocalStorageAvailable()) return {};
+  const cache = snsCacheStorage.get();
+  if (!cache) return {};
 
-  try {
-    const cached = window.localStorage.getItem(CACHE_KEY);
-    if (!cached) return {};
+  const now = Date.now();
+  const validCache: SNSDomainsCache = {};
 
-    const cache: SNSDomainsCache = JSON.parse(cached);
-    const now = Date.now();
-    const validCache: SNSDomainsCache = {};
-
-    for (const [wallet, entry] of Object.entries(cache)) {
-      if (now - entry.timestamp < CACHE_DURATION) {
-        validCache[wallet] = entry;
-      }
+  Object.entries(cache).forEach(([wallet, entry]) => {
+    if (now - entry.timestamp < CACHE_DURATION) {
+      validCache[wallet] = entry;
     }
+  });
 
-    if (Object.keys(validCache).length !== Object.keys(cache).length) {
-      window.localStorage.setItem(CACHE_KEY, JSON.stringify(validCache));
-    }
-
-    return validCache;
-  } catch (error) {
-    console.error('Error reading SNS cache:', error);
-    return {};
+  if (Object.keys(validCache).length !== Object.keys(cache).length) {
+    snsCacheStorage.set(validCache);
   }
+
+  return validCache;
 }
 
 function setCache(cache: SNSDomainsCache): void {
-  if (!isLocalStorageAvailable()) return;
-  try {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch (error) {
-    console.error('Error saving SNS cache:', error);
-  }
+  snsCacheStorage.set(cache);
 }
 
 async function fetchPrimaryDomain(pubkey: string): Promise<string | null> {
@@ -78,14 +44,10 @@ async function fetchPrimaryDomain(pubkey: string): Promise<string | null> {
       },
     );
 
-    if (!response.ok) {
-      if (response.status === 404) return null;
-      return null;
-    }
+    if (!response.ok) return null;
 
     const data = await response.json();
 
-    // Parse different response formats
     if (typeof data === 'string' && data.trim()) {
       return data.includes('.') ? data.replace('.sol', '') : data;
     }
@@ -122,7 +84,6 @@ export async function fetchSNSDomains(
   const cache = getCache();
   const uncachedPubkeys: string[] = [];
 
-  // Check cache
   for (const pubkey of pubkeys) {
     const cached = cache[pubkey];
     if (cached) {
@@ -139,7 +100,6 @@ export async function fetchSNSDomains(
     return result;
   }
 
-  // Fetch all domains from SNS API
   const apiDomainsMap = new Map<string, string[]>();
   const batches: string[][] = [];
   for (let i = 0; i < uncachedPubkeys.length; i += 20) {
@@ -171,7 +131,6 @@ export async function fetchSNSDomains(
     }
   }
 
-  // Fetch primary domains from Bonfida API (batch in groups of 10)
   const primaryDomainsMap = new Map<string, string | null>();
   for (let i = 0; i < uncachedPubkeys.length; i += 10) {
     const batch = uncachedPubkeys.slice(i, i + 10);
@@ -183,7 +142,6 @@ export async function fetchSNSDomains(
     );
   }
 
-  // Combine and cache
   const updatedCache = { ...cache };
   for (const pubkey of uncachedPubkeys) {
     const domains = apiDomainsMap.get(pubkey) || [];

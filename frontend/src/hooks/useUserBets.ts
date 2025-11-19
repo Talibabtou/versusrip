@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 // ❌ SUPPRIMÉ : import { useUserData } from './useUserData';
+import { logger } from '@/lib/logger';
 import { RootState } from '@/redux';
 import { useGameState } from '@/redux/hooks';
 import {
@@ -38,19 +39,16 @@ export function useUserBets() {
     async (userId: string) => {
       // 🛡️ Empêcher les fetch multiples
       if (isFetching) {
-        //console.log("🛡️ Fetch already in progress, skipping...");
         return;
       }
 
       // 🔐 Vérifier que le wallet est connecté
       if (!publicKey) {
-        console.log('🔐 Wallet not connected, skipping user bets fetch...');
         return;
       }
 
       // 🔒 Vérifier le rate limiting avant de faire la requête
       if (!isAutoFetchAllowed()) {
-        console.log('🔒 Rate limit reached for user bets fetch, skipping...');
         return;
       }
 
@@ -92,17 +90,27 @@ export function useUserBets() {
             createdAt: item.bet.createdAt,
           }));
 
-          /*console.log("✅ User bets fetched successfully:", {
-            count: transformedBets.length,
-            matchId: currentMatch?.id || "all matches",
-          }); */
           dispatch(setUserBets(transformedBets));
         } else {
-          console.error('❌ Failed to fetch user bets:', result.error);
+          logger.error(
+            'Failed to fetch user bets',
+            new Error(result.error || 'Failed to fetch user bets'),
+            {
+              component: 'useUserBets',
+              action: 'fetchUserBets',
+              userId,
+              wallet: publicKey?.toString(),
+            },
+          );
           dispatch(setError(result.error || 'Failed to fetch user bets'));
         }
       } catch (error) {
-        console.error('❌ Error fetching user bets:', error);
+        logger.error('Error fetching user bets', error, {
+          component: 'useUserBets',
+          action: 'fetchUserBets',
+          userId,
+          wallet: publicKey?.toString(),
+        });
         dispatch(
           setError(
             error instanceof Error
@@ -121,7 +129,6 @@ export function useUserBets() {
   // Effect pour initialiser les bets
   useEffect(() => {
     if (userStats?.id && !isInitialized && !isFetching) {
-      //console.log("🔄 Initializing user bets for userId:", userStats.id);
       fetchUserBets(userStats.id);
       setIsInitialized(true);
     }

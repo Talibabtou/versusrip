@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useBackgroundGif } from '../../hooks/useBackgroundGif';
@@ -17,14 +18,20 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
   const { currentPhase, currentMatch } = useGameState();
   const [isHidden, setIsHidden] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
-  // Determine winner side
-  const winnerSide =
-    currentMatch?.winnerName === currentMatch?.redFighter
-      ? 'red'
-      : currentMatch?.winnerName === currentMatch?.blueFighter
-        ? 'blue'
-        : null;
+  // Determine winner side - MEMOIZED
+  const winnerSide = useMemo(() => {
+    if (!currentMatch?.winnerName) return null;
+    if (currentMatch.winnerName === currentMatch.redFighter) return 'red';
+    if (currentMatch.winnerName === currentMatch.blueFighter) return 'blue';
+    return null;
+  }, [
+    currentMatch?.winnerName,
+    currentMatch?.redFighter,
+    currentMatch?.blueFighter,
+  ]);
 
   // Memoized selector to prevent unnecessary rerenders
   const allUserBets = useSelector(
@@ -36,8 +43,8 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
     return allUserBets.filter((bet) => bet.matchId === currentMatch.id);
   }, [allUserBets, currentMatch?.id]);
 
-  // Determine if user has won their bets
-  const hasUserWon = (() => {
+  // Determine if user has won their bets - MEMOIZED
+  const hasUserWon = useMemo(() => {
     // No bets = user didn't bet
     if (userBets.length === 0) return undefined;
 
@@ -58,9 +65,16 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
 
     // Only pending bets = too early to determine
     return undefined;
-  })();
+  }, [userBets, winnerSide]);
 
   const { currentGif } = useBackgroundGif(currentPhase, winnerSide, hasUserWon);
+
+  useEffect(() => {
+    if (currentGif) {
+      setImageLoaded(false);
+      setImageError(false);
+    }
+  }, [currentGif]);
 
   if (!currentGif || isHidden) {
     return null;
@@ -82,18 +96,33 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
       onMouseLeave={() => setIsHovering(false)}
     >
       <div className="relative">
-        <img
-          src={currentGif}
-          alt="Contextual animation"
-          className="
+        {!imageLoaded && !imageError && (
+          <div className="w-40 h-40 bg-gray-800/50 rounded-lg animate-pulse" />
+        )}
+        {!imageError && (
+          <Image
+            src={currentGif}
+            alt="Contextual animation"
+            width={160}
+            height={160}
+            unoptimized
+            className={`
             w-40 h-40 object-contain
             transition-opacity duration-1000 ease-in-out
             rounded-lg
-          "
-          style={{
-            filter: 'brightness(1.1)',
-          }}
-        />
+            ${imageLoaded ? 'opacity-100' : 'opacity-0'}
+          `}
+            style={{
+              filter: 'brightness(1.1)',
+            }}
+            priority
+            onLoad={() => setImageLoaded(true)}
+            onError={() => {
+              setImageError(true);
+              setImageLoaded(true);
+            }}
+          />
+        )}
 
         {/* Close button on hover */}
         {isHovering && (

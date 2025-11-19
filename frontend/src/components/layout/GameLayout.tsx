@@ -1,14 +1,38 @@
-import { useCallback, useState } from 'react';
+'use client';
 
+import { lazy, Suspense, useCallback, useState } from 'react';
+
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { BettingInterface } from '@/components/game/BettingInterface';
-import { Leaderboard } from '@/components/game/Leaderboard';
 import { MatchInfo } from '@/components/game/MatchInfo';
 import { OddsDisplay } from '@/components/game/OddsDisplay';
 import { StreamPlayer } from '@/components/game/StreamPlayer';
-import { ReferralSection } from '@/components/referral/ReferralSection';
 import { BackgroundGif } from '@/components/ui/BackgroundGif';
-import { HowToPlaySection } from '@/components/ui/HowToPlaySection';
 import { useGameState } from '@/redux/hooks';
+
+// Lazy load heavy components
+const Leaderboard = lazy(() =>
+  import('@/components/game/Leaderboard').then((mod) => ({
+    default: mod.Leaderboard,
+  })),
+);
+const ReferralSection = lazy(() =>
+  import('@/components/referral/ReferralSection').then((mod) => ({
+    default: mod.ReferralSection,
+  })),
+);
+const HowToPlaySection = lazy(() =>
+  import('@/components/ui/HowToPlaySection').then((mod) => ({
+    default: mod.HowToPlaySection,
+  })),
+);
+
+// Loading fallback component
+const ComponentLoader = () => (
+  <div className="flex items-center justify-center p-4">
+    <div className="w-6 h-6 border-2 border-gray-600 border-t-gray-400 rounded-full animate-spin" />
+  </div>
+);
 
 export function GameLayout() {
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
@@ -64,11 +88,15 @@ export function GameLayout() {
           }`}
         >
           <div className="h-full">
-            <Leaderboard
-              isExpanded={isLeaderboardExpanded}
-              onToggle={toggleLeaderboard}
-              isMobile={false}
-            />
+            <ErrorBoundary componentName="Leaderboard">
+              <Suspense fallback={<ComponentLoader />}>
+                <Leaderboard
+                  isExpanded={isLeaderboardExpanded}
+                  onToggle={toggleLeaderboard}
+                  isMobile={false}
+                />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       </div>
@@ -79,7 +107,9 @@ export function GameLayout() {
           <div className="bg-gray-900/50 rounded-lg h-full flex flex-col">
             <div className="flex-1 p-4 min-h-0">
               <div className="w-full h-full">
-                <StreamPlayer />
+                <ErrorBoundary componentName="StreamPlayer">
+                  <StreamPlayer />
+                </ErrorBoundary>
               </div>
             </div>
           </div>
@@ -89,36 +119,50 @@ export function GameLayout() {
       {/* Right Side - Game Components (desktop landscape only) */}
       <div className="hidden lg:landscape:block lg:landscape:w-135 lg:landscape:h-full flex-shrink-0">
         <div className="h-full p-4 space-y-4 overflow-y-auto scrollbar-hide">
-          <MatchInfo />
-          {/* Only show BettingInterface during bet phase */}
-          {currentPhase === 'bet' && <BettingInterface />}
-          <OddsDisplay />
+          {/* Group related game info components together */}
+          <ErrorBoundary componentName="GameInfoSection">
+            <MatchInfo />
+            {/* Only show BettingInterface during bet phase */}
+            {currentPhase === 'bet' && <BettingInterface />}
+            <OddsDisplay />
+          </ErrorBoundary>
         </div>
       </div>
 
       {/* All Non-Desktop-Landscape: Game Components */}
       <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 space-y-4">
-          <div className="flex flex-col lg:portrait:flex-row gap-4">
-            <div className="flex-1">
-              <MatchInfo />
-            </div>
-            <div className="flex-1">
-              <OddsDisplay />
-            </div>
-            {currentPhase === 'bet' && (
+          {/* Group related game info components together */}
+          <ErrorBoundary componentName="GameInfoSection">
+            <div className="flex flex-col lg:portrait:flex-row gap-4">
               <div className="flex-1">
-                <BettingInterface />
+                <MatchInfo />
               </div>
-            )}
-          </div>
+              <div className="flex-1">
+                <OddsDisplay />
+              </div>
+              {currentPhase === 'bet' && (
+                <div className="flex-1">
+                  <BettingInterface />
+                </div>
+              )}
+            </div>
+          </ErrorBoundary>
         </div>
       </div>
 
       {/* All Non-Desktop-Landscape: Leaderboard at the bottom */}
       <div className="lg:landscape:hidden w-full h-[32rem] flex-shrink-0">
         <div className="h-full p-4">
-          <Leaderboard isExpanded={true} onToggle={() => {}} isMobile={true} />
+          <ErrorBoundary componentName="Leaderboard">
+            <Suspense fallback={<ComponentLoader />}>
+              <Leaderboard
+                isExpanded={true}
+                onToggle={() => {}}
+                isMobile={true}
+              />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </div>
 
@@ -126,7 +170,11 @@ export function GameLayout() {
       <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
-            <ReferralSection />
+            <ErrorBoundary componentName="ReferralSection">
+              <Suspense fallback={<ComponentLoader />}>
+                <ReferralSection />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       </div>
@@ -135,7 +183,11 @@ export function GameLayout() {
       <div className="lg:landscape:hidden w-full flex-shrink-0">
         <div className="p-4 border-t border-gray-800 bg-gray-900/30">
           <div className="flex justify-center">
-            <HowToPlaySection />
+            <ErrorBoundary componentName="HowToPlaySection">
+              <Suspense fallback={<ComponentLoader />}>
+                <HowToPlaySection />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       </div>

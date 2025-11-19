@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -55,7 +56,6 @@ export function NotificationSystem() {
   // Auto-remove notifications based on their duration
   useEffect(() => {
     notifications.forEach((notification) => {
-      // Skip if timeout already exists for this notification
       if (timeoutsRef.current.has(notification.id)) {
         return;
       }
@@ -67,11 +67,12 @@ export function NotificationSystem() {
           `[data-notification-id="${notification.id}"]`,
         );
         if (element) {
-          element.classList.add('exiting');
+          element.classList.remove('animate-fadeInUp', 'animate-fadeInUp-glow');
+          element.classList.add('animate-fadeOut');
           setTimeout(() => {
             dispatch(removeNotificationAction(notification.id));
             timeoutsRef.current.delete(notification.id);
-          }, 100);
+          }, 150);
         } else {
           dispatch(removeNotificationAction(notification.id));
           timeoutsRef.current.delete(notification.id);
@@ -81,7 +82,6 @@ export function NotificationSystem() {
       timeoutsRef.current.set(notification.id, timeout);
     });
 
-    // Cleanup timeouts for removed notifications
     const currentIds = new Set(notifications.map((n) => n.id));
     timeoutsRef.current.forEach((timeout, id) => {
       if (!currentIds.has(id)) {
@@ -118,6 +118,13 @@ export function NotificationSystem() {
               ? getRandomCelebrationGif()
               : null;
 
+          const glowColor =
+            notification.type === 'jackpot_won'
+              ? '#FFD700'
+              : notification.type === 'payout_received'
+                ? '#3BD825'
+                : '#2596be';
+
           return (
             <div
               key={notification.id}
@@ -131,11 +138,10 @@ export function NotificationSystem() {
                 }
                 border-2 rounded-lg shadow-lg backdrop-blur-sm
                 pointer-events-auto
-                notification-item
                 ${
                   isArcadeStyle
-                    ? 'p-6 min-w-96 max-w-md'
-                    : 'p-3 min-w-80 max-w-96'
+                    ? 'animate-fadeInUp-glow p-6 min-w-96 max-w-md'
+                    : 'animate-fadeInUp p-3 min-w-80 max-w-96'
                 }
               `}
               style={{
@@ -143,26 +149,9 @@ export function NotificationSystem() {
                 ...(isArcadeStyle && {
                   background:
                     'linear-gradient(45deg, rgba(0,0,0,0.9), rgba(26,26,26,0.9))',
-                  color:
-                    notification.type === 'jackpot_won'
-                      ? '#FFD700' // Gold
-                      : notification.type === 'payout_received'
-                        ? '#3BD825'
-                        : '#2596be',
-                  border: `2px solid ${
-                    notification.type === 'jackpot_won'
-                      ? '#FFD700' // Gold
-                      : notification.type === 'payout_received'
-                        ? '#3BD825'
-                        : '#2596be'
-                  }`,
-                  boxShadow: `0 0 10px ${
-                    notification.type === 'jackpot_won'
-                      ? '#FFD700' // Gold
-                      : notification.type === 'payout_received'
-                        ? '#3BD825'
-                        : '#2596be'
-                  }`,
+                  color: glowColor,
+                  border: `2px solid ${glowColor}`,
+                  boxShadow: `0 0 10px ${glowColor}`,
                   fontFamily: "'Orbitron', sans-serif",
                   height:
                     notification.type === 'jackpot_won' ? '160px' : '150px',
@@ -171,12 +160,7 @@ export function NotificationSystem() {
                   justifyContent: 'center',
                   alignItems: 'center',
                   position: 'relative',
-                  '--glow-color':
-                    notification.type === 'jackpot_won'
-                      ? '#FFD700' // Gold
-                      : notification.type === 'payout_received'
-                        ? '#3BD825'
-                        : '#2596be',
+                  '--glow-color': glowColor,
                 }),
               }}
             >
@@ -276,12 +260,14 @@ export function NotificationSystem() {
                     ✕
                   </button>
 
-                  {/* 🎉 GIFs de célébration pour les jackpots */}
+                  {/* Celebration GIFs for jackpots */}
                   {celebrationGifs && (
                     <>
-                      <img
+                      <Image
                         src={celebrationGifs[0]}
                         alt="Celebration"
+                        width={48}
+                        height={48}
                         style={{
                           position: 'absolute',
                           bottom: '8px',
@@ -293,9 +279,11 @@ export function NotificationSystem() {
                           zIndex: 10,
                         }}
                       />
-                      <img
+                      <Image
                         src={celebrationGifs[1]}
                         alt="Celebration"
+                        width={48}
+                        height={48}
                         style={{
                           position: 'absolute',
                           bottom: '8px',
@@ -305,14 +293,14 @@ export function NotificationSystem() {
                           objectFit: 'contain',
                           borderRadius: '4px',
                           zIndex: 10,
-                          transform: 'scaleX(-1)', // 🔄 Symétrie horizontale pour la droite
+                          transform: 'scaleX(-1)',
                         }}
                       />
                     </>
                   )}
                 </>
               ) : (
-                // 📱 STYLE NORMAL pour les autres notifications
+                // Normal style for other notifications
                 <div className="flex items-center gap-3">
                   <span className="text-xl flex-shrink-0 flex items-center justify-center">
                     {config.icon}
@@ -353,65 +341,6 @@ export function NotificationSystem() {
           );
         })}
       </div>
-
-      {/* Animations avec style arcade */}
-      <style jsx>{`
-        .notification-item {
-          opacity: 0;
-          transform: translateY(10px);
-          animation: fadeInUp 0.2s ease-out forwards;
-        }
-
-        .notification-item.exiting {
-          animation: fadeOut 0.15s ease-in forwards;
-        }
-
-        /* 🎮 ANIMATION GLOW pour refund/payout */
-        .notification-item[data-notification-type='refund_received'],
-        .notification-item[data-notification-type='payout_received'] {
-          animation:
-            fadeInUp 0.2s ease-out forwards,
-            glow 2s infinite;
-        }
-
-        @keyframes fadeInUp {
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes fadeOut {
-          to {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-        }
-
-        @keyframes glow {
-          0% {
-            box-shadow:
-              0 0 5px var(--glow-color),
-              0 0 10px var(--glow-color),
-              0 0 15px var(--glow-color),
-              0 0 20px var(--glow-color);
-          }
-          50% {
-            box-shadow:
-              0 0 10px var(--glow-color),
-              0 0 20px var(--glow-color),
-              0 0 30px var(--glow-color),
-              0 0 40px var(--glow-color);
-          }
-          100% {
-            box-shadow:
-              0 0 5px var(--glow-color),
-              0 0 10px var(--glow-color),
-              0 0 15px var(--glow-color),
-              0 0 20px var(--glow-color);
-          }
-        }
-      `}</style>
     </>
   );
 }

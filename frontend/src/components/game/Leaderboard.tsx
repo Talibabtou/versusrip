@@ -1,12 +1,13 @@
 'use client';
 
 import { useWallet } from '@solana/wallet-adapter-react';
+import Image from 'next/image';
 import { memo, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useAchievements } from '@/hooks/useAchievements';
-import { formatDisplayName } from '@/hooks/useDisplayAddress';
 import { useStats } from '@/hooks/useStats';
+import { formatDisplayName } from '@/lib/utils';
 import {
   RootState,
   selectGlobalJackpots,
@@ -275,7 +276,7 @@ export const Leaderboard = memo(function Leaderboard({
 
         setSnsDomainsMap(result);
       } catch (error) {
-        console.error('Error batch fetching SNS domains:', error);
+        // Silently fail - SNS domains are optional
       } finally {
         setSnsLoading(false);
       }
@@ -749,9 +750,11 @@ export const Leaderboard = memo(function Leaderboard({
 
                 {/* Refund Info */}
                 <div className="text-center mb-3">
-                  <img
+                  <Image
                     src="/icons/solana-sol-logo.svg"
                     alt="Solana"
+                    width={28}
+                    height={28}
                     className="w-7 h-7 mx-auto mb-2"
                   />
                   <div className="text-white font-mono font-semibold text-lg">

@@ -1,6 +1,6 @@
 'use client';
 
-import { sha256 } from '@noble/hashes/sha256';
+import { sha256 } from '@noble/hashes/sha2';
 import { useWallet } from '@solana/wallet-adapter-react';
 import {
   ComputeBudgetProgram,
@@ -12,12 +12,13 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import { Buffer } from 'buffer';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 // 🔒 IMPORTS DE SÉCURITÉ
 import { useBettingRateLimit } from '@/hooks/useRateLimit';
 import { useUserBets } from '@/hooks/useUserBets';
+import { logger } from '@/lib/logger';
 import { sanitizers, validators } from '@/lib/validators';
 import { useGameState } from '@/redux/hooks';
 import {
@@ -112,7 +113,7 @@ async function getQuickNodePriorityFees(
     }
 
     return data.result;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -141,9 +142,7 @@ async function getOptimalPriorityFee(
     const selectedFee = fees.per_compute_unit[PRIORITY_LEVELS[urgency]];
 
     return selectedFee;
-  } catch (error) {
-    //console.error(`❌ [FRONTEND] Failed to get priority fee: ${error}`);
-    // Emergency fallback
+  } catch {
     return 50_000;
   }
 }
@@ -156,7 +155,7 @@ const isPhantomMobile = () => {
   return isMobile && isPhantom;
 };
 
-export function BettingInterface() {
+export const BettingInterface = memo(function BettingInterface() {
   const { connected, publicKey, signTransaction } = useWallet();
   const { currentPhase, currentMatch } = useGameState();
   const dispatch = useDispatch();
@@ -206,7 +205,12 @@ export function BettingInterface() {
 
       return result.data;
     } catch (error) {
-      console.error('❌ Error placing bet on backend:', error);
+      logger.error('Error placing bet on backend', error, {
+        component: 'BettingInterface',
+        action: 'placeBetOnBackend',
+        wallet: publicKey?.toString(),
+        matchId: betData.matchId,
+      });
       throw error;
     }
   };
@@ -233,7 +237,12 @@ export function BettingInterface() {
       const result = await response.json();
       return result.success;
     } catch (error) {
-      console.error('❌ Error confirming bet on backend:', error);
+      logger.error('Error confirming bet on backend', error, {
+        component: 'BettingInterface',
+        action: 'confirmBetOnBackend',
+        betId,
+        wallet: publicKey?.toString(),
+      });
       return false;
     }
   };
@@ -254,7 +263,12 @@ export function BettingInterface() {
       const result = await response.json();
       return result.success;
     } catch (error) {
-      console.error('❌ Error cancelling bet on backend:', error);
+      logger.error('Error cancelling bet on backend', error, {
+        component: 'BettingInterface',
+        action: 'cancelBetOnBackend',
+        betId,
+        wallet: publicKey?.toString(),
+      });
       return false;
     }
   };
@@ -318,8 +332,7 @@ export function BettingInterface() {
       });
 
       // 5. Get optimal settings (no simulation for betting transactions)
-      const { blockhash, lastValidBlockHeight } =
-        await connection.getLatestBlockhash();
+      const { blockhash } = await connection.getLatestBlockhash();
 
       // Get optimal priority fee
       const priorityFee = await getOptimalPriorityFee(connection, 'ultra');
@@ -441,7 +454,14 @@ export function BettingInterface() {
         );
       }
     } catch (error) {
-      console.error('❌ Solana transaction failed:', error);
+      logger.error('Solana transaction failed', error, {
+        component: 'BettingInterface',
+        action: 'launchSolanaTransaction',
+        betId,
+        amount,
+        team,
+        wallet: publicKey?.toString(),
+      });
 
       // Mark as failed first
       dispatch(
@@ -457,7 +477,12 @@ export function BettingInterface() {
           await cancelBetOnBackend(betId);
           dispatch(removeBet(betId));
         } catch (cancelError) {
-          console.error('Failed to cancel bet on backend:', cancelError);
+          logger.error('Failed to cancel bet on backend', cancelError, {
+            component: 'BettingInterface',
+            action: 'launchSolanaTransaction',
+            betId,
+            wallet: publicKey?.toString(),
+          });
           dispatch(removeBet(betId)); // Cleanup anyway
         }
       }, 3000);
@@ -500,22 +525,11 @@ export function BettingInterface() {
     return result.isValid;
   };
 
-  // 🔒 VALIDATION DES MONTANTS AVEC MESSAGE D'ERREUR
-  const getBetAmountValidation = () => {
-    return validators.betAmount(betAmount);
-  };
-
   // 🔒 VALIDATION DU WALLET
   const isValidWallet = () => {
     if (!publicKey) return false;
     const result = validators.wallet(publicKey.toString());
     return result.isValid;
-  };
-
-  // 🔒 VALIDATION DU WALLET AVEC MESSAGE D'ERREUR
-  const getWalletValidation = () => {
-    if (!publicKey) return { isValid: false, error: 'No wallet connected' };
-    return validators.wallet(publicKey.toString());
   };
 
   const handleTeamSelect = (team: 'red' | 'blue') => {
@@ -539,20 +553,11 @@ export function BettingInterface() {
       !publicKey ||
       !currentMatch?.id
     ) {
-      console.log('❌ Validation failed:', {
-        isValidAmount: isValidBetAmount(),
-        isValidWallet: isValidWallet(),
-        selectedTeam,
-        connected,
-        publicKey: publicKey?.toString(),
-        matchId: currentMatch?.id,
-      });
       return;
     }
 
     // Vérifier qu'on a les infos utilisateur
     if (!userStats) {
-      console.log('❌ User stats not available yet');
       return;
     }
 
@@ -599,7 +604,14 @@ export function BettingInterface() {
       setSelectedTeam(null);
       setSelectedQuickAmount(null);
     } catch (error) {
-      console.error('❌ Error in bet placement:', error);
+      logger.error('Error in bet placement', error, {
+        component: 'BettingInterface',
+        action: 'handlePlaceBet',
+        wallet: publicKey?.toString(),
+        matchId: currentMatch?.id,
+        betAmount: betAmountNum,
+        team: selectedTeam,
+      });
 
       // ✅ IMPROVEMENT: Determine error type for better UX
       const errorMessage =
@@ -630,13 +642,15 @@ export function BettingInterface() {
         setTimeout(async () => {
           try {
             await cancelBetOnBackend(betResponse.betId);
-            console.log('✅ Bet cancelled on backend due to error');
-
             // Remove bet from Redux after cancellation
             dispatch(removeBet(betResponse.betId));
-            console.log('🗑️ Bet removed from Redux after error');
           } catch (cancelError) {
-            console.error('Failed to cancel bet:', cancelError);
+            logger.error('Failed to cancel bet after error', cancelError, {
+              component: 'BettingInterface',
+              action: 'handlePlaceBet',
+              betId: betResponse.betId,
+              wallet: publicKey?.toString(),
+            });
             // ✅ Even if cancellation fails, clean local state
             dispatch(removeBet(betResponse.betId));
           }
@@ -1001,4 +1015,4 @@ export function BettingInterface() {
       )}
     </div>
   );
-}
+});

@@ -2,24 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { formatWalletAddress } from '@/lib/utils';
 import { fetchSNSDomain, getDisplayDomain } from '@/services/snsService';
-
-/**
- * Format wallet address for display (cropped format)
- */
-export function formatWalletAddress(address: string): string {
-  return `${address.slice(0, 7)}...`;
-}
-
-/**
- * Format display name from wallet address and optional SNS domain
- */
-export function formatDisplayName(
-  wallet: string,
-  snsDomain: string | null | undefined,
-): string {
-  return snsDomain ? `${snsDomain}.sol` : formatWalletAddress(wallet);
-}
 
 /**
  * Hook to get display name for a wallet address (SNS domain or formatted address)

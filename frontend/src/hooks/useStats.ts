@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { logger } from '../lib/logger';
 import { AppDispatch, RootState } from '../redux';
 import { updateGlobalStats } from '../redux/slices/globalStatsSlice';
 import { useAutoFetchRateLimit } from './useRateLimit';
@@ -61,8 +62,6 @@ export function useStats() {
   // 🔒 Rate limiting pour les requêtes automatiques
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
 
-  // 🔥 OPTIMISÉ : Écouter SEULEMENT la phase et les stats globales
-  const globalStats = useSelector((state: RootState) => state.globalStats);
   const currentPhase = useSelector(
     (state: RootState) => state.match.currentPhase,
   );
@@ -70,7 +69,6 @@ export function useStats() {
   const fetchStats = async () => {
     // 🔒 Vérifier le rate limiting avant de faire la requête
     if (!isAutoFetchAllowed()) {
-      console.log('🔒 Rate limit reached for stats fetch, skipping...');
       return;
     }
 
@@ -102,11 +100,14 @@ export function useStats() {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       setError(errorMessage);
-      console.error('❌ Error fetching stats:', err);
+      logger.error('Error fetching stats', err, {
+        component: 'useStats',
+        action: 'fetchStats',
+        retryCount,
+      });
 
       // ✅ IMPROVEMENT: Simple retry for network errors
       if (retryCount < 2 && errorMessage.includes('fetch')) {
-        console.log(`🔄 Retry attempt ${retryCount + 1}/2...`);
         setRetryCount((prev) => prev + 1);
         setTimeout(
           () => {
@@ -135,7 +136,7 @@ export function useStats() {
 
   // 🔄 LISTEN TO REFRESH EVENTS
   useEffect(() => {
-    const handleStatsRefresh = (event: CustomEvent) => {
+    const handleStatsRefresh = (_event: CustomEvent) => {
       fetchStats();
     };
 
@@ -158,7 +159,7 @@ export function useStats() {
       () => {
         fetchStats();
       },
-      10 * 60 * 1000,
+      1 * 60 * 1000,
     ); // 10 minutes
 
     return () => clearInterval(interval);

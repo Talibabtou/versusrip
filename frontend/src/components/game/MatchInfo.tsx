@@ -1,12 +1,11 @@
+import { memo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useGameState } from '@/redux/hooks';
 import { selectJackpotBalance } from '@/redux/slices/globalStatsSlice';
-import { RootState } from '@/redux/types';
 
-export function MatchInfo() {
-  const { currentPhase, currentMatch, isConnected, connectedUsers } =
-    useGameState();
+export const MatchInfo = memo(function MatchInfo() {
+  const { currentPhase, currentMatch } = useGameState();
   const jackpotBalance = useSelector(selectJackpotBalance);
 
   return (
@@ -171,4 +170,4 @@ export function MatchInfo() {
       )}
     </div>
   );
-}
+});

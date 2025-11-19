@@ -1,10 +1,11 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 const TOKEN_ADDRESS = 'ripZhE1S9Y5vm7M95BJkL3SrC4yXJE1CWbGnHiac7AJ';
 const SOLSCAN_URL = `https://solscan.io/token/${TOKEN_ADDRESS}`;
-const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=ripZhE1S9Y5vm7M95BJkL3SrC4yXJE1CWbGnHiac7AJ`;
+const JUPITER_URL = `https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=${TOKEN_ADDRESS}`;
 
 export function TokenDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -78,10 +79,13 @@ export function TokenDropdown() {
             <div className="mb-6 lg:landscape:mb-6 portrait:mb-5 relative">
               {/* Token Logo */}
               <div className="absolute top-0 right-0">
-                <img
+                <Image
                   src="/offical logo.png"
                   alt="VS Token Logo"
+                  width={96}
+                  height={96}
                   className="w-24 h-24 lg:landscape:w-24 lg:landscape:h-24 portrait:w-20 portrait:h-20 opacity-80 rounded-full border-2 border-black"
+                  priority
                 />
               </div>
               <h3 className="text-xl lg:landscape:text-xl portrait:text-lg font-bold text-white mb-2 pr-32">

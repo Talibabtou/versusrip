@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { useAutoFetchRateLimit } from '../hooks/useRateLimit';
+import { logger } from '../lib/logger';
 import { setConnectionStatus } from './slices/connectionSlice';
 import {
   resetGlobalStats,
@@ -18,18 +19,60 @@ export const useSSE = () => {
   const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currentMatchIdRef = useRef<string | null>(null);
+  const jackpotFallbackFetchedRef = useRef<boolean>(false);
 
   // 🔒 Rate limiting pour les requêtes automatiques
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
+  const isAutoFetchAllowedRef = useRef(isAutoFetchAllowed);
+
+  // Keep ref updated but don't cause re-renders
+  useEffect(() => {
+    isAutoFetchAllowedRef.current = isAutoFetchAllowed;
+  }, [isAutoFetchAllowed]);
 
   useEffect(() => {
+    // 🎰 Fallback: Fetch jackpot balance from stats API if SSE hasn't provided it
+    const fetchJackpotBalanceFallback = async () => {
+      // Only fetch once, and only if rate limiting allows
+      if (
+        jackpotFallbackFetchedRef.current ||
+        !isAutoFetchAllowedRef.current()
+      ) {
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${
+            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+          }/api/stats`,
+        );
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+        if (data.success && data.data?.jackpotBalance !== undefined) {
+          dispatch(
+            updateJackpotBalance({
+              balance: data.data.jackpotBalance,
+              timestamp: data.timestamp || new Date().toISOString(),
+            }),
+          );
+          jackpotFallbackFetchedRef.current = true;
+        }
+      } catch (error) {
+        logger.error('Failed to fetch jackpot balance fallback', error, {
+          component: 'useSSE',
+          action: 'fetchJackpotBalanceFallback',
+        });
+      }
+    };
+
     // Fetch initial state on component mount
     const fetchInitialState = async () => {
       // 🔒 Vérifier le rate limiting avant de faire la requête
-      if (!isAutoFetchAllowed()) {
-        console.log(
-          '🔒 Rate limit reached for initial state fetch, skipping...',
-        );
+      if (!isAutoFetchAllowedRef.current()) {
         return;
       }
 
@@ -41,8 +84,6 @@ export const useSSE = () => {
         );
         const state = await response.json();
 
-        //console.log("📥 Initial state fetched:", state);
-
         // Update Redux with initial state
         dispatch(setPhase(state.phase));
         if (state.match) {
@@ -51,7 +92,10 @@ export const useSSE = () => {
           currentMatchIdRef.current = state.match.id;
         }
       } catch (error) {
-        console.error('❌ Failed to fetch initial state:', error);
+        logger.error('Failed to fetch initial state', error, {
+          component: 'useSSE',
+          action: 'fetchInitialState',
+        });
       }
     };
 
@@ -59,15 +103,11 @@ export const useSSE = () => {
       try {
         // Close existing connection if any
         if (eventSourceRef.current) {
-          /*console.log(
-            "🔄 Closing existing SSE connection before creating new one"
-          );*/
           eventSourceRef.current.close();
           eventSourceRef.current = null;
         }
 
         // Create new SSE connection
-        //console.log("🔗 Creating new SSE connection...");
         const eventSource = new EventSource(
           `${
             process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
@@ -77,7 +117,6 @@ export const useSSE = () => {
 
         // Connection opened
         eventSource.onopen = () => {
-          //console.log("✅ SSE connection opened successfully");
           dispatch(setConnectionStatus({ isConnected: true }));
         };
 
@@ -87,17 +126,8 @@ export const useSSE = () => {
             const data: SSEEvent = JSON.parse(event.data);
 
             if (data.type === 'connection_established') {
-              /*console.log(
-                "✅ SSE connection established with data:",
-                data.data
-              );*/
-
               // 🔄 NOUVEAU : Mettre à jour la phase actuelle dès la connexion
               if (data.data.currentPhase) {
-                /*console.log(
-                  "🔄 Current phase received on connection:",
-                  data.data.currentPhase
-                );*/
                 dispatch(setPhase(data.data.currentPhase));
               }
 
@@ -181,10 +211,6 @@ export const useSSE = () => {
               );
             } else if (data.type === 'jackpot_balance_update') {
               // 🎰 Mise à jour de la balance jackpot en temps réel
-              console.log(
-                '🎰 [Frontend] Received jackpot_balance_update:',
-                data.data.jackpotBalance,
-              );
               dispatch(
                 updateJackpotBalance({
                   balance: data.data.jackpotBalance,
@@ -198,13 +224,19 @@ export const useSSE = () => {
               }
             }
           } catch (error) {
-            console.error('❌ Error parsing SSE message:', error);
+            logger.error('Error parsing SSE message', error, {
+              component: 'useSSE',
+              action: 'onmessage',
+            });
           }
         };
 
         // Connection error
         eventSource.onerror = (error) => {
-          console.error('❌ SSE connection error:', error);
+          logger.error('SSE connection error', error, {
+            component: 'useSSE',
+            action: 'onerror',
+          });
           dispatch(
             setConnectionStatus({
               isConnected: false,
@@ -212,17 +244,26 @@ export const useSSE = () => {
             }),
           );
 
+          // 🎰 Fallback: Fetch jackpot balance if SSE connection fails
+          fetchJackpotBalanceFallback();
+
           // Schedule reconnection
           scheduleReconnect();
         };
       } catch (error) {
-        console.error('❌ Failed to create SSE connection:', error);
+        logger.error('Failed to create SSE connection', error, {
+          component: 'useSSE',
+          action: 'connectSSE',
+        });
         dispatch(
           setConnectionStatus({
             isConnected: false,
             error: 'Failed to connect',
           }),
         );
+
+        // 🎰 Fallback: Fetch jackpot balance if SSE connection fails
+        fetchJackpotBalanceFallback();
 
         // Schedule reconnection
         scheduleReconnect();
@@ -235,7 +276,6 @@ export const useSSE = () => {
       }
 
       reconnectTimeoutRef.current = setTimeout(() => {
-        console.log('🔄 Attempting to reconnect SSE...');
         connectSSE();
       }, 5000); // 5 seconds delay
     };
@@ -243,11 +283,15 @@ export const useSSE = () => {
     // Fetch initial state then connect SSE
     fetchInitialState().then(() => {
       connectSSE();
+
+      // 🎰 Fallback: If SSE doesn't connect within 3 seconds, fetch jackpot balance
+      setTimeout(() => {
+        fetchJackpotBalanceFallback();
+      }, 3000);
     });
 
     // Cleanup on unmount
     return () => {
-      //console.log("🧹 Cleaning up SSE connection on unmount");
       if (eventSourceRef.current) {
         eventSourceRef.current.close();
         eventSourceRef.current = null;

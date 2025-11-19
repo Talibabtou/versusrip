@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { AppDispatch, RootState } from '../index';
@@ -92,46 +92,62 @@ export const useGlobalStats = () => {
   return useSelector((state: RootState) => state.globalStats);
 };
 
-// Hook for referral state - now reads from userStatsSlice
+// Hook for referral state - now reads from userStatsSlice - MEMOIZED
 export const useReferral = () => {
   const userStats = useSelector(
     (state: RootState) => state.userStats.userStats,
   );
 
-  return {
-    userReferralCode: userStats?.refCode || null,
-    hasReferrer: !!userStats?.referrerCode,
-    referrerCode: userStats?.referrerCode || null,
-  };
+  return useMemo(
+    () => ({
+      userReferralCode: userStats?.refCode || null,
+      hasReferrer: !!userStats?.referrerCode,
+      referrerCode: userStats?.referrerCode || null,
+    }),
+    [userStats?.refCode, userStats?.referrerCode],
+  );
 };
 
-// Compatibility hooks for existing components
+// Compatibility hooks for existing components - MEMOIZED
 export const useGameState = () => {
   const connection = useConnection();
   const match = useMatch();
   const users = useUsers();
   const referral = useReferral();
 
-  return {
-    // Connection data
-    isConnected: connection.isConnected,
-    connectionError: connection.connectionError,
+  return useMemo(
+    () => ({
+      // Connection data
+      isConnected: connection.isConnected,
+      connectionError: connection.connectionError,
 
-    // Match data
-    currentPhase: match.currentPhase,
-    currentMatch: match.currentMatch,
-    lastUpdate: match.lastUpdate,
+      // Match data
+      currentPhase: match.currentPhase,
+      currentMatch: match.currentMatch,
+      lastUpdate: match.lastUpdate,
 
-    // Users data (divided by 2 because we have 2 SSE connections per user)
-    connectedUsers: Math.ceil(users.connectedUsers / 2),
+      // Users data (divided by 2 because we have 2 SSE connections per user)
+      connectedUsers: Math.ceil(users.connectedUsers / 2),
 
-    // Referral data
-    referral: {
-      userReferralCode: referral.userReferralCode,
-      hasReferrer: referral.hasReferrer,
-      referrerCode: referral.referrerCode,
-    },
-  };
+      // Referral data
+      referral: {
+        userReferralCode: referral.userReferralCode,
+        hasReferrer: referral.hasReferrer,
+        referrerCode: referral.referrerCode,
+      },
+    }),
+    [
+      connection.isConnected,
+      connection.connectionError,
+      match.currentPhase,
+      match.currentMatch,
+      match.lastUpdate,
+      users.connectedUsers,
+      referral.userReferralCode,
+      referral.hasReferrer,
+      referral.referrerCode,
+    ],
+  );
 };
 
 // Individual hooks for specific data
@@ -144,10 +160,20 @@ export const useCurrentMatch = () => {
 };
 
 export const useConnectionStatus = () => {
-  return useSelector((state: RootState) => ({
-    isConnected: state.connection.isConnected,
-    error: state.connection.connectionError,
-  }));
+  const isConnected = useSelector(
+    (state: RootState) => state.connection.isConnected,
+  );
+  const error = useSelector(
+    (state: RootState) => state.connection.connectionError,
+  );
+
+  return useMemo(
+    () => ({
+      isConnected,
+      error,
+    }),
+    [isConnected, error],
+  );
 };
 
 export const useConnectedUsers = () => {

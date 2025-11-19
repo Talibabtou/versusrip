@@ -55,7 +55,10 @@ export const globalStatsSlice = createSlice({
       state.leaderboard = action.payload.leaderboard;
       state.recentMatches = action.payload.recentMatches;
       state.globalJackpots = action.payload.globalJackpots;
-      state.jackpotBalance = action.payload.jackpotBalance;
+      // Only update jackpotBalance if it's null
+      if (state.jackpotBalance === null) {
+        state.jackpotBalance = action.payload.jackpotBalance;
+      }
       state.lastUpdated = action.payload.lastUpdated;
       state.error = null;
     },

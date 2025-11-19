@@ -1,21 +1,11 @@
 import './globals.css';
 
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { NotificationSystem } from '@/components/notifications/NotificationSystem';
 import { SolanaWalletProvider } from '@/components/providers/WalletProvider';
 import { ReduxProvider } from '@/redux/provider';
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
 
 export const metadata: Metadata = {
   title: 'Versus',
@@ -45,15 +35,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-black text-white`}
-      >
-        <SolanaWalletProvider>
-          <ReduxProvider>
-            {children}
-            <NotificationSystem />
-          </ReduxProvider>
-        </SolanaWalletProvider>
+      <body className="antialiased bg-black text-white">
+        <ErrorBoundary componentName="Root">
+          <SolanaWalletProvider>
+            <ReduxProvider>
+              {children}
+              <ErrorBoundary componentName="NotificationSystem">
+                <NotificationSystem />
+              </ErrorBoundary>
+            </ReduxProvider>
+          </SolanaWalletProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

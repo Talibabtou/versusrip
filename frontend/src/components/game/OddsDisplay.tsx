@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useUserBets } from '@/hooks/useUserBets';
 import { useGameState } from '@/redux/hooks';
 import { selectCurrentMatchVolumes } from '@/redux/slices/matchSlice';
 
-export function OddsDisplay() {
+export const OddsDisplay = memo(function OddsDisplay() {
   const { currentPhase, currentMatch, referral } = useGameState();
   const [isMounted, setIsMounted] = useState(false);
 
@@ -18,13 +19,14 @@ export function OddsDisplay() {
   const { currentMatchBets } = useUserBets();
 
   // House fee based on referral status
-  const houseFee = referral.hasReferrer ? 0.96 : 0.95; // 4% if has referrer, 5% otherwise
-  const feePercentage = referral.hasReferrer ? 4 : 5;
+  const houseFee = useMemo(
+    () => (referral.hasReferrer ? 0.96 : 0.95),
+    [referral.hasReferrer],
+  );
 
-  // 🔄 NOUVEAU : Calcul des vraies cotes basé sur les volumes réels
-  const calculateRealOdds = () => {
+  // 🔄 NOUVEAU : Calcul des vraies cotes basé sur les volumes réels - MEMOIZED
+  const realOdds = useMemo(() => {
     if (!currentMatchVolumes) {
-      // Pas encore de volumes - cotes équilibrées
       return { red: 1.0, blue: 1.0 };
     }
 
@@ -32,11 +34,9 @@ export function OddsDisplay() {
       currentMatchVolumes.volRed + currentMatchVolumes.volBlue;
 
     if (totalVolume === 0) {
-      // Pas encore de bets - cotes équilibrées
       return { red: 1.0, blue: 1.0 };
     }
 
-    // 🔧 CORRECTION : Éviter les divisions par zéro qui donnent Infinity
     let redOdds = 1.0;
     let blueOdds = 1.0;
 
@@ -48,27 +48,20 @@ export function OddsDisplay() {
       blueOdds = totalVolume / currentMatchVolumes.volBlue;
     }
 
-    // Retourner les cotes brutes (sans house fee)
     return {
       red: Number(redOdds.toFixed(6)),
       blue: Number(blueOdds.toFixed(6)),
     };
-  };
+  }, [currentMatchVolumes]);
 
-  // 🔄 NOUVEAU : Plus besoin de SSE ici, Redux s'en occupe !
-
-  // 🔄 NOUVEAU : Récupérer les bets de l'utilisateur pour ce match
-  const getUserBetsForCurrentMatch = () => {
+  // 🔄 NOUVEAU : Récupérer les bets de l'utilisateur pour ce match - MEMOIZED
+  const userBetsForCurrentMatch = useMemo(() => {
     if (!currentMatch?.id || !currentMatchBets.length) return [];
-
-    // currentMatchBets est déjà filtré par match, on peut le retourner directement
     return currentMatchBets.filter((bet) => bet.status === 'confirmed');
-  };
+  }, [currentMatch?.id, currentMatchBets]);
 
-  // 🔄 MODIFIÉ : Utiliser les vraies données au lieu des placeholders
-  const getPhaseData = () => {
-    const realOdds = calculateRealOdds();
-
+  // 🔄 MODIFIÉ : Utiliser les vraies données au lieu des placeholders - MEMOIZED
+  const phaseData = useMemo(() => {
     return {
       odds: realOdds,
       volumes: {
@@ -76,11 +69,10 @@ export function OddsDisplay() {
         blue: currentMatchVolumes?.volBlue || 0,
       },
     };
-  };
+  }, [realOdds, currentMatchVolumes]);
 
-  // 🔄 MODIFIÉ : Détecter si le match est invalide (volume insuffisant OU paris avec invalidMatch = true)
-  const isMatchInvalid = () => {
-    // 1. Vérifier les volumes actuels
+  // 🔄 MODIFIÉ : Détecter si le match est invalide - MEMOIZED
+  const matchInvalid = useMemo(() => {
     if (
       currentMatchVolumes &&
       (currentMatchVolumes.volRed === 0 || currentMatchVolumes.volBlue === 0)
@@ -88,11 +80,8 @@ export function OddsDisplay() {
       return true;
     }
 
-    // 2. 🔥 NOUVEAU : Vérifier si l'utilisateur a des paris avec invalidMatch = true pour ce match
-    const userBetsForMatch = getUserBetsForCurrentMatch();
-    if (userBetsForMatch.length > 0) {
-      // Vérifier si au moins un pari a invalidMatch = true
-      const hasInvalidMatchBets = userBetsForMatch.some(
+    if (userBetsForCurrentMatch.length > 0) {
+      const hasInvalidMatchBets = userBetsForCurrentMatch.some(
         (bet) => bet.invalidMatch === true,
       );
       if (hasInvalidMatchBets) {
@@ -101,44 +90,35 @@ export function OddsDisplay() {
     }
 
     return false;
-  };
+  }, [currentMatchVolumes, userBetsForCurrentMatch]);
 
-  // Determine winning team based on winnerName
-  const getWinningTeam = () => {
+  // Determine winning team based on winnerName - MEMOIZED
+  const winningTeam = useMemo(() => {
     if (!currentMatch?.winnerName) return null;
-
-    // Check for refund scenario
     if (currentMatch.winnerName === 'REFUND') return 'refund';
-
-    // 🎯 SIMPLE : Si winnerName === blueFighter → BLUE, sinon RED
     return currentMatch.winnerName === currentMatch.blueFighter
       ? 'blue'
       : 'red';
-  };
+  }, [currentMatch?.winnerName, currentMatch?.blueFighter]);
 
-  const { odds: mockOdds, volumes: mockVolumes } = getPhaseData();
+  const { odds: mockOdds, volumes: mockVolumes } = phaseData;
 
-  // 🔄 MODIFIÉ : Calculer les gains réels basés sur les vraies cotes
-  const calculateExpectedGains = (betAmount: number, odds: number) => {
-    const expectedWin = Number((betAmount * odds * houseFee).toFixed(6));
-    const netProfit = Number((expectedWin - betAmount).toFixed(6));
-    return { expectedWin, netProfit };
-  };
+  // 🔄 MODIFIÉ : Calculer les gains réels basés sur les vraies cotes - MEMOIZED
+  const calculateExpectedGains = useMemo(
+    () => (betAmount: number, odds: number) => {
+      const expectedWin = Number((betAmount * odds * houseFee).toFixed(6));
+      const netProfit = Number((expectedWin - betAmount).toFixed(6));
+      return { expectedWin, netProfit };
+    },
+    [houseFee],
+  );
 
-  // 🔄 NOUVEAU : Calculer les gains réels pour un bet spécifique
-  const calculateRealGainsForBet = (bet: any) => {
-    const realOdds = bet.team === 'red' ? mockOdds.red : mockOdds.blue;
-    return calculateExpectedGains(bet.amount, realOdds);
-  };
-
-  const calculatePercentages = () => {
+  const percentages = useMemo(() => {
     const total = mockVolumes.red + mockVolumes.blue;
     if (total === 0) {
-      // No bets yet - no distribution
       return { redPercent: 0, bluePercent: 0 };
     }
 
-    // 🔧 NOUVEAU : Gérer les cas où une seule couleur a du volume
     if (mockVolumes.red === 0) {
       return { redPercent: 0, bluePercent: 100 };
     }
@@ -146,11 +126,10 @@ export function OddsDisplay() {
       return { redPercent: 100, bluePercent: 0 };
     }
 
-    // Les deux couleurs ont du volume - calcul normal
     const redPercent = Math.round((mockVolumes.red / total) * 100);
     const bluePercent = Math.round((mockVolumes.blue / total) * 100);
     return { redPercent, bluePercent };
-  };
+  }, [mockVolumes]);
 
   const formatVolume = (volume: number) => {
     if (volume === 0) {
@@ -182,15 +161,15 @@ export function OddsDisplay() {
     return null;
   }
 
-  const { redPercent, bluePercent } = calculatePercentages();
+  const { redPercent, bluePercent } = percentages;
 
   return (
     <div className="bg-gray-900/50 rounded-lg p-4">
       <div className="space-y-4">
         {/* Current Odds Display - Toujours visible en phase bet, ou si l'utilisateur a parié */}
         {(currentPhase === 'bet' ||
-          getUserBetsForCurrentMatch().length > 0 ||
-          !isMatchInvalid()) && (
+          userBetsForCurrentMatch.length > 0 ||
+          !matchInvalid) && (
           <div className="bg-gray-800/50 rounded-lg p-4 border border-gray-600/50">
             <div className="text-center mb-3">
               {currentPhase === 'bet' &&
@@ -286,12 +265,10 @@ export function OddsDisplay() {
           </div>
         )}
 
-        {/* Expected Gains Scenarios - Show during match and reward phases ONLY if user has bets AND NOT refund */}
+        {/* Expected Gains Scenarios - Show during match and reward phases ONLY if user has bets */}
         {(currentPhase === 'match' || currentPhase === 'reward') &&
-          getUserBetsForCurrentMatch().length > 0 &&
-          getWinningTeam() !== 'refund' &&
+          userBetsForCurrentMatch.length > 0 &&
           (() => {
-            const winningTeam = getWinningTeam();
             const isRewardPhase = currentPhase === 'reward';
             const isRefund = winningTeam === 'refund';
 
@@ -308,13 +285,15 @@ export function OddsDisplay() {
                     {isRefund ? (
                       <span className="text-xl">🔄</span>
                     ) : (
-                      <img
+                      <Image
                         src="/icons/solana-sol-logo.svg"
                         alt="Solana"
+                        width={20}
+                        height={20}
                         className="w-5 h-5"
                       />
                     )}
-                    {!isMatchInvalid() && (
+                    {!matchInvalid && (
                       <h3
                         className={`text-sm font-semibold ${
                           isRefund ? 'text-orange-300' : 'text-purple-300'
@@ -357,9 +336,9 @@ export function OddsDisplay() {
 
                   <div className="space-y-3">
                     {/* 🔄 NOUVEAU : Afficher les bets groupés par équipe SEULEMENT si match valide */}
-                    {!isMatchInvalid() &&
+                    {!matchInvalid &&
                       (() => {
-                        const userBetsForMatch = getUserBetsForCurrentMatch();
+                        const userBetsForMatch = userBetsForCurrentMatch;
 
                         // Grouper les bets par équipe
                         const betsByTeam = {
@@ -373,8 +352,8 @@ export function OddsDisplay() {
 
                         // 🔄 NOUVEAU : Trier les équipes pour mettre la gagnante en premier
                         const sortedTeams = Object.entries(betsByTeam)
-                          .filter(([team, bets]) => bets.length > 0) // Seulement les équipes avec des bets
-                          .sort(([teamA, betsA], [teamB, betsB]) => {
+                          .filter(([_team, bets]) => bets.length > 0) // Seulement les équipes avec des bets
+                          .sort(([teamA], [teamB]) => {
                             // Si on est en phase reward, mettre la gagnante en premier
                             if (isRewardPhase && winningTeam) {
                               if (teamA === winningTeam) return -1; // Gagnante en premier
@@ -398,7 +377,9 @@ export function OddsDisplay() {
                               team === 'red' ? mockOdds.red : mockOdds.blue,
                             );
                             const isWinningTeam =
-                              winningTeam === team && winningTeam !== 'refund';
+                              winningTeam !== null &&
+                              winningTeam !== 'refund' &&
+                              winningTeam === team;
 
                             /* 🔍 DEBUG : Voir ce qui se passe
                         console.log('🔍 DEBUG Expected Gains:', {
@@ -554,10 +535,10 @@ export function OddsDisplay() {
 
                     {/* 🔄 NOUVEAU : Section REFUND pour matches invalides */}
                     {(currentPhase === 'match' || currentPhase === 'reward') &&
-                      isMatchInvalid() &&
-                      getUserBetsForCurrentMatch().length > 0 &&
+                      matchInvalid &&
+                      userBetsForCurrentMatch.length > 0 &&
                       (() => {
-                        const userBetsForMatch = getUserBetsForCurrentMatch();
+                        const userBetsForMatch = userBetsForCurrentMatch;
                         const totalRefundAmount = Number(
                           userBetsForMatch
                             .reduce((sum, bet) => sum + bet.amount, 0)
@@ -639,11 +620,11 @@ export function OddsDisplay() {
           <div className="inline-flex items-center gap-2 bg-gray-800/50 rounded-full px-3 py-1">
             <div
               className={`w-1.5 h-1.5 rounded-full ${
-                isMatchInvalid() ? 'bg-red-400' : 'bg-green-400'
+                matchInvalid ? 'bg-red-400' : 'bg-green-400'
               } ${currentPhase === 'bet' ? 'animate-pulse' : ''}`}
             ></div>
             <span className="text-xs text-gray-400">
-              {isMatchInvalid() && currentPhase === 'match'
+              {matchInvalid && currentPhase === 'match'
                 ? '⚠️ Not enough Bets this match'
                 : currentPhase === 'bet'
                   ? 'Odds updating live'
@@ -656,4 +637,4 @@ export function OddsDisplay() {
       </div>
     </div>
   );
-}
+});

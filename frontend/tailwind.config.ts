@@ -45,6 +45,10 @@ export default {
       animation: {
         fadeIn: 'fadeIn 0.5s ease-in-out',
         slideUp: 'slideUp 0.5s ease-out',
+        fadeInUp: 'fadeInUp 0.2s ease-out forwards',
+        fadeOut: 'fadeOut 0.15s ease-in forwards',
+        glow: 'glow 2s infinite',
+        'fadeInUp-glow': 'fadeInUp 0.2s ease-out forwards, glow 2s infinite',
       },
       keyframes: {
         fadeIn: {
@@ -54,6 +58,24 @@ export default {
         slideUp: {
           '0%': { transform: 'translateY(20px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        fadeInUp: {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        fadeOut: {
+          '0%': { opacity: '1', transform: 'translateY(0)' },
+          '100%': { opacity: '0', transform: 'translateY(-10px)' },
+        },
+        glow: {
+          '0%, 100%': {
+            boxShadow:
+              '0 0 5px var(--glow-color), 0 0 10px var(--glow-color), 0 0 15px var(--glow-color), 0 0 20px var(--glow-color)',
+          },
+          '50%': {
+            boxShadow:
+              '0 0 10px var(--glow-color), 0 0 20px var(--glow-color), 0 0 30px var(--glow-color), 0 0 40px var(--glow-color)',
+          },
         },
       },
     },
