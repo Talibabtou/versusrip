@@ -15,7 +15,6 @@ import { Buffer } from 'buffer';
 import { memo, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-// 🔒 IMPORTS DE SÉCURITÉ
 import { useBettingRateLimit } from '@/hooks/useRateLimit';
 import { useUserBets } from '@/hooks/useUserBets';
 import { logger } from '@/lib/logger';
@@ -30,7 +29,7 @@ import {
 } from '@/redux/slices/userBetsSlice';
 import { RootState } from '@/redux/types';
 
-// Constantes Solana
+// Solana constants
 const RPC_URL =
   process.env.NEXT_PUBLIC_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const RECIPIENT_WALLET =
@@ -40,12 +39,12 @@ const GATE_PROGRAM_ID =
   process.env.NEXT_GATE_PROGRAM_ID ||
   '5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM';
 
-// Fonction utilitaire pour snake_case
+// Utility function for snake_case
 const toSnakeCase = (str: string): string => {
   return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 };
 
-// Fonction pour générer le sighash
+// Function to generate sighash
 function sighash(nameSpace: string, ixName: string): Buffer {
   const name = toSnakeCase(ixName);
   const preimage = `${nameSpace}:${name}`;
@@ -147,7 +146,7 @@ async function getOptimalPriorityFee(
   }
 }
 
-// 🔍 Détection Phantom Mobile pour optimisation
+// Phantom Mobile detection for optimization
 const isPhantomMobile = () => {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const isPhantom =
@@ -159,17 +158,15 @@ export const BettingInterface = memo(function BettingInterface() {
   const { connected, publicKey, signTransaction } = useWallet();
   const { currentPhase, currentMatch } = useGameState();
   const dispatch = useDispatch();
-  // Les erreurs sont affichées directement dans le composant
+  // Errors are displayed directly in the component
 
-  // ✅ SÉLECTEURS UTILISÉS : Seulement ceux qui sont vraiment utilisés dans le code
   const isLoading = useSelector((state: RootState) => state.userBets.isLoading);
   const error = useSelector((state: RootState) => state.userBets.error);
 
-  // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
     (state: RootState) => state.userStats.userStats,
   );
-  const { currentMatchBets } = useUserBets(); // 🔄 NOUVEAU : Utiliser les bets filtrés
+  const { currentMatchBets } = useUserBets();
   const [isMounted, setIsMounted] = useState(false);
   const [betAmount, setBetAmount] = useState('');
   const [selectedTeam, setSelectedTeam] = useState<'red' | 'blue' | null>(null);
@@ -177,7 +174,7 @@ export const BettingInterface = memo(function BettingInterface() {
     null,
   );
 
-  // Fonctions pour gérer les bets via l'API
+  // Functions to manage bets via API
   const placeBetOnBackend = async (betData: {
     userId: string;
     matchId: string;
@@ -189,7 +186,7 @@ export const BettingInterface = memo(function BettingInterface() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
+          'x-user-wallet': publicKey?.toString() || '',
         },
         body: JSON.stringify(betData),
       });
@@ -225,7 +222,7 @@ export const BettingInterface = memo(function BettingInterface() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
+          'x-user-wallet': publicKey?.toString() || '',
         },
         body: JSON.stringify({ betId, txIn, volume }),
       });
@@ -252,7 +249,7 @@ export const BettingInterface = memo(function BettingInterface() {
       const response = await fetch(`/api/bets/cancel_bet/${betId}`, {
         method: 'DELETE',
         headers: {
-          'x-user-wallet': publicKey?.toString() || '', // 🔐 Sécurité : Envoyer le wallet connecté
+          'x-user-wallet': publicKey?.toString() || '',
         },
       });
 
@@ -286,7 +283,7 @@ export const BettingInterface = memo(function BettingInterface() {
 
     try {
       const connection = new Connection(RPC_URL, {
-        commitment: isPhantomMobile() ? 'processed' : 'confirmed', // 🚀 Plus rapide sur mobile
+        commitment: isPhantomMobile() ? 'processed' : 'confirmed',
         confirmTransactionInitialTimeout: 60000,
       });
 
@@ -495,19 +492,17 @@ export const BettingInterface = memo(function BettingInterface() {
     setIsMounted(true);
   }, []);
 
-  // 🔒 SANITISATION DES MONTANTS
+  // Amount sanitization
   const handleBetAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
 
-    // Sanitiser l'entrée (garder seulement chiffres et point)
+    // Sanitize input (sanitizeAmount already handles max 2 decimals)
     const sanitizedValue = sanitizers.sanitizeAmount(value);
 
-    // Vérifier le format (max 2 décimales pour les SOL)
-    if (sanitizedValue === '' || /^\d*\.?\d{0,2}$/.test(sanitizedValue)) {
-      setBetAmount(sanitizedValue);
-      // Reset quick amount selection when typing manually
-      setSelectedQuickAmount(null);
-    }
+    // Set sanitized value (final validation happens in isValidBetAmount)
+    setBetAmount(sanitizedValue);
+    // Reset quick amount selection when typing manually
+    setSelectedQuickAmount(null);
   };
 
   const handleQuickAmountSelect = (amount: string) => {
@@ -515,17 +510,23 @@ export const BettingInterface = memo(function BettingInterface() {
     setSelectedQuickAmount(amount);
   };
 
-  // 🔒 RATE LIMITING POUR LES PARIS
+  // 🔒 RATE LIMITING FOR BETS
   const { isAllowed: isRateLimitAllowed, getErrorMessage: getRateLimitError } =
     useBettingRateLimit();
 
-  // 🔒 VALIDATION RENFORCÉE DES MONTANTS
+  // Amount validation using validators
   const isValidBetAmount = () => {
     const result = validators.betAmount(betAmount);
     return result.isValid;
   };
 
-  // 🔒 VALIDATION DU WALLET
+  // Get validated bet amount value (returns parsed number if valid)
+  const getValidatedBetAmount = (): number | null => {
+    const result = validators.betAmount(betAmount);
+    return result.isValid && result.value !== undefined ? result.value : null;
+  };
+
+  // Wallet validation
   const isValidWallet = () => {
     if (!publicKey) return false;
     const result = validators.wallet(publicKey.toString());
@@ -537,14 +538,14 @@ export const BettingInterface = memo(function BettingInterface() {
   };
 
   const handlePlaceBet = async () => {
-    // 🔒 VÉRIFICATION DU RATE LIMITING
+    // Rate limiting check
     if (!isRateLimitAllowed()) {
       const errorMsg = getRateLimitError();
-      dispatch(setError(errorMsg || 'Trop de paris, veuillez patienter'));
+      dispatch(setError(errorMsg || 'Too many bets, please wait'));
       return;
     }
 
-    // 🔒 VALIDATION RENFORCÉE
+    // Enhanced validation
     if (
       !isValidBetAmount() ||
       !isValidWallet() ||
@@ -556,15 +557,19 @@ export const BettingInterface = memo(function BettingInterface() {
       return;
     }
 
-    // Vérifier qu'on a les infos utilisateur
+    // Check that we have user info
     if (!userStats) {
       return;
     }
 
     const userId = userStats.id;
-    const betAmountNum = parseFloat(betAmount);
+    // Use validated amount from validator (already parsed and validated)
+    const betAmountNum = getValidatedBetAmount();
+    if (betAmountNum === null) {
+      return; // Should not happen due to isValidBetAmount check, but safety check
+    }
 
-    // 1. Placer le bet sur le backend
+    // 1. Place bet on backend
     let betResponse: any;
     try {
       dispatch(setUserBetsLoading(true));
@@ -576,7 +581,7 @@ export const BettingInterface = memo(function BettingInterface() {
         volume: betAmountNum,
       });
 
-      // 2. Ajouter le bet au Redux avec status 'pending'
+      // 2. Add bet to Redux with status 'pending'
       const newBet = {
         betId: betResponse.betId,
         matchId: betResponse.matchId,
@@ -588,7 +593,7 @@ export const BettingInterface = memo(function BettingInterface() {
 
       dispatch(addBet(newBet));
 
-      // 3. Lancer la transaction Solana
+      // 3. Launch Solana transaction
       await launchSolanaTransaction(
         betResponse.betId,
         betAmountNum,
@@ -596,11 +601,6 @@ export const BettingInterface = memo(function BettingInterface() {
         betResponse.referrerWallet,
       );
 
-      // 4. Notifier le succès
-      // notifyBetConfirmed(betAmountNum, selectedTeam); // ❌ SUPPRIMÉ
-
-      // 5. Réinitialiser le formulaire (garder le montant pour re-parier facilement)
-      // setBetAmount(""); // 🎯 GARDÉ : L'utilisateur peut re-parier le même montant
       setSelectedTeam(null);
       setSelectedQuickAmount(null);
     } catch (error) {
@@ -613,7 +613,7 @@ export const BettingInterface = memo(function BettingInterface() {
         team: selectedTeam,
       });
 
-      // ✅ IMPROVEMENT: Determine error type for better UX
+      // Determine error type for better UX
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       let userFriendlyMessage = 'Error placing bet';
@@ -628,7 +628,7 @@ export const BettingInterface = memo(function BettingInterface() {
 
       dispatch(setError(userFriendlyMessage));
 
-      // ✅ IMPROVEMENT: Complete state cleanup on error with delay
+      // Complete state cleanup on error with delay
       if (betResponse?.betId) {
         // First mark as failed
         dispatch(

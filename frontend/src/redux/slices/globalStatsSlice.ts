@@ -50,7 +50,7 @@ export const globalStatsSlice = createSlice({
   name: 'globalStats',
   initialState,
   reducers: {
-    // Mettre à jour les stats globales reçues via SSE
+    // Update global stats received via SSE
     updateGlobalStats: (state, action: PayloadAction<GlobalStats>) => {
       state.leaderboard = action.payload.leaderboard;
       state.recentMatches = action.payload.recentMatches;
@@ -63,36 +63,29 @@ export const globalStatsSlice = createSlice({
       state.error = null;
     },
 
-    // Réinitialiser les stats (nouveau match)
-    // 🎰 ATTENTION : Ne pas reset jackpotBalance et globalJackpots qui doivent être persistants !
+    // Reset stats (new match)
     resetGlobalStats: (state) => {
       state.leaderboard = null;
       state.recentMatches = null;
-      // state.globalJackpots = null; // ← COMMENTÉ : données persistantes !
-      // state.jackpotBalance = null; // ← COMMENTÉ : balance persistante !
       state.lastUpdated = null;
       state.error = null;
-      //console.log("🔄 Global stats reset for new match");
     },
 
-    // 🎰 Mise à jour spécifique de la balance jackpot (sans affecter autres stats)
+    // 🎰 Specific jackpot balance update (without affecting other stats)
     updateJackpotBalance: (
       state,
       action: PayloadAction<{ balance: number; timestamp: string }>,
     ) => {
       state.jackpotBalance = action.payload.balance;
       state.lastUpdated = action.payload.timestamp;
-      console.log(
-        `🎰 [Redux] Jackpot balance updated to ${action.payload.balance} SOL`,
-      );
     },
 
-    // Gérer le loading
+    // Handle loading state
     setGlobalStatsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
 
-    // Gérer les erreurs
+    // Handle errors
     setGlobalStatsError: (state, action: PayloadAction<string | null>) => {
       state.error = action.payload;
     },

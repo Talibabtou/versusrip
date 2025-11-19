@@ -21,7 +21,7 @@ export const useSSE = () => {
   const currentMatchIdRef = useRef<string | null>(null);
   const jackpotFallbackFetchedRef = useRef<boolean>(false);
 
-  // 🔒 Rate limiting pour les requêtes automatiques
+  // Rate limiting for automatic requests
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
   const isAutoFetchAllowedRef = useRef(isAutoFetchAllowed);
 
@@ -31,7 +31,6 @@ export const useSSE = () => {
   }, [isAutoFetchAllowed]);
 
   useEffect(() => {
-    // 🎰 Fallback: Fetch jackpot balance from stats API if SSE hasn't provided it
     const fetchJackpotBalanceFallback = async () => {
       // Only fetch once, and only if rate limiting allows
       if (
@@ -71,7 +70,7 @@ export const useSSE = () => {
 
     // Fetch initial state on component mount
     const fetchInitialState = async () => {
-      // 🔒 Vérifier le rate limiting avant de faire la requête
+      // 🔒 Check rate limiting before making the request
       if (!isAutoFetchAllowedRef.current()) {
         return;
       }
@@ -126,18 +125,18 @@ export const useSSE = () => {
             const data: SSEEvent = JSON.parse(event.data);
 
             if (data.type === 'connection_established') {
-              // 🔄 NOUVEAU : Mettre à jour la phase actuelle dès la connexion
+              // Update current phase immediately on connection
               if (data.data.currentPhase) {
                 dispatch(setPhase(data.data.currentPhase));
               }
 
-              // 🔄 NOUVEAU : Mettre à jour le match actuel dès la connexion
+              // Update current match immediately on connection
               if (data.data.currentMatch) {
                 dispatch(updateMatch(data.data.currentMatch));
                 currentMatchIdRef.current = data.data.currentMatch.id;
               }
 
-              // 🔄 NOUVEAU : Mettre à jour les stats globales si reçues lors de la connexion
+              // Update global stats if received on connection
               if (data.data.globalStats) {
                 dispatch(updateGlobalStats(data.data.globalStats));
               }
@@ -167,13 +166,12 @@ export const useSSE = () => {
                     }),
                   );
 
-                  // 🔄 NOUVEAU : Reset global stats pour nouveau match
+                  // Reset global stats for new match
                   dispatch(resetGlobalStats());
                 } else if (currentMatchIdRef.current === null) {
                   // First load, just update the ref without dispatching updateMatch
                   currentMatchIdRef.current = data.data.matchId;
                 } else {
-                  // 🔧 CORRECTION : Toujours mettre à jour le match pour avoir winnerName !
                   dispatch(
                     updateMatch({
                       id: data.data.matchId,
@@ -187,7 +185,7 @@ export const useSSE = () => {
                 }
               }
 
-              // 🔄 NOUVEAU : Mettre à jour les stats globales si reçues via SSE
+              // Update global stats if received via SSE
               if (data.data.globalStats) {
                 dispatch(updateGlobalStats(data.data.globalStats));
               }
@@ -200,7 +198,7 @@ export const useSSE = () => {
               // Match history is now handled by useStats hook via API
               // No need to manually track winners in Redux
             } else if (data.type === 'volume_update') {
-              // 🔄 NOUVEAU : Mise à jour des volumes en temps réel
+              // Real-time volume update
 
               dispatch(
                 updateMatchVolumes({
@@ -210,7 +208,7 @@ export const useSSE = () => {
                 }),
               );
             } else if (data.type === 'jackpot_balance_update') {
-              // 🎰 Mise à jour de la balance jackpot en temps réel
+              // Real-time jackpot balance update
               dispatch(
                 updateJackpotBalance({
                   balance: data.data.jackpotBalance,
@@ -244,7 +242,7 @@ export const useSSE = () => {
             }),
           );
 
-          // 🎰 Fallback: Fetch jackpot balance if SSE connection fails
+          // Fetch jackpot balance if SSE connection fails
           fetchJackpotBalanceFallback();
 
           // Schedule reconnection
@@ -262,7 +260,7 @@ export const useSSE = () => {
           }),
         );
 
-        // 🎰 Fallback: Fetch jackpot balance if SSE connection fails
+        // Fetch jackpot balance if SSE connection fails
         fetchJackpotBalanceFallback();
 
         // Schedule reconnection
@@ -284,7 +282,7 @@ export const useSSE = () => {
     fetchInitialState().then(() => {
       connectSSE();
 
-      // 🎰 Fallback: If SSE doesn't connect within 3 seconds, fetch jackpot balance
+      // If SSE doesn't connect within 3 seconds, fetch jackpot balance
       setTimeout(() => {
         fetchJackpotBalanceFallback();
       }, 3000);
@@ -305,9 +303,8 @@ export const useSSE = () => {
 
   // Return connection status for components
   return {
-    isConnected: false, // This will be managed by Redux state
+    isConnected: false,
   };
 };
 
-// Re-export specialized hooks
 export * from './hooks/specialized';

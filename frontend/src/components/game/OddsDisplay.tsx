@@ -12,10 +12,10 @@ export const OddsDisplay = memo(function OddsDisplay() {
   const { currentPhase, currentMatch, referral } = useGameState();
   const [isMounted, setIsMounted] = useState(false);
 
-  // 🔄 NOUVEAU : Récupérer les volumes depuis Redux
+  // Get volumes from Redux
   const currentMatchVolumes = useSelector(selectCurrentMatchVolumes);
 
-  // 🔄 NOUVEAU : Récupérer les bets filtrés du match actuel
+  // Get filtered bets from current match
   const { currentMatchBets } = useUserBets();
 
   // House fee based on referral status
@@ -24,7 +24,7 @@ export const OddsDisplay = memo(function OddsDisplay() {
     [referral.hasReferrer],
   );
 
-  // 🔄 NOUVEAU : Calcul des vraies cotes basé sur les volumes réels - MEMOIZED
+  // Calculate real odds based on actual volumes - MEMOIZED
   const realOdds = useMemo(() => {
     if (!currentMatchVolumes) {
       return { red: 1.0, blue: 1.0 };
@@ -54,13 +54,13 @@ export const OddsDisplay = memo(function OddsDisplay() {
     };
   }, [currentMatchVolumes]);
 
-  // 🔄 NOUVEAU : Récupérer les bets de l'utilisateur pour ce match - MEMOIZED
+  // Get user bets for this match - MEMOIZED
   const userBetsForCurrentMatch = useMemo(() => {
     if (!currentMatch?.id || !currentMatchBets.length) return [];
     return currentMatchBets.filter((bet) => bet.status === 'confirmed');
   }, [currentMatch?.id, currentMatchBets]);
 
-  // 🔄 MODIFIÉ : Utiliser les vraies données au lieu des placeholders - MEMOIZED
+  // Use real data instead of placeholders - MEMOIZED
   const phaseData = useMemo(() => {
     return {
       odds: realOdds,
@@ -71,7 +71,7 @@ export const OddsDisplay = memo(function OddsDisplay() {
     };
   }, [realOdds, currentMatchVolumes]);
 
-  // 🔄 MODIFIÉ : Détecter si le match est invalide - MEMOIZED
+  // Detect if match is invalid - MEMOIZED
   const matchInvalid = useMemo(() => {
     if (
       currentMatchVolumes &&
@@ -103,7 +103,7 @@ export const OddsDisplay = memo(function OddsDisplay() {
 
   const { odds: mockOdds, volumes: mockVolumes } = phaseData;
 
-  // 🔄 MODIFIÉ : Calculer les gains réels basés sur les vraies cotes - MEMOIZED
+  // Calculate real gains based on real odds - MEMOIZED
   const calculateExpectedGains = useMemo(
     () => (betAmount: number, odds: number) => {
       const expectedWin = Number((betAmount * odds * houseFee).toFixed(6));
@@ -335,12 +335,12 @@ export const OddsDisplay = memo(function OddsDisplay() {
                   )}
 
                   <div className="space-y-3">
-                    {/* 🔄 NOUVEAU : Afficher les bets groupés par équipe SEULEMENT si match valide */}
+                    {/* 🔄 Display bets grouped by team ONLY if match is valid */}
                     {!matchInvalid &&
                       (() => {
                         const userBetsForMatch = userBetsForCurrentMatch;
 
-                        // Grouper les bets par équipe
+                        // Group bets by team
                         const betsByTeam = {
                           red: userBetsForMatch.filter(
                             (bet) => bet.team === 'red',
@@ -350,23 +350,23 @@ export const OddsDisplay = memo(function OddsDisplay() {
                           ),
                         };
 
-                        // 🔄 NOUVEAU : Trier les équipes pour mettre la gagnante en premier
+                        // Sort teams to put winner first
                         const sortedTeams = Object.entries(betsByTeam)
-                          .filter(([_team, bets]) => bets.length > 0) // Seulement les équipes avec des bets
+                          .filter(([_team, bets]) => bets.length > 0) // Only teams with bets
                           .sort(([teamA], [teamB]) => {
-                            // Si on est en phase reward, mettre la gagnante en premier
+                            // If in reward phase, put winner first
                             if (isRewardPhase && winningTeam) {
-                              if (teamA === winningTeam) return -1; // Gagnante en premier
-                              if (teamB === winningTeam) return 1; // Perdante en second
+                              if (teamA === winningTeam) return -1; // Winner first
+                              if (teamB === winningTeam) return 1; // Loser second
                             }
-                            // Sinon, ordre normal (red puis blue)
+                            // Otherwise, normal order (red then blue)
                             return teamA === 'red' ? -1 : 1;
                           });
 
-                        // Afficher les équipes dans l'ordre trié
+                        // Display teams in sorted order
                         return sortedTeams
                           .map(([team, bets]) => {
-                            // Calculer le total des bets sur cette équipe avec précision
+                            // Calculate total bets on this team with precision
                             const totalAmount = Number(
                               bets
                                 .reduce((sum, bet) => sum + bet.amount, 0)
@@ -381,16 +381,6 @@ export const OddsDisplay = memo(function OddsDisplay() {
                               winningTeam !== 'refund' &&
                               winningTeam === team;
 
-                            /* 🔍 DEBUG : Voir ce qui se passe
-                        console.log('🔍 DEBUG Expected Gains:', {
-                          team,
-                          winningTeam,
-                          isWinningTeam,
-                          currentPhase,
-                          isRewardPhase
-                        }); */
-
-                            // 🔧 CORRECTION : Mapping des classes par équipe
                             const teamClasses = {
                               red: {
                                 bg: isRefund
@@ -530,10 +520,10 @@ export const OddsDisplay = memo(function OddsDisplay() {
                               </div>
                             );
                           })
-                          .filter(Boolean); // Enlever les null
+                          .filter(Boolean);
                       })()}
 
-                    {/* 🔄 NOUVEAU : Section REFUND pour matches invalides */}
+                    {/* REFUND section for invalid matches */}
                     {(currentPhase === 'match' || currentPhase === 'reward') &&
                       matchInvalid &&
                       userBetsForCurrentMatch.length > 0 &&

@@ -47,7 +47,6 @@ const WalletDisplay = memo(function WalletDisplay({
   );
 });
 
-// Fonction pour générer une description claire à partir de la clé
 const getAchievementDescription = (key: string): string => {
   switch (key) {
     // First time achievements
@@ -129,7 +128,7 @@ const getAchievementDescription = (key: string): string => {
   }
 };
 
-// Fonction pour agréger les bets par couleur pour un match
+// Function to aggregate bets by color for a match
 const aggregateBetsByColor = (matches: any[]) => {
   const aggregatedMatches = new Map();
 
@@ -137,7 +136,7 @@ const aggregateBetsByColor = (matches: any[]) => {
     const key = match.matchId;
 
     if (!aggregatedMatches.has(key)) {
-      // Créer une nouvelle entrée agrégée
+      // Create a new aggregated entry
       aggregatedMatches.set(key, {
         matchId: match.matchId,
         date: match.date,
@@ -156,7 +155,7 @@ const aggregateBetsByColor = (matches: any[]) => {
 
     const aggregated = aggregatedMatches.get(key);
 
-    // Ajouter les bets par couleur
+    // Add bets by color
     if (match.betTeam === 'red') {
       aggregated.redBets += match.betAmount;
       aggregated.redPayout += match.payout || 0;
@@ -182,7 +181,6 @@ export const Leaderboard = memo(function Leaderboard({
   const { connected, publicKey } = useWallet();
   const { stats, isLoading, error } = useStats();
 
-  // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
     (state: RootState) => state.userStats.userStats,
   );
@@ -594,7 +592,7 @@ export const Leaderboard = memo(function Leaderboard({
       );
     }
 
-    // Séparer les achievements par statut
+    // Separate achievements by status
     const unlockedAchievements = achievements.filter(
       (a) => a.status === 'unlocked',
     );
@@ -604,7 +602,7 @@ export const Leaderboard = memo(function Leaderboard({
 
     return (
       <div className="space-y-4">
-        {/* Statistiques d'achievements */}
+        {/* Achievement statistics */}
         <div className="bg-gray-800/50 rounded-lg p-3 mb-4">
           <div className="grid grid-cols-2 gap-4 text-center">
             <div>
@@ -661,7 +659,7 @@ export const Leaderboard = memo(function Leaderboard({
           </div>
         )}
 
-        {/* Achievements verrouillés (quelques-uns) */}
+        {/* Locked achievements (some) */}
         {lockedAchievements.length > 0 && (
           <div>
             <div className="text-sm font-semibold text-gray-400 mb-2 flex items-center gap-2">
@@ -708,7 +706,7 @@ export const Leaderboard = memo(function Leaderboard({
       );
     }
 
-    // Agréger les bets par couleur côté frontend
+    // Aggregate bets by color on frontend
     const aggregatedMatches = aggregateBetsByColor(userStats.recentMatches);
 
     return (
@@ -718,12 +716,12 @@ export const Leaderboard = memo(function Leaderboard({
           const totalPayout = match.totalPayout;
           const netResult = totalPayout - totalBet;
 
-          // Détecter si c'est un refund en utilisant le champ invalidMatch du backend
+          // Detect if it's a refund using invalidMatch field from backend
           const isRefund = match.bets.some(
             (bet: any) => bet.invalidMatch === true,
           );
 
-          // Si c'est un refund, afficher une version simplifiée
+          // If it's a refund, display a simplified version
           if (isRefund) {
             return (
               <div
@@ -737,7 +735,7 @@ export const Leaderboard = memo(function Leaderboard({
                   </div>
                 </div>
 
-                {/* Fighters du match */}
+                {/* Match fighters */}
                 <div className="flex items-center justify-center gap-3 mb-4">
                   <span className="text-sm font-semibold text-red-400/70">
                     {formatFighterName(match.redFighter)}
@@ -801,7 +799,7 @@ export const Leaderboard = memo(function Leaderboard({
             );
           }
 
-          // Version normale pour les non-refunds
+          // Normal version for non-refunds
           return (
             <div
               key={matchIndex}

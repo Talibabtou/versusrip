@@ -6,7 +6,6 @@ import { AppDispatch, RootState } from '../redux';
 import { updateGlobalStats } from '../redux/slices/globalStatsSlice';
 import { useAutoFetchRateLimit } from './useRateLimit';
 
-// Types basés sur l'API backend
 interface LeaderboardEntry {
   wallet: string;
   volume: number;
@@ -59,7 +58,7 @@ export function useStats() {
   const [lastFetch, setLastFetch] = useState<Date | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
-  // 🔒 Rate limiting pour les requêtes automatiques
+  // Rate limiting for automatic requests
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
 
   const currentPhase = useSelector(
@@ -67,7 +66,7 @@ export function useStats() {
   );
 
   const fetchStats = async () => {
-    // 🔒 Vérifier le rate limiting avant de faire la requête
+    // Check rate limiting before making the request
     if (!isAutoFetchAllowed()) {
       return;
     }
@@ -89,11 +88,11 @@ export function useStats() {
 
       if (data.success) {
         setStats(data.data);
-        // ✅ Mettre les stats dans le store Redux pour MatchHistory
+        // Put stats in Redux store for MatchHistory
         dispatch(updateGlobalStats(data.data));
         setLastFetch(new Date());
-        setRetryCount(0); // ✅ Reset du retry count en cas de succès
-        setError(null); // ✅ Clear l'erreur en cas de succès
+        setRetryCount(0);
+        setError(null);
       } else {
         throw new Error('Failed to fetch stats');
       }
@@ -106,7 +105,7 @@ export function useStats() {
         retryCount,
       });
 
-      // ✅ IMPROVEMENT: Simple retry for network errors
+      // Simple retry for network errors
       if (retryCount < 2 && errorMessage.includes('fetch')) {
         setRetryCount((prev) => prev + 1);
         setTimeout(
@@ -117,24 +116,24 @@ export function useStats() {
         ); // 2s, 4s
       }
     } finally {
-      setIsLoading(false); // ✅ IMPORTANT: Always unblock loading state
+      setIsLoading(false);
     }
   };
 
-  // 🔄 UNIFIED FETCH: Handle all fetch cases in a single useEffect
+  // Handle all fetch cases in a single useEffect
   useEffect(() => {
     // Initial fetch on mount
     fetchStats();
   }, []);
 
-  // 🔄 AUTO REFRESH WHEN PHASE CHANGES ONLY
+  // Auto refresh when phase changes only
   useEffect(() => {
     if (currentPhase) {
       fetchStats();
     }
   }, [currentPhase]);
 
-  // 🔄 LISTEN TO REFRESH EVENTS
+  // Listen to refresh events
   useEffect(() => {
     const handleStatsRefresh = (_event: CustomEvent) => {
       fetchStats();
@@ -153,14 +152,13 @@ export function useStats() {
     };
   }, []);
 
-  // Auto refresh every 10 minutes (fallback) - moins agressif
   useEffect(() => {
     const interval = setInterval(
       () => {
         fetchStats();
       },
       1 * 60 * 1000,
-    ); // 10 minutes
+    ); // 1 minute
 
     return () => clearInterval(interval);
   }, []);

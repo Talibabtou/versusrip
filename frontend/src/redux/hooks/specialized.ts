@@ -20,36 +20,36 @@ import {
   selectUserStatsLoading,
 } from '../slices/userStatsSlice';
 
-// Hook pour les infos utilisateur
+// Hook for user info
 export const useCurrentUser = () => useSelector(selectCurrentUser);
 
-// Hook pour tous les bets
+// Hook for all bets
 export const useUserBets = () => useSelector(selectUserBets);
 
-// Hook pour le loading
+// Hook for loading state
 export const useUserBetsLoading = () => useSelector(selectUserBetsLoading);
 
-// Hook pour les erreurs
+// Hook for errors
 export const useUserBetsError = () => useSelector(selectUserBetsError);
 
-// Hook pour les bets confirmés
+// Hook for confirmed bets
 export const useConfirmedBets = () => useSelector(selectConfirmedBets);
 
-// Hook pour les bets en attente
+// Hook for pending bets
 export const usePendingBets = () => useSelector(selectPendingBets);
 
-// Hook pour le montant total des bets
+// Hook for total bet amount
 export const useTotalBetAmount = () => useSelector(selectTotalBetAmount);
 
-// Hook pour les bets par équipe
+// Hook for bets by team
 export const useBetsByTeam = (team: 'red' | 'blue') =>
   useSelector((state: RootState) => selectBetsByTeam(state, team));
 
-// Hook pour le total des bets par équipe
+// Hook for total bets by team
 export const useTotalBetsByTeam = (team: 'red' | 'blue') =>
   useSelector((state: RootState) => selectTotalBetsByTeam(state, team));
 
-// Hook combiné pour toutes les infos userBets
+// Combined hook for all userBets info
 export const useUserBetsState = () => {
   const currentUser = useCurrentUser();
   const userBets = useUserBets();

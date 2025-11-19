@@ -58,8 +58,8 @@ export function MatchHistory() {
             // Enhanced styling for winner dots
             const isRed = match.winner === 'red';
             const isBlue = match.winner === 'blue';
-            const isCurrentMatch = !match.winner; // Match en cours = pas de winner
-            const isLeftmostCurrentMatch = isCurrentMatch && index === 0; // Seule la première clignote
+            const isCurrentMatch = !match.winner;
+            const isLeftmostCurrentMatch = isCurrentMatch && index === 0;
 
             let dotStyles =
               'bg-gradient-to-br from-gray-400 to-gray-600 border-gray-300/50 shadow-gray-400/30';

@@ -25,7 +25,7 @@ export function useSimpleNotifications() {
         customMessage?: string;
       } = {},
     ) => {
-      // Créer la notification (le timeout sera géré par NotificationSystem)
+      // Create notification
       dispatch(addNotificationAction({ type, options }));
       const notificationId = `${Date.now()}-${Math.random()
         .toString(36)

@@ -6,16 +6,15 @@ import type { UserBetsState } from './slices/userBetsSlice';
 import type { UsersState } from './slices/usersSlice';
 import type { UserStatsState } from './slices/userStatsSlice';
 
-// Redux store types - Nouveau store modulaire
+// Redux store types
 export interface RootState {
-  connection: ConnectionState; // Infrastructure SSE
-  match: MatchState; // Données de match
-  users: UsersState; // Données utilisateurs
-  // Système referral
-  achievements: AchievementState; // Système achievements
-  userBets: UserBetsState; // Bets de l'utilisateur et infos personnelles
-  userStats: UserStatsState; // Stats utilisateur centralisées
-  globalStats: GlobalStatsState; // Stats globales (leaderboard + match history)
+  connection: ConnectionState;
+  match: MatchState;
+  users: UsersState;
+  achievements: AchievementState;
+  userBets: UserBetsState;
+  userStats: UserStatsState;
+  globalStats: GlobalStatsState;
 }
 
 // Game phase types matching backend
@@ -31,7 +30,7 @@ export interface Match {
   winnerName?: string;
 }
 
-// Types pour les stats globales
+// Types for global stats
 export interface GlobalStats {
   leaderboard: {
     volume: Array<{
@@ -103,7 +102,7 @@ export interface UserCountUpdateEvent {
   };
 }
 
-// 🔄 NOUVEAU : Volume update event
+// 🔄 Volume update event
 export interface VolumeUpdateEvent {
   type: 'volume_update';
   data: {
@@ -115,7 +114,7 @@ export interface VolumeUpdateEvent {
   };
 }
 
-// 🎰 NOUVEAU : Jackpot event pour les jackpots gagnés
+// Jackpot event for won jackpots
 export interface JackpotEvent {
   type: 'jackpot_won';
   data: {
@@ -132,7 +131,7 @@ export interface JackpotEvent {
   };
 }
 
-// 🎰 NOUVEAU : Mise à jour de la balance jackpot
+// Jackpot balance update
 export interface JackpotBalanceUpdateEvent {
   type: 'jackpot_balance_update';
   data: {

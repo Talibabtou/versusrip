@@ -2,7 +2,6 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-// ❌ SUPPRIMÉ : import { useUserData } from './useUserData';
 import { logger } from '@/lib/logger';
 import { RootState } from '@/redux';
 import { useGameState } from '@/redux/hooks';
@@ -17,12 +16,10 @@ import { useAutoFetchRateLimit } from './useRateLimit';
 
 export function useUserBets() {
   const dispatch = useDispatch();
-  const { publicKey } = useWallet(); // 🔐 Récupérer le wallet pour l'authentification
+  const { publicKey } = useWallet();
 
-  // 🔒 Rate limiting pour les requêtes automatiques
   const { isAllowed: isAutoFetchAllowed } = useAutoFetchRateLimit();
 
-  // ✅ UTILISER REDUX DIRECT : Plus de fetchs multiples !
   const userStats = useSelector(
     (state: RootState) => state.userStats.userStats,
   );
@@ -31,23 +28,23 @@ export function useUserBets() {
   const userBets = useSelector(selectUserBets);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // 🛡️ Protection contre les fetch multiples
+  // Protection against multiple fetches
   const [isFetching, setIsFetching] = useState(false);
 
-  // Fonction pour récupérer les bets depuis le backend
+  // Function to fetch bets from backend
   const fetchUserBets = useCallback(
     async (userId: string) => {
-      // 🛡️ Empêcher les fetch multiples
+      // Prevent multiple fetches
       if (isFetching) {
         return;
       }
 
-      // 🔐 Vérifier que le wallet est connecté
+      // Check that wallet is connected
       if (!publicKey) {
         return;
       }
 
-      // 🔒 Vérifier le rate limiting avant de faire la requête
+      // Check rate limiting before making the request
       if (!isAutoFetchAllowed()) {
         return;
       }
@@ -56,18 +53,17 @@ export function useUserBets() {
         setIsFetching(true);
         dispatch(setUserBetsLoading(true));
 
-        // 🔄 NOUVEAU : Construire l'URL avec ou sans matchId
+        // Build URL with or without matchId
         let url = `${
           process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
         }/api/user-bets/${userId}`;
         if (currentMatch?.id) {
           url += `?matchId=${currentMatch.id}`;
-        } else {
         }
 
         const response = await fetch(url, {
           headers: {
-            'x-user-wallet': publicKey.toString(), // 🔐 Sécurité : Envoyer le wallet connecté
+            'x-user-wallet': publicKey.toString(),
           },
         });
         if (!response.ok) {
@@ -77,7 +73,7 @@ export function useUserBets() {
         const result = await response.json();
 
         if (result.success && result.data) {
-          // Transformer les données du backend en format UserBet
+          // Transform backend data to UserBet format
           const transformedBets = result.data.map((item: any) => ({
             betId: item.bet.id,
             matchId: item.bet.matchId,
@@ -86,7 +82,7 @@ export function useUserBets() {
             status: item.bet.txIn ? 'confirmed' : 'pending',
             txIn: item.bet.txIn || undefined,
             txOut: item.bet.txOut || undefined,
-            invalidMatch: item.bet.invalidMatch || false, // 🆕 AJOUT : Récupérer invalidMatch depuis l'API
+            invalidMatch: item.bet.invalidMatch || false,
             createdAt: item.bet.createdAt,
           }));
 
@@ -120,30 +116,30 @@ export function useUserBets() {
         );
       } finally {
         dispatch(setUserBetsLoading(false));
-        setIsFetching(false); // 🛡️ Réactiver les fetch après completion
+        setIsFetching(false);
       }
     },
     [dispatch, currentMatch?.id, isFetching, publicKey, isAutoFetchAllowed],
-  ); // ✅ Dépendances stabilisées
+  );
 
-  // Effect pour initialiser les bets
+  // Effect to initialize bets
   useEffect(() => {
     if (userStats?.id && !isInitialized && !isFetching) {
       fetchUserBets(userStats.id);
       setIsInitialized(true);
     }
-  }, [userStats?.id, isInitialized, isFetching]); // ❌ SUPPRIMÉ : fetchUserBets des dépendances
+  }, [userStats?.id, isInitialized, isFetching]);
 
-  // 🔄 NOUVEAU : Effect pour nettoyer les bets quand le match change
+  // Effect to clean up bets when match changes
   useEffect(() => {
     if (currentMatch?.id && userBets.length > 0) {
-      // Vérifier si on a des bets d'un autre match
+      // Check if we have bets from another match
       const betsFromOtherMatches = userBets.filter(
         (bet) => bet.matchId !== currentMatch.id,
       );
 
       if (betsFromOtherMatches.length > 0) {
-        // Garder seulement les bets du match actuel
+        // Keep only bets from current match
         const currentMatchBets = userBets.filter(
           (bet) => bet.matchId === currentMatch.id,
         );
@@ -152,7 +148,7 @@ export function useUserBets() {
     }
   }, [currentMatch?.id, userBets, dispatch]);
 
-  // Effect pour gérer la déconnexion
+  // Effect to handle disconnection
   useEffect(() => {
     if (!userStats?.id && isInitialized) {
       dispatch(setUserBets([]));
@@ -160,22 +156,22 @@ export function useUserBets() {
     }
   }, [userStats?.id, isInitialized, dispatch]);
 
-  // Fonction pour rafraîchir manuellement
+  // Function to manually refresh
   const refreshUserBets = useCallback(() => {
     if (userStats?.id && !isFetching) {
       fetchUserBets(userStats.id);
     }
-  }, [userStats?.id, fetchUserBets, isFetching]); // ✅ Dépendances stabilisées
+  }, [userStats?.id, fetchUserBets, isFetching]);
 
-  // 🔄 NOUVEAU : Fonction pour obtenir seulement les bets du match actuel
+  // Function to get only bets from current match
   const getCurrentMatchBets = useCallback(() => {
     if (!currentMatch?.id) return [];
     return userBets.filter((bet) => bet.matchId === currentMatch.id);
-  }, [currentMatch?.id, userBets]); // ✅ Dépendances stabilisées
+  }, [currentMatch?.id, userBets]);
 
   return {
     userBets,
-    currentMatchBets: getCurrentMatchBets(), // 🔄 NOUVEAU : Bets filtrés par match
+    currentMatchBets: getCurrentMatchBets(),
     refreshUserBets,
     isInitialized,
   };

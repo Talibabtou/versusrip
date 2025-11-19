@@ -12,7 +12,7 @@ import {
 
 import { useSimpleNotifications } from './useSimpleNotifications';
 
-// Interface pour les événements de résolution de match
+// Interface for match resolution events
 interface MatchResolutionEvent {
   type: 'match_resolution';
   data: {
@@ -20,7 +20,7 @@ interface MatchResolutionEvent {
     refunds?: Array<{
       betId: string;
       userId: string;
-      userWallet: string; // 🆕 AJOUT : userWallet depuis le backend
+      userWallet: string;
       amount: number;
       team: 'red' | 'blue';
       payout: number;
@@ -29,7 +29,7 @@ interface MatchResolutionEvent {
     payouts?: Array<{
       betId: string;
       userId: string;
-      userWallet: string; // 🆕 AJOUT : userWallet depuis le backend
+      userWallet: string;
       amount: number;
       team: 'red' | 'blue';
       payout: number;
@@ -40,7 +40,7 @@ interface MatchResolutionEvent {
   };
 }
 
-// Interface pour les événements jackpot
+// Interface for jackpot events
 interface JackpotEvent {
   type: 'jackpot_won';
   data: {
@@ -58,160 +58,165 @@ interface JackpotEvent {
 }
 
 /**
- * Hook SSE pour écouter les événements de résolution de match (refund/payout)
- * Filtre automatiquement les résultats pour l'utilisateur connecté
+ * SSE hook to listen for match resolution events (refund/payout)
+ * Automatically filters results for the connected user
  */
 export const useMatchResolution = () => {
   const dispatch = useDispatch<AppDispatch>();
   const eventSourceRef = useRef<EventSource | null>(null);
 
-  // Récupération des données nécessaires depuis Redux
+  // Get necessary data from Redux
   const userStats = useUserStats();
   const matchResolution = useSelector(
     (state: RootState) => state.matchResolution,
   );
 
-  // 🆕 AJOUT : Notifications pour les résolutions
+  // Notifications for resolutions
   const { notifyPayoutReceived, notifyRefundReceived, notifyJackpotWon } =
     useSimpleNotifications();
 
-  // 🛡️ Protection contre les notifications multiples
+  // Protection against duplicate notifications
   const processedEventsRef = useRef<Set<string>>(new Set());
 
-  // Fonction pour gérer les événements jackpot
+  // Function to handle jackpot events
   const handleJackpotEvent = useCallback(
     (jackpotData: JackpotEvent) => {
       const userWallet = userStats.userStats?.wallet;
       if (!userWallet) return;
 
-      // Vérifier si l'utilisateur est gagnant
+      // Check if user is a winner
       const userWinner = jackpotData.data.winners.find(
         (winner) => winner.wallet === userWallet,
       );
 
       if (userWinner) {
-        // 🔔 Notification jackpot pour l'utilisateur gagnant
+        // Jackpot notification for winning user
         notifyJackpotWon(userWinner.amount, userWinner.txOut);
       }
     },
     [userStats.userStats?.wallet, notifyJackpotWon],
   );
 
-  // Fonction pour configurer les handlers d'événements SSE
-  const setupEventHandlers = (eventSource: EventSource) => {
-    // Gestion des événements
-    eventSource.onmessage = (event) => {
-      try {
-        const rawData = JSON.parse(event.data);
+  // Function to setup SSE event handlers
+  const setupEventHandlers = useCallback(
+    (eventSource: EventSource) => {
+      // Event handling
+      eventSource.onmessage = (event) => {
+        try {
+          const rawData = JSON.parse(event.data);
 
-        // Gestion des événements jackpot
-        if (rawData.type === 'jackpot_won') {
-          const jackpotData: JackpotEvent = rawData;
-          handleJackpotEvent(jackpotData);
-          return;
-        }
-
-        // Gestion des événements de résolution de match
-        if (rawData.type !== 'match_resolution') {
-          return;
-        }
-
-        const data: MatchResolutionEvent = rawData;
-
-        // 🛡️ Protection contre les événements dupliqués
-        const eventKey = `${data.data?.matchId}-${data.type}-${Date.now()}`;
-        if (processedEventsRef.current.has(eventKey)) {
-          return;
-        }
-        processedEventsRef.current.add(eventKey);
-
-        // Filtrage des résultats pour l'utilisateur connecté
-        const userResults = filterUserResults(
-          data.data,
-          userStats.userStats!.wallet,
-        );
-
-        if (userResults.length > 0) {
-          // Séparer les refunds et payouts
-          const refunds = userResults.filter(
-            (result) => result.payout === result.amount,
-          ); // Refund: payout = amount
-          const payouts = userResults.filter(
-            (result) => result.payout > result.amount,
-          ); // Payout: payout > amount
-
-          if (refunds.length > 0) {
-            dispatch(
-              setUserMatchResolution({
-                type: 'refund',
-                results: refunds,
-              }),
-            );
-
-            // 🎯 SOLUTION : Une seule notification au lieu de plusieurs
-            const totalRefund = refunds.reduce(
-              (sum, result) => sum + result.amount,
-              0,
-            );
-            const firstRefundTxHash = refunds[0]?.transactionHash;
-
-            notifyRefundReceived(totalRefund, firstRefundTxHash);
+          // Handle jackpot events
+          if (rawData.type === 'jackpot_won') {
+            const jackpotData: JackpotEvent = rawData;
+            handleJackpotEvent(jackpotData);
+            return;
           }
 
-          if (payouts.length > 0) {
-            dispatch(
-              setUserMatchResolution({
-                type: 'payout',
-                results: payouts,
-              }),
-            );
-
-            // 🎯 SOLUTION : Une seule notification au lieu de plusieurs
-            const totalPayout = payouts.reduce(
-              (sum, result) => sum + result.payout,
-              0,
-            );
-            const firstTxHash = payouts[0]?.transactionHash;
-
-            notifyPayoutReceived(totalPayout, firstTxHash);
+          // Handle match resolution events
+          if (rawData.type !== 'match_resolution') {
+            return;
           }
+
+          const data: MatchResolutionEvent = rawData;
+
+          // 🛡️ Protection against duplicate events
+          const eventKey = `${data.data?.matchId}-${data.type}-${Date.now()}`;
+          if (processedEventsRef.current.has(eventKey)) {
+            return;
+          }
+          processedEventsRef.current.add(eventKey);
+
+          // Filter results for connected user
+          const userResults = filterUserResults(
+            data.data,
+            userStats.userStats!.wallet,
+          );
+
+          if (userResults.length > 0) {
+            // Separate refunds and payouts
+            const refunds = userResults.filter(
+              (result) => result.payout === result.amount,
+            ); // Refund: payout = amount
+            const payouts = userResults.filter(
+              (result) => result.payout > result.amount,
+            ); // Payout: payout > amount
+
+            if (refunds.length > 0) {
+              dispatch(
+                setUserMatchResolution({
+                  type: 'refund',
+                  results: refunds,
+                }),
+              );
+
+              const totalRefund = refunds.reduce(
+                (sum, result) => sum + result.amount,
+                0,
+              );
+              const firstRefundTxHash = refunds[0]?.transactionHash;
+
+              notifyRefundReceived(totalRefund, firstRefundTxHash);
+            }
+
+            if (payouts.length > 0) {
+              dispatch(
+                setUserMatchResolution({
+                  type: 'payout',
+                  results: payouts,
+                }),
+              );
+
+              const totalPayout = payouts.reduce(
+                (sum, result) => sum + result.payout,
+                0,
+              );
+              const firstTxHash = payouts[0]?.transactionHash;
+
+              notifyPayoutReceived(totalPayout, firstTxHash);
+            }
+          }
+        } catch (error) {
+          logger.error('Error parsing SSE event in useMatchResolution', error, {
+            component: 'useMatchResolution',
+            action: 'onmessage',
+          });
         }
-      } catch (error) {
-        logger.error('Error parsing SSE event in useMatchResolution', error, {
+      };
+
+      // Error handling
+      eventSource.onerror = (error) => {
+        logger.error('SSE Error in useMatchResolution', error, {
           component: 'useMatchResolution',
-          action: 'onmessage',
+          action: 'onerror',
         });
-        // ✅ IMPROVEMENT: Don't let error block the script
-        // Error is logged but script continues
-      }
-    };
 
-    // Error handling
-    eventSource.onerror = (error) => {
-      logger.error('SSE Error in useMatchResolution', error, {
-        component: 'useMatchResolution',
-        action: 'onerror',
-      });
+        // 1. Close current connection to avoid memory leaks
+        if (eventSourceRef.current) {
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
 
-      // 1. Close current connection to avoid memory leaks
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-        eventSourceRef.current = null;
-      }
-
-      // 2. Schedule automatic reconnection
-      setTimeout(() => {
-        // Restart SSE connection by recreating EventSource
-        const newEventSource = new EventSource(
-          `${
-            process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
-          }/api/events`,
-        );
-        eventSourceRef.current = newEventSource;
-        setupEventHandlers(newEventSource);
-      }, 5000);
-    };
-  };
+        // 2. Schedule automatic reconnection
+        setTimeout(() => {
+          // Restart SSE connection by recreating EventSource
+          const newEventSource = new EventSource(
+            `${
+              process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001'
+            }/api/events`,
+          );
+          eventSourceRef.current = newEventSource;
+          setupEventHandlers(newEventSource);
+        }, 5000);
+      };
+    },
+    [
+      userStats?.userStats?.wallet,
+      dispatch,
+      notifyPayoutReceived,
+      notifyRefundReceived,
+      handleJackpotEvent,
+    ],
+  );
 
   // SSE connection initialization
   useEffect(() => {
@@ -287,7 +292,7 @@ function filterUserResults(
         payout: number;
         transactionHash: string;
       }) => {
-        // ✅ FIXED: Direct verification with userWallet from backend
+        // Direct verification with userWallet from backend
         if (refund.userWallet === userWallet) {
           userResults.push({
             betId: refund.betId,
@@ -296,10 +301,15 @@ function filterUserResults(
             team: refund.team,
             payout: refund.payout, // For refund, payout = amount (refund)
             transactionHash: refund.transactionHash,
-            referrerRoyalty: 0, // No referral for refund
+            referrerRoyalty: 0,
           });
         } else {
-          console.log(`       ❌ skip`);
+          logger.error('Skipping refund for user', {
+            component: 'filterUserResults',
+            action: 'refund',
+            userWallet,
+            refund,
+          });
         }
       },
     );
@@ -318,7 +328,6 @@ function filterUserResults(
         transactionHash: string;
         referrerRoyalty?: number;
       }) => {
-        // ✅ FIXED: Direct verification with userWallet from backend
         if (payout.userWallet === userWallet) {
           userResults.push({
             betId: payout.betId,

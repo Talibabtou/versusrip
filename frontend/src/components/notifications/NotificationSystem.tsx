@@ -12,7 +12,7 @@ import {
   selectNotifications,
 } from '@/redux/slices/notificationSlice';
 
-// 🎉 GIFs de célébration pour les jackpots
+// 🎉 Celebration GIFs for jackpots
 const CELEBRATION_GIFS = [
   '/gifs/celebration/peepoparty.gif',
   '/gifs/celebration/pepe-chunky.gif',
@@ -32,11 +32,10 @@ export function NotificationSystem() {
   const notifications = useSelector(selectNotifications);
   const timeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  // 🎉 Fonction pour obtenir la même GIF deux fois pour la symétrie
   const getRandomCelebrationGif = () => {
     const randomIndex = Math.floor(Math.random() * CELEBRATION_GIFS.length);
     const selectedGif = CELEBRATION_GIFS[randomIndex];
-    return [selectedGif, selectedGif]; // Même GIF deux fois pour la symétrie
+    return [selectedGif, selectedGif];
   };
 
   // Clear all notifications on page change
@@ -106,13 +105,13 @@ export function NotificationSystem() {
         {notifications.map((notification, index) => {
           const config = NOTIFICATION_TYPES[notification.type];
 
-          // 🎮 STYLE ARCADE pour refund, payout et jackpot
+          // ARCADE STYLE for refund, payout and jackpot
           const isArcadeStyle =
             notification.type === 'refund_received' ||
             notification.type === 'payout_received' ||
             notification.type === 'jackpot_won';
 
-          // 🎉 GIFs pour les jackpots (même GIF deux fois pour la symétrie)
+          // GIFs for jackpots
           const celebrationGifs =
             notification.type === 'jackpot_won'
               ? getRandomCelebrationGif()
@@ -165,7 +164,7 @@ export function NotificationSystem() {
               }}
             >
               {isArcadeStyle ? (
-                // 🎮 STYLE ARCADE pour refund/payout
+                // ARCADE STYLE for refund/payout
                 <>
                   <h3
                     style={{
@@ -190,7 +189,7 @@ export function NotificationSystem() {
                     }}
                   >
                     {notification.type === 'jackpot_won'
-                      ? notification.message.replace('Jackpot won - ', '') // Juste le montant pour les jackpots
+                      ? notification.message.replace('Jackpot won - ', '')
                       : notification.message.replace(
                           /^(Payout received - |Refund received - )/,
                           '',
@@ -300,7 +299,6 @@ export function NotificationSystem() {
                   )}
                 </>
               ) : (
-                // Normal style for other notifications
                 <div className="flex items-center gap-3">
                   <span className="text-xl flex-shrink-0 flex items-center justify-center">
                     {config.icon}
