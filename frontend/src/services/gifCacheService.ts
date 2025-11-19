@@ -1,7 +1,7 @@
 import {
-  gifCacheStorage,
   type GifCache,
   type GifCacheEntry,
+  gifCacheStorage,
 } from '@/lib/storage';
 
 const GIF_CACHE_VERSION = '1.0.0';

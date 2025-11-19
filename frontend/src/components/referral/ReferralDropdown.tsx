@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReferralForm } from '@/hooks/useReferralForm';
+
 import { ReferralFormContent } from './ReferralFormContent';
 
 export function ReferralDropdown() {

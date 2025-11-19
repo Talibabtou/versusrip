@@ -254,6 +254,9 @@ export function parsePayouts(
       );
       const finalPayout = Number((bet.payout - jackpotDeduction).toFixed(6));
 
+      // 🔧 FIX : Update bet.payout to reflect jackpot deduction for backend consistency
+      bet.payout = finalPayout;
+
       if (finalPayout > 0) {
         instructions.push({
           walletAddress: bet.user_address,
