@@ -1,5 +1,10 @@
-import Image from 'next/image';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useSelector } from 'react-redux';
 
 import { useBackgroundGif } from '../../hooks/useBackgroundGif';
@@ -68,21 +73,43 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
   }, [userBets, winnerSide]);
 
   const { currentGif } = useBackgroundGif(currentPhase, winnerSide, hasUserWon);
+  const previousGifRef = useRef<string | null>(null);
 
+  // Handlers must be defined before any conditional returns (Rules of Hooks)
+  const handleClose = useCallback(() => {
+    setIsHidden(true);
+  }, []);
+
+  const handleMouseEnter = useCallback(() => {
+    setIsHovering(true);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovering(false);
+  }, []);
+
+  // Only reset imageLoaded when GIF actually changes (not on every render)
   useEffect(() => {
     if (currentGif) {
-      setImageLoaded(false);
-      setImageError(false);
+      if (currentGif !== previousGifRef.current) {
+        setImageLoaded(false);
+        setImageError(false);
+        previousGifRef.current = currentGif;
+      }
+    } else {
+      // Reset when GIF is cleared
+      if (previousGifRef.current) {
+        previousGifRef.current = null;
+        setImageLoaded(false);
+        setImageError(false);
+      }
     }
   }, [currentGif]);
 
+  // Early return AFTER all hooks
   if (!currentGif || isHidden) {
     return null;
   }
-
-  const handleClose = () => {
-    setIsHidden(true);
-  };
 
   return (
     <div
@@ -92,20 +119,20 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
         ${className}
       `}
       style={{ opacity: opacity * 2.5 }} // Plus visible
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="relative">
         {!imageLoaded && !imageError && (
           <div className="w-40 h-40 bg-gray-800/50 rounded-lg animate-pulse" />
         )}
-        {!imageError && (
-          <Image
+        {!imageError && currentGif && (
+          <img
+            key={currentGif}
             src={currentGif}
             alt="Contextual animation"
             width={160}
             height={160}
-            unoptimized
             className={`
             w-40 h-40 object-contain
             transition-opacity duration-1000 ease-in-out
@@ -115,7 +142,6 @@ export const BackgroundGif: React.FC<BackgroundGifProps> = ({
             style={{
               filter: 'brightness(1.1)',
             }}
-            priority
             onLoad={() => setImageLoaded(true)}
             onError={() => {
               setImageError(true);
