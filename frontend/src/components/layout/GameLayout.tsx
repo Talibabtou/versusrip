@@ -1,6 +1,14 @@
 'use client';
 
-import { lazy, Suspense, useCallback, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useSelector } from 'react-redux';
 
 import { ChatPanel } from '@/components/chat/Trollbox';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -9,6 +17,7 @@ import { MatchInfo } from '@/components/game/MatchInfo';
 import { OddsDisplay } from '@/components/game/OddsDisplay';
 import { StreamPlayer } from '@/components/game/StreamPlayer';
 import { BackgroundGif } from '@/components/ui/BackgroundGif';
+import { RootState } from '@/redux';
 import { useGameState } from '@/redux/hooks';
 
 // Lazy load heavy components
@@ -38,7 +47,33 @@ const ComponentLoader = () => (
 export function GameLayout() {
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [hasNewMessages, setHasNewMessages] = useState(false);
   const { currentPhase, connectedUsers } = useGameState();
+
+  // Track chat messages for new message detection
+  const chatMessages = useSelector((state: RootState) => state.chat.messages);
+  const lastMessageTimestampRef = useRef<number>(0);
+
+  // Detect new messages when chat is closed
+  useEffect(() => {
+    if (chatMessages.length > 0) {
+      const latestMessage = chatMessages[chatMessages.length - 1];
+      if (latestMessage.timestamp > lastMessageTimestampRef.current) {
+        // Only mark as new if chat is closed
+        if (!isChatOpen) {
+          setHasNewMessages(true);
+        }
+        lastMessageTimestampRef.current = latestMessage.timestamp;
+      }
+    }
+  }, [chatMessages, isChatOpen]);
+
+  // Reset new messages indicator when chat opens
+  useEffect(() => {
+    if (isChatOpen) {
+      setHasNewMessages(false);
+    }
+  }, [isChatOpen]);
 
   // Memoize the toggle function to prevent unnecessary re-renders
   const toggleLeaderboard = useCallback(() => {
@@ -57,14 +92,22 @@ export function GameLayout() {
           <button
             type="button"
             onClick={() => setIsChatOpen((v) => !v)}
-            className="flex items-center gap-2 bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-3 py-1.5 shadow-lg cursor-pointer"
+            className="relative flex items-center gap-2 bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-3 py-1.5 shadow-lg cursor-pointer"
+            style={
+              hasNewMessages
+                ? {
+                    filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.6))',
+                    animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                  }
+                : {}
+            }
           >
             {/* Chat icon */}
             <span className="text-sm">💬</span>
             {/* Connected users */}
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 lg:landscape:w-2 lg:landscape:h-2 rounded-full bg-green-400 animate-pulse" />
-              <span className="text-white font-semibold text-xs lg:text-sm">
+              <span className="font-semibold text-xs lg:text-sm text-white">
                 {connectedUsers}
               </span>
             </div>

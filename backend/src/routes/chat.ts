@@ -116,7 +116,18 @@ export async function chatRoutes(fastify: FastifyInstance) {
 
         // 2) Basic message validation
         const trimmed = (message || '').trim();
-        if (!trimmed || trimmed.length < 1 || trimmed.length > 200) {
+
+        // Allow GIF-only messages (no text required if GIF is present)
+        if (!gif && (!trimmed || trimmed.length < 1 || trimmed.length > 200)) {
+          return reply.status(400).send({
+            success: false,
+            data: null,
+            error: 'Message must be between 1 and 200 characters.',
+          });
+        }
+
+        // If text is provided, validate length (even with GIF)
+        if (trimmed && (trimmed.length < 1 || trimmed.length > 200)) {
           return reply.status(400).send({
             success: false,
             data: null,
