@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 
 import achievementReducer from './slices/achievementSlice';
+import chatReducer from './slices/chatSlice';
 import connectionReducer from './slices/connectionSlice';
 import globalStatsReducer from './slices/globalStatsSlice';
 import matchResolutionReducer from './slices/matchResolutionSlice';
@@ -9,7 +10,6 @@ import notificationReducer from './slices/notificationSlice';
 import userBetsReducer from './slices/userBetsSlice';
 import usersReducer from './slices/usersSlice';
 import userStatsReducer from './slices/userStatsSlice';
-import chatReducer from './slices/chatSlice';
 
 // Main Redux store configuration with modular slices
 export const store = configureStore({

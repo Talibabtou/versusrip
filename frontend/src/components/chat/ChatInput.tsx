@@ -49,5 +49,3 @@ export function ChatInput({ onSend, isSending }: ChatInputProps) {
     </div>
   );
 }
-
-

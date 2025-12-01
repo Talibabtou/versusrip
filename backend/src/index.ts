@@ -7,6 +7,7 @@ import Fastify from 'fastify';
 import { checkDatabaseConnection } from './config/database';
 import achievementsRoutes from './routes/achievements';
 import { betsRoutes } from './routes/bets';
+import { chatRoutes } from './routes/chat';
 import { eventsRoutes } from './routes/events';
 import { fightersRoutes } from './routes/fighters';
 import { matchesRoutes } from './routes/matches';
@@ -14,7 +15,6 @@ import { oracleRoutes } from './routes/oracle';
 import referralRoutes from './routes/referral';
 import { statsRoutes } from './routes/stats';
 import { usersRoutes } from './routes/users';
-import { chatRoutes } from './routes/chat';
 
 // Create Fastify instance
 const fastify = Fastify({

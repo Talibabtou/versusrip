@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 
 import { useAutoFetchRateLimit } from '../hooks/useRateLimit';
 import { logger } from '../lib/logger';
+import { addChatMessage } from './slices/chatSlice';
 import { setConnectionStatus } from './slices/connectionSlice';
 import {
   resetGlobalStats,
@@ -11,7 +12,6 @@ import {
 } from './slices/globalStatsSlice';
 import { setPhase, updateMatch, updateMatchVolumes } from './slices/matchSlice';
 import { setConnectedUsers } from './slices/usersSlice';
-import { addChatMessage } from './slices/chatSlice';
 import type { SSEEvent } from './types';
 
 // Custom hook for SSE connection that dispatches Redux actions

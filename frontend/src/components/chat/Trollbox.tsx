@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useChat } from '@/hooks/useChat';
 
@@ -61,5 +61,3 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     </div>
   );
 }
-
-

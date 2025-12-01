@@ -140,6 +140,16 @@ export interface JackpotBalanceUpdateEvent {
   };
 }
 
+// Chat message event
+export interface ChatMessageEvent {
+  type: 'chat_message';
+  data: {
+    wallet: string;
+    message: string;
+    timestamp: number;
+  };
+}
+
 // SSE event union type
 export type SSEEvent =
   | PhaseUpdateEvent
@@ -147,4 +157,5 @@ export type SSEEvent =
   | UserCountUpdateEvent
   | VolumeUpdateEvent
   | JackpotEvent
-  | JackpotBalanceUpdateEvent;
+  | JackpotBalanceUpdateEvent
+  | ChatMessageEvent;

@@ -2,13 +2,13 @@
 
 import { lazy, Suspense, useCallback, useState } from 'react';
 
+import { ChatPanel } from '@/components/chat/Trollbox';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { BettingInterface } from '@/components/game/BettingInterface';
 import { MatchInfo } from '@/components/game/MatchInfo';
 import { OddsDisplay } from '@/components/game/OddsDisplay';
 import { StreamPlayer } from '@/components/game/StreamPlayer';
 import { BackgroundGif } from '@/components/ui/BackgroundGif';
-import { ChatPanel } from '@/components/chat/Trollbox';
 import { useGameState } from '@/redux/hooks';
 
 // Lazy load heavy components

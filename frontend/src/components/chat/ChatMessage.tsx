@@ -17,5 +17,3 @@ export function ChatMessage({ wallet, message }: ChatMessageProps) {
     </div>
   );
 }
-
-
