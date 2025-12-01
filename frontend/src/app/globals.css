@@ -81,6 +81,33 @@ html {
   scrollbar-width: none; /* Firefox */
 }
 
+/* Custom styled scrollbar for chat */
+.chat-scrollbar {
+  /* Ensure element is scrollable and uses custom colors in Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: #22c55e #0f172a; /* bright green thumb / dark track */
+}
+
+.chat-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-track {
+  background: #0f172a; /* slate-900, very dark */
+  border-radius: 9999px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: #22c55e; /* lime-500, VERY visible */
+  border-radius: 9999px;
+  border: 2px solid #0b1120; /* darker border for contrast */
+  transition: background 0.2s ease;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4ade80; /* lime-400 on hover */
+}
+
 /* 💻 DESKTOP LANDSCAPE - No scroll global, seulement la section de droite */
 /* Utiliser aspect-ratio pour détecter vraiment le format landscape (largeur >= hauteur) */
 /* min-aspect-ratio: 1/1 signifie largeur >= hauteur (landscape) */

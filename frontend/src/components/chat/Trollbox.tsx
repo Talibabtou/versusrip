@@ -13,7 +13,8 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
-  const { messages, sendMessage, isSending } = useChat();
+  const { messages, sendMessage, isSending, error, isWalletConnected } =
+    useChat();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+          <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1 chat-scrollbar">
             {messages.length === 0 ? (
               <div className="text-xs text-gray-500 text-center py-4">
                 No messages yet. Be the first to chat!
@@ -55,7 +56,12 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             <div ref={messagesEndRef} />
           </div>
 
-          <ChatInput onSend={sendMessage} isSending={isSending} />
+          <ChatInput
+            onSend={sendMessage}
+            isSending={isSending}
+            isWalletConnected={isWalletConnected}
+            error={error}
+          />
         </div>
       )}
     </div>

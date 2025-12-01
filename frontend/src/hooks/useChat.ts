@@ -22,6 +22,9 @@ export function useChat() {
         return;
       }
 
+      // Clear any previous errors
+      setError(null);
+
       const trimmed = message.trim();
       if (!trimmed) return;
 
@@ -61,5 +64,6 @@ export function useChat() {
     sendMessage,
     isSending,
     error,
+    isWalletConnected: connected && !!publicKey,
   };
 }
