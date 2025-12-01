@@ -92,6 +92,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
         <div
           className="absolute bottom-12 right-0 bg-gray-900/95 backdrop-blur-sm border border-gray-700 rounded-lg shadow-xl flex flex-col overflow-hidden z-50"
           style={{ width, height }}
+          data-chat-panel
         >
           <div className="px-3 py-2 text-xs font-semibold text-gray-200 border-b border-gray-700 flex justify-between items-center">
             <span>Chat</span>
@@ -115,6 +116,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                   wallet={m.wallet}
                   message={m.message}
                   timestamp={m.timestamp}
+                  gif={m.gif}
                 />
               ))
             )}

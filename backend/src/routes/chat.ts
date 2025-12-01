@@ -6,6 +6,7 @@ interface ChatMessage {
   wallet: string;
   message: string;
   timestamp: number;
+  gif?: string; // Optional GIF path (e.g., '/gifs/hype/pepe-dance.gif')
 }
 
 // Simple in-memory store – only to keep a small rolling window and avoid leaks
@@ -23,6 +24,10 @@ const BLOCKED_WORDS = ['nigger', 'nigga'].map((word) => word.toLowerCase());
 const URL_REGEX =
   /(https?:\/\/[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.[a-zA-Z]{2,}[^\s]*)/gi;
 
+// Valid GIF paths regex - only allow GIFs from our public directory
+const VALID_GIF_REGEX =
+  /^\/gifs\/(hype|tension|celebration|mockery)\/[a-zA-Z0-9\-_()[\]{}.,]+\.gif$/;
+
 /**
  * Check if message contains blocked words
  */
@@ -39,9 +44,12 @@ function containsLinks(message: string): boolean {
 }
 
 /**
- * Validate message content
+ * Validate message content and GIF
  */
-function validateMessage(message: string): { valid: boolean; error?: string } {
+function validateMessage(
+  message: string,
+  gif?: string,
+): { valid: boolean; error?: string } {
   if (containsLinks(message)) {
     return { valid: false, error: 'Links are not allowed in chat.' };
   }
@@ -51,6 +59,12 @@ function validateMessage(message: string): { valid: boolean; error?: string } {
       valid: false,
       error: 'Your message contains inappropriate content.',
     };
+  }
+
+  if (gif) {
+    if (!VALID_GIF_REGEX.test(gif)) {
+      return { valid: false, error: 'Invalid GIF selected.' };
+    }
   }
 
   return { valid: true };
@@ -84,12 +98,12 @@ export async function chatRoutes(fastify: FastifyInstance) {
   fastify.post(
     '/chat/send',
     async (
-      request: FastifyRequest<{ Body: { message: string } }>,
+      request: FastifyRequest<{ Body: { message: string; gif?: string } }>,
       reply: FastifyReply,
     ) => {
       try {
         const wallet = request.headers['x-user-wallet'] as string | undefined;
-        const { message } = request.body;
+        const { message, gif } = request.body;
 
         // 1) Wallet required
         if (!wallet) {
@@ -110,8 +124,8 @@ export async function chatRoutes(fastify: FastifyInstance) {
           });
         }
 
-        // 3) Content validation (links + blocked words)
-        const validation = validateMessage(trimmed);
+        // 3) Content validation (links + blocked words + GIF)
+        const validation = validateMessage(trimmed, gif);
         if (!validation.valid) {
           return reply.status(400).send({
             success: false,
@@ -137,6 +151,7 @@ export async function chatRoutes(fastify: FastifyInstance) {
           wallet,
           message: trimmed,
           timestamp: now,
+          gif: gif || undefined,
         };
 
         messages.push(chatMessage);

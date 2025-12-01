@@ -4,6 +4,7 @@ export interface ChatMessage {
   wallet: string;
   message: string;
   timestamp: number;
+  gif?: string; // Optional GIF path (e.g., '/gifs/hype/pepe-dance.gif')
 }
 
 interface ChatState {

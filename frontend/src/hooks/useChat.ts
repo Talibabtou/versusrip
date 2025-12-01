@@ -47,7 +47,7 @@ export function useChat() {
   }, [dispatch]);
 
   const sendMessage = useCallback(
-    async (message: string) => {
+    async (message: string, gif?: string) => {
       if (!connected || !publicKey) {
         setError('Please connect your wallet to chat.');
         return;
@@ -57,7 +57,7 @@ export function useChat() {
       setError(null);
 
       const trimmed = message.trim();
-      if (!trimmed) return;
+      if (!trimmed && !gif) return;
 
       try {
         setIsSending(true);
@@ -69,7 +69,10 @@ export function useChat() {
             'Content-Type': 'application/json',
             'x-user-wallet': publicKey.toString(),
           },
-          body: JSON.stringify({ message: trimmed }),
+          body: JSON.stringify({
+            message: trimmed,
+            gif: gif || undefined,
+          }),
         });
 
         const data = await response.json();

@@ -125,6 +125,7 @@ export interface ChatMessageEvent {
     wallet: string;
     message: string;
     timestamp: number;
+    gif?: string; // Optional GIF path
   };
 }
 
