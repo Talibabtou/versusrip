@@ -11,6 +11,7 @@ import {
 } from './slices/globalStatsSlice';
 import { setPhase, updateMatch, updateMatchVolumes } from './slices/matchSlice';
 import { setConnectedUsers } from './slices/usersSlice';
+import { addChatMessage } from './slices/chatSlice';
 import type { SSEEvent } from './types';
 
 // Custom hook for SSE connection that dispatches Redux actions
@@ -220,6 +221,9 @@ export const useSSE = () => {
               if (data.data.connectedUsers !== undefined) {
                 dispatch(setConnectedUsers(data.data.connectedUsers));
               }
+            } else if (data.type === 'chat_message') {
+              // Chat live message
+              dispatch(addChatMessage(data.data));
             }
           } catch (error) {
             logger.error('Error parsing SSE message', error, {

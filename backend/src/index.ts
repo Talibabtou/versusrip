@@ -14,6 +14,7 @@ import { oracleRoutes } from './routes/oracle';
 import referralRoutes from './routes/referral';
 import { statsRoutes } from './routes/stats';
 import { usersRoutes } from './routes/users';
+import { chatRoutes } from './routes/chat';
 
 // Create Fastify instance
 const fastify = Fastify({
@@ -121,6 +122,7 @@ const start = async () => {
     await fastify.register(achievementsRoutes, { prefix: '/api' });
     await fastify.register(oracleRoutes, { prefix: '/api' });
     await fastify.register(referralRoutes, { prefix: '/api/referral' });
+    await fastify.register(chatRoutes, { prefix: '/api' });
 
     // Root endpoint
     fastify.get('/', async (request, reply) => {

@@ -8,6 +8,7 @@ import { MatchInfo } from '@/components/game/MatchInfo';
 import { OddsDisplay } from '@/components/game/OddsDisplay';
 import { StreamPlayer } from '@/components/game/StreamPlayer';
 import { BackgroundGif } from '@/components/ui/BackgroundGif';
+import { ChatPanel } from '@/components/chat/Trollbox';
 import { useGameState } from '@/redux/hooks';
 
 // Lazy load heavy components
@@ -36,6 +37,7 @@ const ComponentLoader = () => (
 
 export function GameLayout() {
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const { currentPhase, connectedUsers } = useGameState();
 
   // Memoize the toggle function to prevent unnecessary re-renders
@@ -48,36 +50,34 @@ export function GameLayout() {
       {/* Background GIF - Contextual based on game phase */}
       <BackgroundGif opacity={0.25} />
 
-      {/* Connected Users Badge - Fixed bottom right */}
+      {/* Combined Trollbox + Connected Users widget - Fixed bottom right */}
       <div className="fixed bottom-4 right-4 z-50">
-        <div className="relative group cursor-help">
-          {/* Desktop Landscape: Full badge */}
-          <div className="hidden lg:landscape:flex bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-4 py-2 shadow-lg">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
-              <span className="text-white font-semibold text-sm">
-                {connectedUsers}
-              </span>
-            </div>
-          </div>
-
-          {/* Mobile/Portrait: Compact badge */}
-          <div className="lg:landscape:hidden flex bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-2.5 py-1.5 shadow-lg">
+        <div className="relative">
+          {/* Combined pill: chat icon + green dot + user count */}
+          <button
+            type="button"
+            onClick={() => setIsChatOpen((v) => !v)}
+            className="flex items-center gap-2 bg-gray-900/90 backdrop-blur-sm border border-gray-700 rounded-full px-3 py-1.5 shadow-lg cursor-pointer"
+          >
+            {/* Chat icon */}
+            <span className="text-sm">💬</span>
+            {/* Connected users */}
             <div className="flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></div>
-              <span className="text-white font-semibold text-xs">
+              <div className="w-2 h-2 lg:landscape:w-2 lg:landscape:h-2 rounded-full bg-green-400 animate-pulse" />
+              <span className="text-white font-semibold text-xs lg:text-sm">
                 {connectedUsers}
               </span>
             </div>
-          </div>
+          </button>
 
-          {/* Tooltip */}
-          <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
+          {/* Tooltip on hover for user count */}
+          <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-gray-900 text-white text-xs rounded shadow-lg opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap">
             {connectedUsers}{' '}
             {connectedUsers === 1 ? 'online player' : 'online players'}
-            {/* Tooltip arrow */}
-            <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-900"></div>
           </div>
+
+          {/* Chat panel positioned relative to this widget */}
+          <ChatPanel isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
         </div>
       </div>
       {/* Desktop Landscape: Leaderboard as overlay */}

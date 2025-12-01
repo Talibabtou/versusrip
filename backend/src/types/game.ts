@@ -118,6 +118,16 @@ export interface JackpotBalanceUpdateEvent {
   };
 }
 
+// 💬 Trollbox chat message event
+export interface ChatMessageEvent {
+  type: 'chat_message';
+  data: {
+    wallet: string;
+    message: string;
+    timestamp: number;
+  };
+}
+
 // SSE event union type
 export type SSEEvent =
   | PhaseUpdateEvent
@@ -126,7 +136,8 @@ export type SSEEvent =
   | VolumeUpdateEvent
   | MatchResolutionEvent
   | JackpotEvent
-  | JackpotBalanceUpdateEvent;
+  | JackpotBalanceUpdateEvent
+  | ChatMessageEvent;
 
 // Scraper message format (what scraper sends to backend)
 export interface ScraperPhaseMessage {

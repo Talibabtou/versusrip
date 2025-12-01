@@ -9,6 +9,7 @@ import notificationReducer from './slices/notificationSlice';
 import userBetsReducer from './slices/userBetsSlice';
 import usersReducer from './slices/usersSlice';
 import userStatsReducer from './slices/userStatsSlice';
+import chatReducer from './slices/chatSlice';
 
 // Main Redux store configuration with modular slices
 export const store = configureStore({
@@ -23,6 +24,7 @@ export const store = configureStore({
     globalStats: globalStatsReducer, // Stats globales (leaderboard + match history)
     matchResolution: matchResolutionReducer, // Résolution de match (refund/payout)
     notifications: notificationReducer, // Système de notifications
+    chat: chatReducer, // Chat messages (in-memory)
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
