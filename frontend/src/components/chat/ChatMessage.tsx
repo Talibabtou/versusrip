@@ -23,7 +23,7 @@ export function ChatMessage({ wallet, message, gif }: ChatMessageProps) {
         <img
           src={gif}
           alt="GIF"
-          className="inline-block w-8 h-8 object-cover rounded align-middle"
+          className="inline-block w-12 h-12 object-cover rounded align-middle"
           loading="lazy"
         />
       )}
