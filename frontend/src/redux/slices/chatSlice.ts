@@ -18,6 +18,10 @@ export const chatSlice = createSlice({
   name: 'chat',
   initialState,
   reducers: {
+    setChatMessages(state, action: PayloadAction<ChatMessage[]>) {
+      // Remplace l'historique par les messages fournis (déjà triés si besoin)
+      state.messages = action.payload.slice(-50);
+    },
     addChatMessage(state, action: PayloadAction<ChatMessage>) {
       state.messages.push(action.payload);
       if (state.messages.length > 50) {
@@ -27,5 +31,5 @@ export const chatSlice = createSlice({
   },
 });
 
-export const { addChatMessage } = chatSlice.actions;
+export const { setChatMessages, addChatMessage } = chatSlice.actions;
 export default chatSlice.reducer;

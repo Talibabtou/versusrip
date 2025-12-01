@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface ChatInputProps {
   onSend: (message: string) => Promise<void>;
@@ -16,6 +16,7 @@ export function ChatInput({
   error,
 }: ChatInputProps) {
   const [value, setValue] = useState('');
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSend = async () => {
     const trimmed = value.trim();
@@ -23,6 +24,13 @@ export function ChatInput({
 
     await onSend(trimmed);
     setValue('');
+
+    // Garder le focus dans l'input après envoi (avec setTimeout pour s'assurer que le DOM est à jour)
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+    }, 0);
   };
 
   const handleKeyDown = async (
@@ -44,6 +52,7 @@ export function ChatInput({
       )}
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           type="text"
           className="flex-1 bg-gray-800 text-xs text-white px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           placeholder={
@@ -58,9 +67,14 @@ export function ChatInput({
           disabled={isSending || !isWalletConnected}
         />
         <button
+          type="button"
           onClick={handleSend}
           disabled={isSending || !value.trim() || !isWalletConnected}
           className="px-3 py-1 text-xs bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded transition-colors"
+          onMouseDown={(e) => {
+            // Empêcher le bouton de prendre le focus quand on clique dessus
+            e.preventDefault();
+          }}
         >
           Send
         </button>

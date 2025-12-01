@@ -57,6 +57,30 @@ function validateMessage(message: string): { valid: boolean; error?: string } {
 }
 
 export async function chatRoutes(fastify: FastifyInstance) {
+  // GET last N messages (for simple history on refresh)
+  fastify.get(
+    '/chat/messages',
+    async (
+      _request: FastifyRequest,
+      reply: FastifyReply,
+    ): Promise<FastifyReply> => {
+      try {
+        const lastMessages = messages.slice(-10); // last 10 messages
+
+        return reply.send({
+          success: true,
+          data: lastMessages,
+        });
+      } catch (error) {
+        return reply.status(500).send({
+          success: false,
+          data: null,
+          error: 'Internal server error',
+        });
+      }
+    },
+  );
+
   fastify.post(
     '/chat/send',
     async (

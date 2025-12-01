@@ -1,19 +1,50 @@
 'use client';
 
 import { useWallet } from '@solana/wallet-adapter-react';
-import { useCallback, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 
 import type { RootState } from '@/redux';
+import { setChatMessages } from '@/redux/slices/chatSlice';
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
 
 export function useChat() {
   const { publicKey, connected } = useWallet();
+  const dispatch = useDispatch();
   const messages = useSelector((state: RootState) => state.chat.messages);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Load last messages once (simple history on refresh)
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHistory = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/chat/messages`);
+        const json = await res.json();
+
+        if (!isMounted) return;
+        if (res.ok && json?.success && Array.isArray(json.data)) {
+          // Ensure messages are sorted by timestamp ascending
+          const sorted = [...json.data].sort(
+            (a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0),
+          );
+          dispatch(setChatMessages(sorted));
+        }
+      } catch {
+        // Pas critique si l'historique échoue, on ignore
+      }
+    };
+
+    loadHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [dispatch]);
 
   const sendMessage = useCallback(
     async (message: string) => {
