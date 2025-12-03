@@ -68,11 +68,6 @@ export function ChatInput({
       data-chat-input-container
     >
       {error && <div className="text-xs text-red-400 px-1">{error}</div>}
-      {!isWalletConnected && !error && (
-        <div className="text-xs text-yellow-400 px-1">
-          Please connect your wallet to chat.
-        </div>
-      )}
       <div className="flex flex-col gap-2">
         {/* GIF Preview */}
         {selectedGif && (
