@@ -21,6 +21,15 @@ const RECIPIENT_WALLET =
 const GATE_PROGRAM_ID =
   process.env.GATE_PROGRAM_ID || '5awMTFDmJv3EXEPstpJKD6fJ6FrLfcBw5Ek5CeutvKcM';
 
+// Gate retry configuration
+const GATE_RETRY_CONFIG = {
+  maxRetries: 5,
+  baseDelay: 1000, // Start with 1 second
+  maxDelay: 10000, // Max 10 seconds
+  backoffMultiplier: 2,
+  initialDelay: 2000, // Wait 2 seconds before first attempt
+};
+
 // Backend API URL (for internal calls)
 const BACKEND_API_URL =
   process.env.BACKEND_API_URL ||
@@ -92,6 +101,26 @@ async function getOptimalPriorityFee(
     console.error('Error getting priority fee:', error);
   }
   return 50000; // Default fallback
+}
+
+// Check if error is GateClosed
+function isGateClosedError(error: unknown): boolean {
+  if (error instanceof Error) {
+    const errorMessage = error.message.toLowerCase();
+    const errorString = JSON.stringify(error).toLowerCase();
+    return (
+      errorMessage.includes('gateclosed') ||
+      errorMessage.includes('0x1770') ||
+      errorString.includes('gateclosed') ||
+      errorString.includes('0x1770')
+    );
+  }
+  return false;
+}
+
+// Sleep helper
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 class AutoBettorService {
@@ -259,6 +288,9 @@ class AutoBettorService {
         return;
       }
 
+      // Wait a bit for gate to open before attempting bets
+      await sleep(GATE_RETRY_CONFIG.initialDelay);
+
       // Place bets on both sides
       await Promise.all([
         this.placeSingleBet(matchId, 'red', match[0].redFighterId),
@@ -384,7 +416,6 @@ class AutoBettorService {
 
     try {
       // 1. Place bet via API (creates bet in DB, updates user stats)
-      // API determines fighterId internally based on team
       const betResponse = await this.placeBetViaAPI(
         matchId,
         team,
@@ -392,8 +423,8 @@ class AutoBettorService {
       );
       betId = betResponse.betId;
 
-      // 2. Send Solana transaction
-      txSignature = await this.sendSolanaTransaction(
+      // 2. Send Solana transaction with retry logic for GateClosed errors
+      txSignature = await this.sendSolanaTransactionWithRetry(
         betId,
         AUTO_BET_AMOUNT,
         team,
@@ -416,7 +447,7 @@ class AutoBettorService {
             console.warn(
               `⚠️ Confirm bet failed for ${betId}, retrying... (${retries} attempts left)`,
             );
-            await new Promise((resolve) => setTimeout(resolve, 2000));
+            await sleep(2000);
           } else {
             console.error(`❌ Failed to confirm bet ${betId} after 3 attempts`);
           }
@@ -424,9 +455,6 @@ class AutoBettorService {
       }
 
       if (!confirmationSuccess) {
-        // Transaction succeeded but confirmBet failed after retries
-        // Bet exists in DB with txIn empty, but transaction is on-chain
-        // Oracle will process it and match by bet_id from memo
         console.warn(
           `⚠️ Bet ${betId} transaction succeeded but confirmation failed after retries. Oracle will process it.`,
         );
@@ -438,7 +466,6 @@ class AutoBettorService {
       );
 
       // Only cleanup if transaction never succeeded
-      // If transaction succeeded, keep bet - oracle will process it
       if (betId && !transactionSucceeded) {
         try {
           await this.cancelBetViaAPI(betId);
@@ -449,13 +476,52 @@ class AutoBettorService {
           console.error('Failed to cleanup failed bet:', cleanupError);
         }
       } else if (betId && transactionSucceeded && txSignature) {
-        // Transaction succeeded but something else failed
-        // Bet exists in DB, transaction is on-chain, oracle will process it
         console.warn(
           `⚠️ Bet ${betId} transaction succeeded (${txSignature}) but process failed. Oracle will process it.`,
         );
       }
     }
+  }
+
+  private async sendSolanaTransactionWithRetry(
+    betId: string,
+    amount: number,
+    team: 'red' | 'blue',
+  ): Promise<string> {
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt < GATE_RETRY_CONFIG.maxRetries; attempt++) {
+      try {
+        return await this.sendSolanaTransaction(betId, amount, team);
+      } catch (error) {
+        lastError = error;
+
+        // Only retry on GateClosed errors
+        if (isGateClosedError(error)) {
+          if (attempt === GATE_RETRY_CONFIG.maxRetries - 1) {
+            throw new Error(
+              `Gate closed: Transaction failed after ${GATE_RETRY_CONFIG.maxRetries} attempts. Gate may not be open yet.`,
+            );
+          }
+
+          const delay = Math.min(
+            GATE_RETRY_CONFIG.baseDelay *
+              Math.pow(GATE_RETRY_CONFIG.backoffMultiplier, attempt),
+            GATE_RETRY_CONFIG.maxDelay,
+          );
+
+          console.warn(
+            `⚠️ Gate closed for bet ${betId} (attempt ${attempt + 1}/${GATE_RETRY_CONFIG.maxRetries}), retrying in ${delay}ms...`,
+          );
+          await sleep(delay);
+        } else {
+          // For non-GateClosed errors, throw immediately
+          throw error;
+        }
+      }
+    }
+
+    throw lastError;
   }
 
   private async sendSolanaTransaction(
