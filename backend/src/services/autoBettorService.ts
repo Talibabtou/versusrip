@@ -10,6 +10,8 @@ import {
 } from '@solana/web3.js';
 import { Buffer } from 'buffer';
 import { createHash } from 'crypto';
+import fs from 'fs';
+import path from 'path';
 
 const AUTO_BET_AMOUNT = 0.01; // 0.01 SOL per side
 const RPC_URL =
@@ -102,11 +104,10 @@ class AutoBettorService {
     if (this.initialized) return;
 
     const walletAddress = process.env.AUTO_BETTOR_WALLET_ADDRESS;
-    const privateKey = process.env.AUTO_BETTOR_PRIVATE_KEY;
 
-    if (!walletAddress || !privateKey) {
+    if (!walletAddress) {
       console.warn(
-        '⚠️ Auto-bettor not configured: AUTO_BETTOR_WALLET_ADDRESS and AUTO_BETTOR_PRIVATE_KEY required',
+        '⚠️ Auto-bettor not configured: AUTO_BETTOR_WALLET_ADDRESS required',
       );
       return;
     }
@@ -114,17 +115,47 @@ class AutoBettorService {
     try {
       let secretKey: Uint8Array;
 
-      if (privateKey.trim().startsWith('[')) {
-        const parsed = JSON.parse(privateKey);
-        if (Array.isArray(parsed) && parsed.length === 64) {
-          secretKey = Uint8Array.from(parsed);
-        } else {
-          throw new Error('Invalid JSON array format - must be 64 numbers');
+      // Try to load from environment variable first (Railway)
+      const autobetJson = process.env.AUTOBET_JSON;
+      if (autobetJson) {
+        try {
+          const keyJson = JSON.parse(autobetJson);
+          if (Array.isArray(keyJson) && keyJson.length === 64) {
+            secretKey = Uint8Array.from(keyJson);
+          } else {
+            throw new Error('Invalid JSON array format - must be 64 numbers');
+          }
+        } catch (error) {
+          throw new Error(`Failed to parse AUTOBET_JSON: ${error}`);
         }
       } else {
-        throw new Error(
-          'Private key must be a JSON array of 64 numbers (no base58/base64 support)',
-        );
+        // Fallback to file path (local development)
+        const walletPath = process.env.AUTO_BETTOR_WALLET_PATH;
+        if (!walletPath) {
+          throw new Error(
+            'Neither AUTOBET_JSON nor AUTO_BETTOR_WALLET_PATH is set. Provide either the JSON array or the path to your wallet keypair file.',
+          );
+        }
+
+        try {
+          const fullPath = path.resolve(walletPath);
+          if (!fs.existsSync(fullPath)) {
+            throw new Error(`Wallet file not found at: ${fullPath}`);
+          }
+
+          const keyData = fs.readFileSync(fullPath, 'utf-8');
+          const keyJson = JSON.parse(keyData);
+          if (Array.isArray(keyJson) && keyJson.length === 64) {
+            secretKey = Uint8Array.from(keyJson);
+          } else {
+            throw new Error('Invalid JSON array format - must be 64 numbers');
+          }
+        } catch (error) {
+          if (error instanceof SyntaxError) {
+            throw new Error(`Invalid JSON in wallet file: ${walletPath}`);
+          }
+          throw new Error(`Failed to load wallet from ${walletPath}: ${error}`);
+        }
       }
 
       this.keypair = Keypair.fromSecretKey(secretKey);
