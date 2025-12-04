@@ -15,6 +15,7 @@ import { oracleRoutes } from './routes/oracle';
 import referralRoutes from './routes/referral';
 import { statsRoutes } from './routes/stats';
 import { usersRoutes } from './routes/users';
+import { autoBettorService } from './services/autoBettorService';
 
 // Create Fastify instance
 const fastify = Fastify({
@@ -45,16 +46,15 @@ const start = async () => {
       origin: [
         process.env.CORS_ORIGIN || 'http://localhost:3000',
         process.env.FRONTEND_URL || 'http://localhost:3000',
-        'http://localhost:3000', // Next.js frontend
-        'http://127.0.0.1:3000', // Alternative localhost
-        'https://versus.rip', // Production domain
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'https://versus.rip',
       ],
       credentials: true,
     });
 
-    // 🛡️ SECURITY HEADERS : Protection contre XSS, clickjacking, etc.
+    // Security headers
     fastify.addHook('onSend', async (request, reply, payload) => {
-      // ⚠️ IMPORTANT : Ne pas appliquer les headers de sécurité aux routes SSE et Oracle
       if (
         request.url.startsWith('/api/events') ||
         request.url.startsWith('/internal/oracle')
@@ -62,7 +62,7 @@ const start = async () => {
         return payload;
       }
 
-      // Headers de sécurité essentiels
+      // Security headers
       reply.header('X-Content-Type-Options', 'nosniff');
       reply.header('X-Frame-Options', 'DENY');
       reply.header('X-XSS-Protection', '1; mode=block');
@@ -72,7 +72,7 @@ const start = async () => {
         'camera=(), microphone=(), geolocation=()',
       );
 
-      // HSTS pour HTTPS (en production)
+      // HSTS for HTTPS (in production)
       if (process.env.NODE_ENV === 'production') {
         reply.header(
           'Strict-Transport-Security',
@@ -83,21 +83,20 @@ const start = async () => {
       return payload;
     });
 
-    // 🛡️ RATE LIMITING : Protection contre DDoS
-    // Hook pour exclure les routes SSE et Oracle du rate limiting
+    // Rate limiting
     fastify.addHook('onRequest', async (request, reply) => {
-      // Exclure les routes SSE et Oracle du rate limiting
+      // Exclude SSE and Oracle routes from rate limiting
       if (
         request.url.startsWith('/api/events') ||
         request.url.startsWith('/internal/oracle')
       ) {
-        return; // Skip rate limiting pour SSE et Oracle
+        return; // Skip rate limiting for SSE and Oracle
       }
     });
 
     await fastify.register(rateLimit, {
-      max: 300, // 300 requêtes par fenêtre (augmenté pour éviter les 429)
-      timeWindow: '1 minute', // Fenêtre de 1 minute
+      max: 300, // 300 requests per window (increased to avoid 429)
+      timeWindow: '1 minute', // Window of 1 minute
       errorResponseBuilder: (request: any, context: any) => ({
         statusCode: 429,
         error: 'Too Many Requests',
@@ -106,13 +105,13 @@ const start = async () => {
         )} seconds`,
         retryAfter: Math.round(context.after / 1000),
       }),
-      // Identifier par IP
+      // Identify by IP
       keyGenerator: (request: any) => {
         return request.ip;
       },
     });
 
-    // Register routes
+    // Register routes (API)
     await fastify.register(eventsRoutes, { prefix: '/api' });
     await fastify.register(fightersRoutes, { prefix: '/api' });
     await fastify.register(matchesRoutes, { prefix: '/api' });
@@ -123,6 +122,11 @@ const start = async () => {
     await fastify.register(oracleRoutes, { prefix: '/api' });
     await fastify.register(referralRoutes, { prefix: '/api/referral' });
     await fastify.register(chatRoutes, { prefix: '/api' });
+
+    // Initialize auto-bettor
+    await autoBettorService.initialize().catch((error) => {
+      console.warn('⚠️ Auto-bettor initialization failed:', error);
+    });
 
     // Root endpoint
     fastify.get('/', async (request, reply) => {
@@ -149,10 +153,6 @@ const start = async () => {
     const host = process.env.HOST || '0.0.0.0';
 
     await fastify.listen({ port: Number(port), host });
-
-    //console.log(`🚀 Versus Backend running on http://${host}:${port}`);
-    //console.log(`📡 SSE endpoint: http://${host}:${port}/api/events`);
-    //console.log(`🔧 Health check: http://${host}:${port}/api/health`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

@@ -9,6 +9,7 @@
 # Node modules
 node_modules/
 **/node_modules/
+ore/
 
 # Package managers
 /.pnp
@@ -48,14 +49,12 @@ build/
 
 # Environment files
 .env
-.env.*
 .env.local
 .env.development
 .env.production
 .env.dev
 .env.prod
 **/.env
-**/.env.*
 
 # ============================================
 # 🧪 TESTING
@@ -150,8 +149,9 @@ pids
 # �� PROJECT SPECIFIC
 # ============================================
 
-# Oracle specific
+# Wallet specific
 oracle/deposit-gate.json
+backend/autobet.json
 
 # Frontend specific
 next-env.d.ts

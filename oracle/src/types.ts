@@ -34,6 +34,7 @@ export interface OracleConfig {
   depositGateProgramId: string;
   houseWallet: string;
   jackpotWallet: string;
+  autoBettorWallet: string;
   priorityFeeLamports?: number;
   backend: {
     url: string;

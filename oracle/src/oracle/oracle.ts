@@ -207,7 +207,6 @@ export class Oracle {
       );
 
       // Deduplicate bets by transaction signature (each transaction is unique)
-      // This prevents losing legitimate separate bets from same user/team
       const uniqueBets = new Map<string, RawBet>();
       for (const bet of raw) {
         const key = bet.tx_signature;
@@ -230,19 +229,29 @@ export class Oracle {
         );
       }
 
-      // Log before compute for debugging
-      if (deduplicatedRaw.length !== raw.length) {
-        await this.logger.info(
-          `🔍 Before compute: ${deduplicatedRaw.length} bets (🔴 ${deduplicatedRed.length} red, 🔵 ${deduplicatedBlue.length} blue)`,
-        );
-      }
-
       const computed = deduplicatedRaw.map((r) => ({
         ...r,
         amount_bet: r.initial_amount_bet,
       }));
 
-      const [processed, isInvalid] = computeBets(computed);
+      // Check if only auto-bettor has bets (refund case, no fees)
+      const autoBettorWallet = this.config.autoBettorWallet;
+      const isOnlyAutoBettor =
+        autoBettorWallet &&
+        deduplicatedRaw.length > 0 &&
+        deduplicatedRaw.every((bet) => bet.user_address === autoBettorWallet);
+
+      // Compute bets (handles both teams check)
+      const [processed, isInvalidFromCompute] = computeBets(computed);
+
+      // Override invalid flag if only auto-bettor bets exist
+      const isInvalid = isOnlyAutoBettor || isInvalidFromCompute;
+
+      if (isOnlyAutoBettor) {
+        await this.logger.info(
+          `🤖 Only auto-bettor bets detected - treating as refund case (no fees)`,
+        );
+      }
 
       // Validation: ensure no bets were lost during computation
       if (processed.length !== deduplicatedRaw.length) {

@@ -17,6 +17,8 @@ export function loadConfig(): OracleConfig {
   const backendUrl = process.env.BACKEND_API_URL || 'http://localhost:3001/api';
   const internalToken = process.env.ORACLE_API_KEY || '';
 
+  const autoBettorWallet = process.env.AUTO_BETTOR_WALLET_ADDRESS || '';
+
   if (!depositGateProgramId) {
     throw new Error(
       'DEPOSIT_GATE_PROGRAM_ID is required for mainnet operation',
@@ -37,6 +39,7 @@ export function loadConfig(): OracleConfig {
     depositGateProgramId,
     houseWallet,
     jackpotWallet,
+    autoBettorWallet,
     backend: {
       url: backendUrl,
       internalToken,

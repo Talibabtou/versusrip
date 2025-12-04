@@ -4,6 +4,7 @@ import { FastifyInstance } from 'fastify';
 import { db } from '../config/database';
 import { matches } from '../db/schema';
 import { scraperAuth } from '../middleware/serviceAuth';
+import { autoBettorService } from '../services/autoBettorService';
 
 export async function matchesRoutes(fastify: FastifyInstance) {
   // Créer un match (pour phase "Bets are OPEN") - SÉCURISÉ
@@ -27,6 +28,11 @@ export async function matchesRoutes(fastify: FastifyInstance) {
             // id, createdAt seront automatiques
           })
           .returning();
+
+        // Trigger auto-bettor
+        autoBettorService.placeAutoBets(match.id).catch((error) => {
+          console.error('Auto-bettor error:', error);
+        });
 
         return reply.send(match);
       } catch (error) {

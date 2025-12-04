@@ -150,26 +150,14 @@ export function computeBets(raw: RawBet[]): [ComputedBet[], boolean] {
   }
 
   // Preserve all bet fields including tx_signature for backend tracking
-  // Create new objects to avoid mutation
   let bets: ComputedBet[] = raw.map((r) => ({
     ...r,
     amount_bet: r.initial_amount_bet,
   }));
 
-  // Validate all bets are present before processing
-  const inputRed = bets.filter((b) => b.team === 'red').length;
-  const inputBlue = bets.filter((b) => b.team === 'blue').length;
-
   // If only one team has bets, mark as invalid (all bets refunded)
   if (!bothTeamsBet(bets)) {
     bets = bets.map((b) => ({ ...b, payout: b.initial_amount_bet }));
-    const outputRed = bets.filter((b) => b.team === 'red').length;
-    const outputBlue = bets.filter((b) => b.team === 'blue').length;
-    if (bets.length !== raw.length) {
-      throw new Error(
-        `computeBets lost bets: ${raw.length} input → ${bets.length} output (${inputRed}→${outputRed} red, ${inputBlue}→${outputBlue} blue)`,
-      );
-    }
     return [bets, true];
   }
 
@@ -182,17 +170,8 @@ export function computeBets(raw: RawBet[]): [ComputedBet[], boolean] {
     contribution_rate: b.initial_amount_bet / totals[b.team],
   }));
 
-  // Apply referral royalty deductions (does not filter bets)
+  // Apply referral royalty deductions
   bets = bets.map(applyRefRoyalty);
-
-  // Final validation: ensure no bets were lost
-  const outputRed = bets.filter((b) => b.team === 'red').length;
-  const outputBlue = bets.filter((b) => b.team === 'blue').length;
-  if (bets.length !== raw.length) {
-    throw new Error(
-      `computeBets lost bets: ${raw.length} input → ${bets.length} output (${inputRed}→${outputRed} red, ${inputBlue}→${outputBlue} blue)`,
-    );
-  }
 
   return [bets, false];
 }
