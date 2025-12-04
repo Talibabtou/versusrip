@@ -149,6 +149,23 @@ export function computeBets(raw: RawBet[]): [ComputedBet[], boolean] {
     return [[], false];
   }
 
+  // Check if only auto-bettor has bets (refund case, no fees)
+  const autoBettorWallet = process.env.AUTO_BETTOR_WALLET_ADDRESS;
+  const isOnlyAutoBettor =
+    autoBettorWallet &&
+    raw.length > 0 &&
+    raw.every((bet) => bet.user_address === autoBettorWallet);
+
+  // If only auto-bettor bets exist, mark as invalid immediately (refund case)
+  if (isOnlyAutoBettor) {
+    const bets: ComputedBet[] = raw.map((r) => ({
+      ...r,
+      amount_bet: r.initial_amount_bet,
+      payout: r.initial_amount_bet, // Set payout to refund amount
+    }));
+    return [bets, true];
+  }
+
   // Preserve all bet fields including tx_signature for backend tracking
   let bets: ComputedBet[] = raw.map((r) => ({
     ...r,

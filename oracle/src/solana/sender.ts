@@ -221,75 +221,55 @@ export function parsePayouts(
   );
   const totalGross = totalPayoutsNet + totalHouseFees;
 
-  // Check if this is an invalid match (all bets have house_fee = 0)
-  // Invalid matches should not have jackpot or house fees
-  const isInvalidMatch =
-    bets.length > 0 &&
-    totalHouseFees === 0 &&
-    bets.every((bet) => (bet.house_fee || 0) === 0);
+  // Calculate jackpot amount (1% of total gross, like house fees)
+  const jackpotAmount = Number((totalGross * 0.01).toFixed(6));
 
-  // Only calculate and add fees for valid matches
-  if (!isInvalidMatch) {
-    // Calculate jackpot amount (1% of total gross, like house fees)
-    const jackpotAmount = Number((totalGross * 0.01).toFixed(6));
+  // Add jackpot transfer if amount > 0
+  if (jackpotAmount > 0) {
+    instructions.push({
+      walletAddress: jackpotWallet,
+      numSOL: jackpotAmount,
+    });
+  }
 
-    // Add jackpot transfer if amount > 0
-    if (jackpotAmount > 0) {
-      instructions.push({
-        walletAddress: jackpotWallet,
-        numSOL: jackpotAmount,
-      });
-    }
+  if (totalHouseFees > 0) {
+    instructions.push({
+      walletAddress: houseWallet,
+      numSOL: totalHouseFees,
+    });
+  }
 
-    if (totalHouseFees > 0) {
-      instructions.push({
-        walletAddress: houseWallet,
-        numSOL: totalHouseFees,
-      });
-    }
+  // Calculate jackpot deduction per bet proportionally
+  const jackpotDeductionTotal = jackpotAmount;
+  const totalPayoutsBeforeJackpot = totalGross - totalHouseFees; // This is totalPayoutsNet
 
-    // Calculate jackpot deduction per bet proportionally
-    const jackpotDeductionTotal = jackpotAmount;
-    const totalPayoutsBeforeJackpot = totalGross - totalHouseFees; // This is totalPayoutsNet
+  for (const bet of bets) {
+    if (bet.payout && bet.payout > 0) {
+      // Deduct jackpot proportionally from each payout
+      const jackpotDeduction = Number(
+        (
+          (bet.payout / totalPayoutsBeforeJackpot) *
+          jackpotDeductionTotal
+        ).toFixed(6),
+      );
+      const finalPayout = Number((bet.payout - jackpotDeduction).toFixed(6));
 
-    for (const bet of bets) {
-      if (bet.payout && bet.payout > 0) {
-        // Deduct jackpot proportionally from each payout
-        const jackpotDeduction = Number(
-          (
-            (bet.payout / totalPayoutsBeforeJackpot) *
-            jackpotDeductionTotal
-          ).toFixed(6),
-        );
-        const finalPayout = Number((bet.payout - jackpotDeduction).toFixed(6));
+      // 🔧 FIX : Update bet.payout to reflect jackpot deduction for backend consistency
+      bet.payout = finalPayout;
 
-        // 🔧 FIX : Update bet.payout to reflect jackpot deduction for backend consistency
-        bet.payout = finalPayout;
-
-        if (finalPayout > 0) {
-          instructions.push({
-            walletAddress: bet.user_address,
-            numSOL: finalPayout,
-          });
-        }
-      }
-
-      if (bet.referrer_royalty && bet.referrer_royalty > 0) {
-        instructions.push({
-          walletAddress: bet.referrer_address!,
-          numSOL: bet.referrer_royalty,
-        });
-      }
-    }
-  } else {
-    // Invalid match: just refund bets without any fees or jackpot deductions
-    for (const bet of bets) {
-      if (bet.payout && bet.payout > 0) {
+      if (finalPayout > 0) {
         instructions.push({
           walletAddress: bet.user_address,
-          numSOL: bet.payout,
+          numSOL: finalPayout,
         });
       }
+    }
+
+    if (bet.referrer_royalty && bet.referrer_royalty > 0) {
+      instructions.push({
+        walletAddress: bet.referrer_address!,
+        numSOL: bet.referrer_royalty,
+      });
     }
   }
 
