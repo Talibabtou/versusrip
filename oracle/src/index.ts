@@ -97,28 +97,39 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
   try {
     if (text.includes('Bets are OPEN')) {
       // Protection: If previous match never completed, refund bets before starting new match
+      // This handles edge case where game engine bugs and never finishes a match before starting new one
       if (context.syncTime && context.currentPhase === 'Bets are locked') {
         const betCount = oracle.getCurrentBetCount();
         if (betCount > 0) {
-          await logger.warn(
-            `Previous match incomplete (${betCount} bets) - refunding before new match`,
+          const currentBets = oracle['state'].bets || [];
+          const alreadyProcessed = currentBets.every(
+            (bet) => bet.valid_hash !== undefined && bet.valid_hash !== null,
           );
 
-          try {
-            await oracle.processRefunds();
-            await oracle.sendResultsToBackend('refund', true);
-          } catch (refundError) {
-            await logger.error(
-              `Failed to refund incomplete match: ${refundError}`,
+          // Only refund if bets haven't been processed yet (no valid_hash)
+          if (!alreadyProcessed) {
+            await logger.warn(
+              `Previous match incomplete (${betCount} bets) - refunding before new match`,
             );
-            // Mark bets as unresolved for retry
-            const currentBets = oracle['state'].bets || [];
-            for (const bet of currentBets) {
-              oracle['state'].addUnresolvedBet(
-                bet,
-                'locked',
-                'Match never completed - refund failed',
+
+            try {
+              await oracle.processRefunds();
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+              await oracle.sendResultsToBackend('refund', true);
+              // Reset state after refunding to prevent double processing
+              oracle['state'].resetForNewMatch();
+            } catch (refundError) {
+              await logger.error(
+                `Failed to refund incomplete match: ${refundError}`,
               );
+              // Mark bets as unresolved for retry
+              for (const bet of currentBets) {
+                oracle['state'].addUnresolvedBet(
+                  bet,
+                  'locked',
+                  'Match never completed - refund failed',
+                );
+              }
             }
           }
         }
@@ -155,7 +166,7 @@ async function handlePhase(text: string, context: MatchContext): Promise<void> {
 
       // Clear bets after successful match completion (payouts already sent)
       if (oracle.getCurrentBetCount() > 0) {
-        await oracle['state'].resetForNewMatch();
+        await oracle.resetForNewMatch();
       }
 
       context.reset();
@@ -174,45 +185,9 @@ async function handleBetsOpen(context: MatchContext): Promise<void> {
   const { oracle, logger } = context;
 
   try {
-    const currentBetCount = oracle.getCurrentBetCount();
     const unresolvedSummary = oracle.unresolvedBetsSummary;
 
-    // Protection: Only refund if coming from 'Bets are locked' phase (incomplete match)
-    // After successful match ('wins!' phase), bets were already paid out and cleared
-    // Check if bets are already processed (have valid_hash)
-    const currentBets = oracle['state'].bets || [];
-    const alreadyProcessed = currentBets.every(
-      (bet) =>
-        bet.valid_hash || (bet.payout === 0 && bet.initial_amount_bet === 0),
-    );
-
-    // Only refund if:
-    // 1. Coming from 'Bets are locked' phase (incomplete match)
-    // 2. Bets haven't been processed yet (no valid_hash)
-    // 3. Not already in unresolved bets list
-    if (
-      currentBetCount > 0 &&
-      context.currentPhase === 'Bets are locked' &&
-      !alreadyProcessed &&
-      unresolvedSummary.count === 0
-    ) {
-      await logger.warn(
-        `Refunding ${currentBetCount} bets from incomplete match`,
-      );
-
-      for (const bet of currentBets) {
-        oracle['state'].addUnresolvedBet(
-          bet,
-          'locked',
-          'Match never completed - no winner received',
-        );
-      }
-
-      await oracle.processRefunds();
-    }
-
     // Process unresolved bets from previous matches (only those not yet resolved)
-    // Filter out bets that already have valid_hash (already successfully processed)
     if (unresolvedSummary.count > 0) {
       await logger.info(
         `Processing ${unresolvedSummary.count} unresolved bets (${unresolvedSummary.volume.toFixed(3)} SOL)`,
@@ -311,6 +286,11 @@ async function handleInvalidMatch(context: MatchContext): Promise<void> {
     await oracle.processRefunds();
     await new Promise((resolve) => setTimeout(resolve, 2000)); // Allow transactions to finalize
     await oracle.sendResultsToBackend('refund', true);
+
+    // Reset state after invalid match refunds (same as successful match)
+    if (oracle.getCurrentBetCount() > 0) {
+      oracle['state'].resetForNewMatch();
+    }
   } catch (error) {
     await logger.error(`Invalid match handling failed: ${error}`);
     throw error;
